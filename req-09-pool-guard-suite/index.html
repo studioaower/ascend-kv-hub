@@ -1199,7 +1199,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></details>
       
         <div class="eyebrow">进阶性能优化 · Ascend/memcache · 参考编号 REQ-09</div>
         <h1>存储池准入、配额隔离与坏块防护</h1>
@@ -1258,19 +1258,23 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
         
         
-            <h2 id="logs">真机实测日志与字段解读</h2>
+            <h2 id="logs">真机实测日志与逐属性白话词典</h2>
             <div class="log-block">
-              <div class="log-head"><span>256 核鲲鹏 920 · 13 补丁合体 74.98 MB .so 实压日志（Issue #33 / #39 / #53 / #62）</span><span>原始实测摘要</span></div>
+              <div class="log-head">
+                <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span><span>256 核鲲鹏 920 · 13 补丁合体 74.98 MB .so 实压日志（Issue #33 / #39 / #53 / #62）</span></span>
+                <span class="log-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
 <pre class="log-pre">[MC-08 · D04 TinyLFU]  ssd_waf: <span class="hl-err">80.2 GiB</span> -> <span class="hl-ok">1.47 GiB (-98.17% / 54.6x)</span> | hot_hit: <span class="hl-ok">+21.30 pp</span>
 [MC-09 · E02 配额隔离] 13-patch WEKA 实压: <span class="hl-ok">3/8 租户隔离生效, defer_protected=95,521 次</span>
 [MC-10 · R03 热点副本] 13-patch WEKA 实压: <span class="hl-ok">hot_fanout=3,740 次, 8-Rank 均衡读 45.7K~59.7K</span>
 [MC-12 · E06 CRC32C]   ARMv8 硬件指令: <span class="hl-ok">7.73~8.19 GB/s | injected_corrupt=21/21 100% 拦截隔离 (0 静默坏块)</span></pre>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th style="width:22%">日志字段</th><th style="width:18%">实测对比</th><th style="width:36%">字段含义与判据</th><th style="width:24%">代码位置</th></tr></thead>
-                <tbody><tr><td><code>ssd_waf (写放大)</code></td><td><strong>80.2 → 1.47 GiB (-98.2%)</strong></td><td>4-bit Count-Min Sketch 挡掉一次性冷扫描，保护 SSD 寿命并把热命中拉高 +21.3 个百分点。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code>Ascend/memcache · src/memcache/csrc/meta_service/</code> ↗</a></td></tr><tr><td><code>injected_corrupt</code></td><td><strong>21/21 (100% 拦截)</strong></td><td>锁外执行 ARMv8 硬件 CRC32C，抓到比特翻转立刻隔离坏副本并透明切换读健康副本。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc" target="_blank"><code>Ascend/memcache · src/memcache/csrc/</code> ↗</a></td></tr></tbody>
-              </table>
+            <div class="attr-gloss">
+              <div class="attr-gloss-head">
+                <span>看不懂上面日志里的字段？逐属性白话词典</span>
+                <span class="ag-sub">点击代码文件名直达源码</span>
+              </div>
+              <ul class="attr-gloss-list"><li><code class="ag-key">ssd_waf (写放大)</code><span><strong>80.2 → 1.47 GiB (-98.2%)</strong> — 4-bit Count-Min Sketch 挡掉一次性冷扫描，保护 SSD 寿命并把热命中拉高 +21.3 个百分点。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code></code> ↗</a></span></li><li><code class="ag-key">injected_corrupt</code><span><strong>21/21 (100% 拦截)</strong> — 锁外执行 ARMv8 硬件 CRC32C，抓到比特翻转立刻隔离坏副本并透明切换读健康副本。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc" target="_blank"><code></code> ↗</a></span></li></ul>
             </div>
         
         
@@ -1278,9 +1282,10 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
             <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
             <ul><li><a href="../optional-fixes/#opt-07"><strong>OPT-07</strong></a> — PR #1622 缩容排空编排 8 坑 + MemCache 假 OOM / 无冷热区分 + 跨机并发 HTTP Drain 6.9s 断连（MindIE-Motor PR #1622 (c87ec487) 直接引入（8 项编排缺陷）+ Ascend/memcache 数据面既有缺陷；仅影响开启缩容迁移（PR #1622）的场景；若暂不启用缩容排空，不影响正常推理与 L2 亲和。）</li><li><a href="../optional-fixes/#opt-08"><strong>OPT-08</strong></a> — 跨机 MemFabric 版本混布拒入 / 跨非 UB 域误开 URMA / HYBM 4KB 缺页与 235B host_tcp 死锁红线（独立仓库 Ascend/memcache 与 MemFabric / HCOM 底层库及大页规划（非 Motor PR #1622/#1847 引入）；跨机 A5 (REQ-02)、拓扑选宿 (REQ-07)、存储池保护 (REQ-09) 与三代红线 (REQ-12) 共同触发的底层库红线。）</li><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
 
-        <h2 id="refs">取证工单与参考链接</h2>
+        <h2 id="refs">取证工单、复现脚本与参考链接</h2>
         <ul>
-          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/33" target="_blank">Issue #33 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/39" target="_blank">Issue #39 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/53" target="_blank">Issue #53 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">Issue #62 ↗</a></li>
+          <li><strong>复现脚本与补丁源码直达：</strong><a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_d04_tinylfu_ab.sh" target="_blank">D04 压测脚本与补丁 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_e02_tenant_quota_ab.sh" target="_blank">E02 多租户脚本 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_e06_checksum_12patch_ab.sh" target="_blank">E06 CRC32C 脚本 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_r03_hot_replica_ab.sh" target="_blank">R03 热副本脚本 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/a3_a5_e03_kv_compress/run_e03_kv_compress_ab.sh" target="_blank">E03 NEON 压缩脚本 ↗</a></li>
+          <li><strong>主验证工单（含精简 Diff 与多级日志）：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/33" target="_blank">Issue #33 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/39" target="_blank">Issue #39 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/53" target="_blank">Issue #53 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">Issue #62 ↗</a></li>
           <li><strong>前置过程工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/49" target="_blank">#49 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/51" target="_blank">#51 ↗</a></li>
           
         </ul>
@@ -1292,7 +1297,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

@@ -1199,7 +1199,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（9 节）</summary><ul><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#benchmarks">2. 性能指标与压测收益</a></li><li><a href="#merged-prs">3. 已合入的 5 笔 PR 与代码</a></li><li><a href="#key-logs">4. 5 阶段配对日志解读</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（10 节）</summary><ul><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#benchmarks">2. 性能指标与压测收益</a></li><li><a href="#merged-prs">3. 已合入的 5 笔 PR 与代码</a></li><li><a href="#key-logs">4. 5 阶段配对日志解读</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li><li><a href="#repro-links">6. 工单与复现脚本直达</a></li></ul></details>
       
     <div class="eyebrow">Chapter 03 · 一、已合入 PR 验证与 Bug 修复 · MindIE-Motor</div>
     <h1>L2 KV 亲和调度</h1>
@@ -2329,6 +2329,12 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
       <strong>档位 0（免改代码）：</strong><code>OPT-04</code> 按 ZMQ <code>tcp://*</code> 绑定与 <code>use_layerwise=false</code> 运维清单配置即可。<br/>
       <strong>档位 3（暂缓保留）：</strong>多超节点三级拓扑加权（<code>P1-7</code>，跨 16 文件）属于非缺陷增量优化，大仓稳定优先阶段暂留本地备选。
     </div>
+
+    <h2 id="repro-links">6. 关联取证工单与复现脚本直达</h2>
+    <ul>
+      <li><strong>复现脚本与补丁源码直达：</strong><a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_l2_kit_bridge.sh" target="_blank"><code>run_l2_kit_bridge.sh</code> (A3/A5 全矩阵脚本) ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/motor_v41_tokenizer_fix/0001-fix-kv_affinity-normalize-reasoning_effort-for-DeepS.patch" target="_blank"><code>OPT-03</code> 分词器补丁 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/l2_affinity_hw_kits/patches/0001-fix-Attribute-A5-standalone-MemCache-pool-events-by-.patch" target="_blank"><code>P0-3</code> 宿主机别名补丁 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/l2_affinity_hw_kits/patches/0002-fix-Preserve-A5-standalone-protocol-scale-default-DR.patch" target="_blank"><code>P0-4</code> A5 独立池补丁 ↗</a></li>
+      <li><strong>全套取证工单（均含精简红绿 Diff + 多级日志 + 脚本直达）：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">Issue #11</a>（6/6 双代全矩阵） · <a href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">Issue #34</a>（2P+2D 闭环） · <a href="https://gitcode.com/aower/agent-bridge/issues/40" target="_blank">Issue #40</a>（72.4K 提速 11.87×） · <a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30</a>（P0-3/P1-7） · <a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41</a>（OPT-03 分词器） · <a href="https://gitcode.com/aower/agent-bridge/issues/66" target="_blank">#66</a> / <a href="https://gitcode.com/aower/agent-bridge/issues/72" target="_blank">#72</a> / <a href="https://gitcode.com/aower/agent-bridge/issues/73" target="_blank">#73</a>（三代耐力）</li>
+    </ul>
     
       <nav class="pager">
         <a class="pager-card" href="../glossary/"><span class="pager-dir">上一章</span><span class="pager-lbl">← 核心术语与指标表</span></a>
@@ -2337,7 +2343,7 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#benchmarks">2. 性能指标与压测收益</a></li><li><a href="#merged-prs">3. 已合入的 5 笔 PR 与代码</a></li><li><a href="#key-logs">4. 5 阶段配对日志解读</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#benchmarks">2. 性能指标与压测收益</a></li><li><a href="#merged-prs">3. 已合入的 5 笔 PR 与代码</a></li><li><a href="#key-logs">4. 5 阶段配对日志解读</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li><li><a href="#repro-links">6. 工单与复现脚本直达</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

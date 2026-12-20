@@ -1199,7 +1199,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（6 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（6 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></details>
       
         <div class="eyebrow">进阶性能优化 · Ascend/memcache · 参考编号 REQ-07</div>
         <h1>超节点分级拓扑选宿</h1>
@@ -1258,18 +1258,22 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
         
         
-            <h2 id="logs">真机实测日志与字段解读</h2>
+            <h2 id="logs">真机实测日志与逐属性白话词典</h2>
             <div class="log-block">
-              <div class="log-head"><span>真 A5 + 真 A3 双代编译实测日志：修 G1/G2 协议报错与 3 级拓扑亲和（Issue #12）</span><span>原始实测摘要</span></div>
+              <div class="log-head">
+                <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span><span>真 A5 + 真 A3 双代编译实测日志：修 G1/G2 协议报错与 3 级拓扑亲和（Issue #12）</span></span>
+                <span class="log-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
 <pre class="log-pre">[官方 1.6.0 报错] <span class="hl-err">ERROR [MMC mmc.cpp:273 LoadAndValidateConfig] Invalid value for protocol (host_shm:device_ub_rtp) -> ret=-3000</span>
 [修补 PR #04 后]  <span class="hl-ok">LoadAndValidateConfig: PASSED (rc=0) | flags 0x1000->0x0 | Align: 1GB (1073741824 B, NOT degraded to 2MB!)</span>
 [修补 PR #05 后]  <span class="hl-ok">cross_superpod_overflow = 0.0000 GiB (-100%) | same_domain_read_hit: 49% -> 100%</span></pre>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th style="width:22%">日志字段</th><th style="width:18%">实测对比</th><th style="width:36%">字段含义与判据</th><th style="width:24%">代码位置</th></tr></thead>
-                <tbody><tr><td><code>mmc.cpp:273 ret=-3000</code></td><td><strong>修复前拒单 → 修复后 rc=0</strong></td><td>上游协议白名单漏了 A5 device_uboe/device_ub_rtp，补齐并修复复合 SDMA 位掩码后恢复 1GB 对齐。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank"><code>Ascend/memcache · src/memcache/csrc/mmc.cpp:L261</code> ↗</a></td></tr><tr><td><code>same_domain_read_hit</code></td><td><strong>49% → 100%</strong></td><td>读取多副本时优先选同机或同超节点（UB/HCCS），彻底消除跨超节点无谓走慢网。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp" target="_blank"><code>Ascend/memcache · src/memcache/csrc/meta_service/mmc_meta_manager.cpp</code> ↗</a></td></tr></tbody>
-              </table>
+            <div class="attr-gloss">
+              <div class="attr-gloss-head">
+                <span>看不懂上面日志里的字段？逐属性白话词典</span>
+                <span class="ag-sub">点击代码文件名直达源码</span>
+              </div>
+              <ul class="attr-gloss-list"><li><code class="ag-key">mmc.cpp:273 ret=-3000</code><span><strong>修复前拒单 → 修复后 rc=0</strong> — 上游协议白名单漏了 A5 device_uboe/device_ub_rtp，补齐并修复复合 SDMA 位掩码后恢复 1GB 对齐。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank"><code>mmc.cpp:L261</code> ↗</a></span></li><li><code class="ag-key">same_domain_read_hit</code><span><strong>49% → 100%</strong> — 读取多副本时优先选同机或同超节点（UB/HCCS），彻底消除跨超节点无谓走慢网。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp" target="_blank"><code>mmc_meta_manager.cpp</code> ↗</a></span></li></ul>
             </div>
         <h2 id="findings">实测定位的关键缺陷与处理</h2><ul><li><strong>TOPO-BUG-1 · A5 device_ub_rtp / device_uboe 被 mmc.cpp:273 拒单 -3000 且复合协议对齐退化 2MB</strong>（<a href="https://gitcode.com/aower/agent-bridge/issues/12" target="_blank">Issue #12 ↗</a>）— MC-04</li></ul>
         
@@ -1277,9 +1281,10 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
             <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
             <ul><li><a href="../optional-fixes/#opt-05"><strong>OPT-05</strong></a> — Ascend/memcache 拒绝 A5 UnifiedBus 协议 (-3000) 及复合协议 1GB 对齐退化 2MB（独立仓库 Ascend/memcache 既有代码（非 MindIE-Motor PR #1622/#1847 引入）；此前同时出现在 REQ-02 (BUG-16)、REQ-07 (MC-04) 和 REQ-11 (vllm-ascend 对接) 中；现统一指向 OPT-05 一处维护。）</li><li><a href="../optional-fixes/#opt-08"><strong>OPT-08</strong></a> — 跨机 MemFabric 版本混布拒入 / 跨非 UB 域误开 URMA / HYBM 4KB 缺页与 235B host_tcp 死锁红线（独立仓库 Ascend/memcache 与 MemFabric / HCOM 底层库及大页规划（非 Motor PR #1622/#1847 引入）；跨机 A5 (REQ-02)、拓扑选宿 (REQ-07)、存储池保护 (REQ-09) 与三代红线 (REQ-12) 共同触发的底层库红线。）</li><li><a href="../optional-fixes/#opt-09"><strong>OPT-09</strong></a> — vllm-ascend 协议硬编码只认 device_sdma &amp; V4.1 584 超小块单次拉取超时（G7）（下游独立仓库 vllm-ascend 既有代码（非 MindIE-Motor PR 引入）；在独立仓库 vllm-ascend 中维护，与 MindIE-Motor 零耦合，按需决定是否向 vllm-ascend 提交。）</li><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
 
-        <h2 id="refs">取证工单与参考链接</h2>
+        <h2 id="refs">取证工单、复现脚本与参考链接</h2>
         <ul>
-          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/12" target="_blank">Issue #12 ↗</a></li>
+          <li><strong>复现脚本与补丁源码直达：</strong><a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_tiered_l2_topo_ab.sh" target="_blank">三级拓扑压测脚本 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/a3_a5_tiered_l2_topo/patches/0001-fix-config-fix-composite-A3-SDMA-bitmask-and-support.patch" target="_blank">A5 UB / SDMA 补丁 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/a3_a5_tiered_l2_topo/patches/0002-feat-meta-add-3-tier-SuperPod-HCCS-topology-aware-L2.patch" target="_blank">三级选宿补丁 ↗</a></li>
+          <li><strong>主验证工单（含精简 Diff 与多级日志）：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/12" target="_blank">Issue #12 ↗</a></li>
           <li><strong>前置过程工单：</strong>无</li>
           
         </ul>
@@ -1291,7 +1296,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

@@ -1199,7 +1199,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></details>
       
         <div class="eyebrow">进阶性能优化 · vllm-ascend · 参考编号 REQ-11</div>
         <h1>vllm-ascend 协议与小块切分适配</h1>
@@ -1258,18 +1258,22 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
         
         
-            <h2 id="logs">真机实测日志与字段解读</h2>
+            <h2 id="logs">真机实测日志与逐属性白话词典</h2>
             <div class="log-block">
-              <div class="log-head"><span>vllm-ascend G7 回归测试摘要（Issue #32）</span><span>原始实测摘要</span></div>
+              <div class="log-head">
+                <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span><span>vllm-ascend G7 回归测试摘要（Issue #32）</span></span>
+                <span class="log-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
 <pre class="log-pre">[pytest · memcache_backend.py (+103/-6)] <span class="hl-ok">70 passed, 20 subtests passed in 0.23s</span>
   - _protocol_supports_lazy_init("host_shm:device_urma") -> <span class="hl-ok">True</span> (原版仅认死字符串 "device_sdma")
   - _HISPARSE_GET_MAX_KEYS=128 -> <span class="hl-ok">584 keys 自动切分 5 批安全拉取</span></pre>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th style="width:22%">日志字段</th><th style="width:18%">实测对比</th><th style="width:36%">字段含义与判据</th><th style="width:24%">代码位置</th></tr></thead>
-                <tbody><tr><td><code>_protocol_supports_lazy_init</code></td><td><strong>支持单协议与冒号复合协议</strong></td><td>分层解析 host_shm:device_urma / device_uboe / device_ub_rtp，解除 A5 阻塞。</td><td><a href="https://github.com/vllm-project/vllm-ascend" target="_blank"><code>vllm-ascend · memcache_backend.py</code> ↗</a></td></tr></tbody>
-              </table>
+            <div class="attr-gloss">
+              <div class="attr-gloss-head">
+                <span>看不懂上面日志里的字段？逐属性白话词典</span>
+                <span class="ag-sub">点击代码文件名直达源码</span>
+              </div>
+              <ul class="attr-gloss-list"><li><code class="ag-key">_protocol_supports_lazy_init</code><span><strong>支持单协议与冒号复合协议</strong> — 分层解析 host_shm:device_urma / device_uboe / device_ub_rtp，解除 A5 阻塞。 · <a href="https://github.com/vllm-project/vllm-ascend" target="_blank"><code>vllm-ascend · memcache_backend.py</code> ↗</a></span></li></ul>
             </div>
         
         
@@ -1277,9 +1281,10 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
             <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
             <ul><li><a href="../optional-fixes/#opt-05"><strong>OPT-05</strong></a> — Ascend/memcache 拒绝 A5 UnifiedBus 协议 (-3000) 及复合协议 1GB 对齐退化 2MB（独立仓库 Ascend/memcache 既有代码（非 MindIE-Motor PR #1622/#1847 引入）；此前同时出现在 REQ-02 (BUG-16)、REQ-07 (MC-04) 和 REQ-11 (vllm-ascend 对接) 中；现统一指向 OPT-05 一处维护。）</li><li><a href="../optional-fixes/#opt-09"><strong>OPT-09</strong></a> — vllm-ascend 协议硬编码只认 device_sdma &amp; V4.1 584 超小块单次拉取超时（G7）（下游独立仓库 vllm-ascend 既有代码（非 MindIE-Motor PR 引入）；在独立仓库 vllm-ascend 中维护，与 MindIE-Motor 零耦合，按需决定是否向 vllm-ascend 提交。）</li></ul>
 
-        <h2 id="refs">取证工单与参考链接</h2>
+        <h2 id="refs">取证工单、复现脚本与参考链接</h2>
         <ul>
-          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/32" target="_blank">Issue #32 ↗</a></li>
+          <li><strong>复现脚本与补丁源码直达：</strong><a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/vllm_ascend_g7_a5_v41_fix/0001-fix-ascend_store-harden-MemcacheBackend-for-A5-URMA-.patch" target="_blank">G7 补丁 (.patch) ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_f4_g7_and_v41_tok_live_proof.sh" target="_blank">真 A5 热验证脚本 ↗</a></li>
+          <li><strong>主验证工单（含精简 Diff 与多级日志）：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/32" target="_blank">Issue #32 ↗</a></li>
           <li><strong>前置过程工单：</strong>无</li>
           
         </ul>
@@ -1291,7 +1296,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

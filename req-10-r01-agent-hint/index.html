@@ -1199,7 +1199,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（7 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#code">核心代码改动对照</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（7 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#code">核心代码改动对照</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></details>
       
         <div class="eyebrow">进阶性能优化 · Ascend/memcache · 参考编号 REQ-10</div>
         <h1>Agent 软锁高并发优化</h1>
@@ -1263,17 +1263,21 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
                 </div>
                 <p>这是高压多核实测才能抓出的经典 NUMA 锁风暴 Bug：8 核单测完全看不出，一上 256 核鲲鹏 16 线程直接倒退 -19.1%，加上 2 行 O(1) 快跳立刻提速 153.39×！</p>
         
-            <h2 id="logs">真机实测日志与字段解读</h2>
+            <h2 id="logs">真机实测日志与逐属性白话词典</h2>
             <div class="log-block">
-              <div class="log-head"><span>256 核鲲鹏 920 真机实压对比日志（R01 v3 负扩展 vs R01 v4 153.39× 反杀 · Issue #62）</span><span>原始实测摘要</span></div>
+              <div class="log-head">
+                <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span><span>256 核鲲鹏 920 真机实压对比日志（R01 v3 负扩展 vs R01 v4 153.39× 反杀 · Issue #62）</span></span>
+                <span class="log-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
 <pre class="log-pre">[R01 v3 · 持锁全表扫] 8T: <span class="hl-warn">39,803.8 ms (5.0K ops/s)</span> -> 16T: <span class="hl-err">47,401.1 ms (4.2K ops/s, 核越多反慢 -19.1%!)</span>
 [R01 v4 · 3702e53f]   8T: <span class="hl-ok">313.7 ms (637.6K ops/s)</span>  -> 16T: <span class="hl-ok">309.02 ms (647.2K ops/s, 提速 153.39x!)</span> | r01_post_ttl_bytes=<span class="hl-ok">0</span></pre>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th style="width:22%">日志字段</th><th style="width:18%">实测对比</th><th style="width:36%">字段含义与判据</th><th style="width:24%">代码位置</th></tr></thead>
-                <tbody><tr><td><code>16T latency / ops/s</code></td><td><strong>47.4s → 309ms (153.39×)</strong></td><td>20 万次 WEKA 并发软锁操作总耗时从 47.4 秒骤降至 0.31 秒，彻底消除跨 NUMA 负扩展。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code>Ascend/memcache · src/memcache/csrc/meta_service/mmc_agent_hint.h</code> ↗</a></td></tr><tr><td><code>r01_post_ttl_bytes</code></td><td><strong>0 B</strong></td><td>TTL 到期后软锁占用严格归零，铁证不存在内存泄漏或僵尸 Pin。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code>Ascend/memcache · src/memcache/csrc/meta_service/mmc_agent_hint.h</code> ↗</a></td></tr></tbody>
-              </table>
+            <div class="attr-gloss">
+              <div class="attr-gloss-head">
+                <span>看不懂上面日志里的字段？逐属性白话词典</span>
+                <span class="ag-sub">点击代码文件名直达源码</span>
+              </div>
+              <ul class="attr-gloss-list"><li><code class="ag-key">16T latency / ops/s</code><span><strong>47.4s → 309ms (153.39×)</strong> — 20 万次 WEKA 并发软锁操作总耗时从 47.4 秒骤降至 0.31 秒，彻底消除跨 NUMA 负扩展。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code>mmc_agent_hint.h</code> ↗</a></span></li><li><code class="ag-key">r01_post_ttl_bytes</code><span><strong>0 B</strong> — TTL 到期后软锁占用严格归零，铁证不存在内存泄漏或僵尸 Pin。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code>mmc_agent_hint.h</code> ↗</a></span></li></ul>
             </div>
         <h2 id="findings">实测定位的关键缺陷与处理</h2><ul><li><strong>R01-BUG-1 · R01 v3 TryPin 持全局锁 O(N) 扫全表，256 核 16 线程比 8 线程还慢（-19.1%）</strong>（<a href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">Issue #62 ↗</a>）— MC-13 (v4 · 153.39×)</li></ul>
         
@@ -1281,9 +1285,10 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
             <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
             <ul><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
 
-        <h2 id="refs">取证工单与参考链接</h2>
+        <h2 id="refs">取证工单、复现脚本与参考链接</h2>
         <ul>
-          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">Issue #62 ↗</a></li>
+          <li><strong>复现脚本与补丁源码直达：</strong><a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_r01_agent_hint_13patch_ab.sh" target="_blank">R01 13-Patch 压测脚本 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/a3_a5_r01_agent_hint/patches/0001-feat-meta-add-R01-Agent-Hint-lifecycle-priority-and-.patch" target="_blank">R01 补丁 (.patch) ↗</a></li>
+          <li><strong>主验证工单（含精简 Diff 与多级日志）：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">Issue #62 ↗</a></li>
           <li><strong>前置过程工单：</strong>无</li>
           <li><strong>历史详细归档：</strong><a href="https://studioaower.github.io/pr-reviewer/reports/req-r01/" target="_blank">早期需求页 R01 ↗</a></li>
         </ul>
@@ -1295,7 +1300,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#code">核心代码改动对照</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#code">核心代码改动对照</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

@@ -1199,7 +1199,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（7 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#code">核心代码改动对照</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（7 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#code">核心代码改动对照</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></details>
       
         <div class="eyebrow">进阶性能优化 · MindIE-Motor · 参考编号 REQ-04</div>
         <h1>热前缀防惊群与热保护</h1>
@@ -1262,17 +1262,21 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
                 </div>
                 <p>在真实 8×910B3 32c AgentX 五阶段因果消融（Issue #67）中，E08 v3 让 warm_bypassed 从 0 恢复至 174、命中率从 -19.64pp 逆转为 +0.50pp 反超官方基线！</p>
         
-            <h2 id="logs">真机实测日志与字段解读</h2>
+            <h2 id="logs">真机实测日志与逐属性白话词典</h2>
             <div class="log-block">
-              <div class="log-head"><span>8×910B3 官方 AgentX 32c 因果逆转对比日志（Issue #67 Stage 1 → Stage 4）</span><span>原始实测摘要</span></div>
+              <div class="log-head">
+                <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span><span>8×910B3 官方 AgentX 32c 因果逆转对比日志（Issue #67 Stage 1 → Stage 4）</span></span>
+                <span class="log-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
 <pre class="log-pre">[Stage 1 · 初版 E08 v1] <span class="hl-err">hit=63.26% (-19.64pp) | 84.8 tok/s (-31.9%)</span> | <span class="hl-err">e08.warm_bypassed=0, rerouted=90/145 (62.1% 误踢!)</span>
 [Stage 4 · D02+E08 v3]  <span class="hl-ok">hit=81.54% (+0.50pp 反超!) | 120.3 tok/s (+1.7%) | TTFT P99 44.79->41.30s (1.08x)</span> | <span class="hl-ok">e08.warm_bypassed=174, d02.coalesced=12, KVC_ERR=0</span></pre>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th style="width:22%">日志字段</th><th style="width:18%">实测对比</th><th style="width:36%">字段含义与判据</th><th style="width:24%">代码位置</th></tr></thead>
-                <tbody><tr><td><code>e08.warm_bypassed</code></td><td><strong>0 → 174</strong></td><td>高命中多轮续写被热保护豁免、留在原热卡的次数；为 0 说明热续写正在被误罚赶走。</td><td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py</code> ↗</a></td></tr><tr><td><code>d02.coalesced_hits</code></td><td><strong>12 次（专项省 -73.75%）</strong></td><td>多条相同冷长前缀同时涌入时，D02 成功在首条算完前把后续并发聚到同一节点的次数。</td><td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py</code> ↗</a></td></tr></tbody>
-              </table>
+            <div class="attr-gloss">
+              <div class="attr-gloss-head">
+                <span>看不懂上面日志里的字段？逐属性白话词典</span>
+                <span class="ag-sub">点击代码文件名直达源码</span>
+              </div>
+              <ul class="attr-gloss-list"><li><code class="ag-key">e08.warm_bypassed</code><span><strong>0 → 174</strong> — 高命中多轮续写被热保护豁免、留在原热卡的次数；为 0 说明热续写正在被误罚赶走。 · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py" target="_blank"><code>kv_cache_affinity.py</code> ↗</a></span></li><li><code class="ag-key">d02.coalesced_hits</code><span><strong>12 次（专项省 -73.75%）</strong> — 多条相同冷长前缀同时涌入时，D02 成功在首条算完前把后续并发聚到同一节点的次数。 · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py" target="_blank"><code>kv_cache_affinity.py</code> ↗</a></span></li></ul>
             </div>
         <h2 id="findings">实测定位的关键缺陷与处理</h2><ul><li><strong>E08-BUG-1 · E08 v1/v2 按总长度记拥塞且误罚热续写，把 62.1% 热对话踢去冷卡（-19.64pp）</strong>（<a href="https://gitcode.com/aower/agent-bridge/issues/67" target="_blank">Issue #67 ↗</a>）— MOTOR-E08 (v3)</li></ul>
         
@@ -1280,9 +1284,10 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
             <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
             <ul><li><a href="../optional-fixes/#opt-03"><strong>OPT-03</strong></a> — DeepSeek-V4.1 分词器传 reasoning_effort=medium/none 抛 ValueError 被吞并静默返回 []（上游既有代码（非己方 #2145~#2149 引入；#2148 未碰分词器）；所有在 DeepSeek-V4.1 上测试 L2 亲和或本地调度增强（REQ-01/03/04）都会共用此入口；合入 1 次全线生效，对非 V4.1 模型零触碰。）</li><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
 
-        <h2 id="refs">取证工单与参考链接</h2>
+        <h2 id="refs">取证工单、复现脚本与参考链接</h2>
         <ul>
-          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/67" target="_blank">Issue #67 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/43" target="_blank">Issue #43 ↗</a></li>
+          <li><strong>复现脚本与补丁源码直达：</strong><a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/motor_e08_hot_dp_shield/0001-feat-kv_affinity-add-E08-opt-in-long-request-hot-DP-.patch" target="_blank">E08 补丁 (.patch) ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/motor_d02_inflight_coalesce/0001-feat-kv_affinity-add-D02-opt-in-in-flight-cold-prefi.patch" target="_blank">D02 补丁 (.patch) ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_agentx_high_load_stress.py" target="_blank">AgentX 压测脚本 ↗</a></li>
+          <li><strong>主验证工单（含精简 Diff 与多级日志）：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/67" target="_blank">Issue #67 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/43" target="_blank">Issue #43 ↗</a></li>
           <li><strong>前置过程工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/55" target="_blank">#55 ↗</a></li>
           <li><strong>历史详细归档：</strong><a href="https://studioaower.github.io/pr-reviewer/reports/req-d02/" target="_blank">早期需求页 D02 ↗</a> · <a href="https://studioaower.github.io/pr-reviewer/reports/req-e08/" target="_blank">早期需求页 E08 ↗</a></li>
         </ul>
@@ -1294,7 +1299,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#code">核心代码改动对照</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#code">核心代码改动对照</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

@@ -1199,7 +1199,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></details>
       
         <div class="eyebrow">进阶性能优化 · Ascend/memcache · 参考编号 REQ-06</div>
         <h1>DeepSeek-V4.1 超小块传输加速</h1>
@@ -1258,18 +1258,22 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
         
         
-            <h2 id="logs">真机实测日志与字段解读</h2>
+            <h2 id="logs">真机实测日志与逐属性白话词典</h2>
             <div class="log-block">
-              <div class="log-head"><span>真 A5 (device_urma) + 真 A3 (host_shm) 同卡编译 A/B 实测日志（Issue #12）</span><span>原始实测摘要</span></div>
+              <div class="log-head">
+                <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span><span>真 A5 (device_urma) + 真 A3 (host_shm) 同卡编译 A/B 实测日志（Issue #12）</span></span>
+                <span class="log-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
 <pre class="log-pre">[PR #01 · O(1) 尺寸分桶分配器] 真 A5: <span class="hl-ok">+37.3% / P99 -46%</span> | 真 A3: <span class="hl-ok">3.59x (270,000 ops/s, P50 10.48x)</span>
 [PR #02 · SmemBmCopyBatch]    真 A5 device_urma (1024x459KiB): <span class="hl-ok">7.63 -> 15.62 GB/s (+104.7%!), 1024/1024 逐字节一致</span>
 [PR #03 · 256 分片 condvar]    真 A5: <span class="hl-ok">14,479x (0.069 ms)</span> | 真 A3: <span class="hl-ok">14,692x (0.068 ms)</span> | 双代 0 超时</pre>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th style="width:22%">日志字段</th><th style="width:18%">实测对比</th><th style="width:36%">字段含义与判据</th><th style="width:24%">代码位置</th></tr></thead>
-                <tbody><tr><td><code>SmemBmCopyBatch (G2G)</code></td><td><strong>7.63 → 15.62 GB/s</strong></td><td>一次提交 1,024 个 459 KiB V4.1 超小块批量硬件直拷，替代旧版逐块循环 RPC 开销。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc" target="_blank"><code>Ascend/memcache · src/memcache/csrc/client/</code> ↗</a></td></tr><tr><td><code>MmcMetaLeaseManager::Wait</code></td><td><strong>200ms 轮询 → 0.068ms</strong></td><td>用 256 分片条件变量瞬间唤醒替代 sleep_for 轮询，彻底消灭租约等锁长尾。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code>Ascend/memcache · src/memcache/csrc/meta_service/</code> ↗</a></td></tr></tbody>
-              </table>
+            <div class="attr-gloss">
+              <div class="attr-gloss-head">
+                <span>看不懂上面日志里的字段？逐属性白话词典</span>
+                <span class="ag-sub">点击代码文件名直达源码</span>
+              </div>
+              <ul class="attr-gloss-list"><li><code class="ag-key">SmemBmCopyBatch (G2G)</code><span><strong>7.63 → 15.62 GB/s</strong> — 一次提交 1,024 个 459 KiB V4.1 超小块批量硬件直拷，替代旧版逐块循环 RPC 开销。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc" target="_blank"><code></code> ↗</a></span></li><li><code class="ag-key">MmcMetaLeaseManager::Wait</code><span><strong>200ms 轮询 → 0.068ms</strong> — 用 256 分片条件变量瞬间唤醒替代 sleep_for 轮询，彻底消灭租约等锁长尾。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code></code> ↗</a></span></li></ul>
             </div>
         
         
@@ -1277,9 +1281,10 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
             <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
             <ul><li><a href="../optional-fixes/#opt-09"><strong>OPT-09</strong></a> — vllm-ascend 协议硬编码只认 device_sdma &amp; V4.1 584 超小块单次拉取超时（G7）（下游独立仓库 vllm-ascend 既有代码（非 MindIE-Motor PR 引入）；在独立仓库 vllm-ascend 中维护，与 MindIE-Motor 零耦合，按需决定是否向 vllm-ascend 提交。）</li><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
 
-        <h2 id="refs">取证工单与参考链接</h2>
+        <h2 id="refs">取证工单、复现脚本与参考链接</h2>
         <ul>
-          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/12" target="_blank">Issue #12 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/54" target="_blank">Issue #54 ↗</a></li>
+          <li><strong>复现脚本与补丁源码直达：</strong><a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_v41_smallblock_turbo_ab.sh" target="_blank">V4.1 小块压测脚本 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/v41_smallblock_turbo/patches/0001-perf-meta-add-O-1-bounded-size-class-free-list-cache.patch" target="_blank">O(1) 分配器补丁 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/v41_smallblock_turbo/patches/0002-perf-local-use-SmemBmCopyBatch-for-batched-G2G-copy-.patch" target="_blank">URMA 批拷贝补丁 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/v41_smallblock_turbo/patches/0003-perf-entities-replace-polling-sleep-in-MmcMetaLeaseM.patch" target="_blank">条件变量唤醒补丁 ↗</a></li>
+          <li><strong>主验证工单（含精简 Diff 与多级日志）：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/12" target="_blank">Issue #12 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/54" target="_blank">Issue #54 ↗</a></li>
           <li><strong>前置过程工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/47" target="_blank">#47 ↗</a></li>
           
         </ul>
@@ -1291,7 +1296,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

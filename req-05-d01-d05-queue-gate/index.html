@@ -1199,7 +1199,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></details>
       
         <div class="eyebrow">进阶性能优化 · MindIE-Motor · 参考编号 REQ-05</div>
         <h1>短请求分流与队列门控</h1>
@@ -1258,17 +1258,21 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
         
         
-            <h2 id="logs">真机实测日志与字段解读</h2>
+            <h2 id="logs">真机实测日志与逐属性白话词典</h2>
             <div class="log-block">
-              <div class="log-head"><span>三代真机抓到的队头阻塞痛点证据 &amp; 9 补丁合体回归结果（Issue #44/#45）</span><span>原始实测摘要</span></div>
+              <div class="log-head">
+                <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span><span>三代真机抓到的队头阻塞痛点证据 &amp; 9 补丁合体回归结果（Issue #44/#45）</span></span>
+                <span class="log-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
 <pre class="log-pre">[真机 FIFO 队头阻塞痛点] 128K 批量冷任务入队后，后续短交互请求被迫排队等待 <span class="hl-err">31.75s ~ 91.2s</span>！
 [9 补丁零冲突合体验证]  <span class="hl-ok">STACK9_FWD=9, STACK9_REV=9, FWD_VS_REV_DIFF_BYTES=0</span> | <span class="hl-ok">pytest: 181 passed (0 warnings)</span></pre>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th style="width:22%">日志字段</th><th style="width:18%">实测对比</th><th style="width:36%">字段含义与判据</th><th style="width:24%">代码位置</th></tr></thead>
-                <tbody><tr><td><code>STACK9_FWD / STACK9_REV</code></td><td><strong>9/9 · 0 字节差异</strong></td><td>全部 9 个 MindIE-Motor 小 PR 按正序和逆序分别 git apply 后字节完全一致，证明任意独立回滚零冲突。</td><td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py" target="_blank"><code>motor/coordinator/scheduler/policy/</code> ↗</a></td></tr></tbody>
-              </table>
+            <div class="attr-gloss">
+              <div class="attr-gloss-head">
+                <span>看不懂上面日志里的字段？逐属性白话词典</span>
+                <span class="ag-sub">点击代码文件名直达源码</span>
+              </div>
+              <ul class="attr-gloss-list"><li><code class="ag-key">STACK9_FWD / STACK9_REV</code><span><strong>9/9 · 0 字节差异</strong> — 全部 9 个 MindIE-Motor 小 PR 按正序和逆序分别 git apply 后字节完全一致，证明任意独立回滚零冲突。 · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py" target="_blank"><code></code> ↗</a></span></li></ul>
             </div>
         
         
@@ -1276,9 +1280,10 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
             <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
             <ul><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
 
-        <h2 id="refs">取证工单与参考链接</h2>
+        <h2 id="refs">取证工单、复现脚本与参考链接</h2>
         <ul>
-          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/44" target="_blank">Issue #44 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/45" target="_blank">Issue #45 ↗</a></li>
+          <li><strong>复现脚本与补丁源码直达：</strong><a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/motor_d01_cond_disagg/0001-feat-kv_affinity-add-D01-opt-in-conditional-disaggre.patch" target="_blank">D01 补丁 (.patch) ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/motor_d05_wspt_queue/0001-feat-kv_affinity-add-D05-opt-in-late-binding-WSPT-KV.patch" target="_blank">D05 补丁 (.patch) ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/bench_longctx.py" target="_blank">长上下文标定脚本 ↗</a></li>
+          <li><strong>主验证工单（含精简 Diff 与多级日志）：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/44" target="_blank">Issue #44 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/45" target="_blank">Issue #45 ↗</a></li>
           <li><strong>前置过程工单：</strong>无</li>
           <li><strong>历史详细归档：</strong><a href="https://studioaower.github.io/pr-reviewer/reports/req-d01/" target="_blank">早期需求页 D01 ↗</a> · <a href="https://studioaower.github.io/pr-reviewer/reports/req-d05/" target="_blank">早期需求页 D05 ↗</a></li>
         </ul>
@@ -1290,7 +1295,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

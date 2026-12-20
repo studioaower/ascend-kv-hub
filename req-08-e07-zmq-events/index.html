@@ -1199,7 +1199,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></details>
       
         <div class="eyebrow">进阶性能优化 · Ascend/memcache · 参考编号 REQ-08</div>
         <h1>ZMQ 因果事件与批合并</h1>
@@ -1258,17 +1258,21 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
         
         
-            <h2 id="logs">真机实测日志与字段解读</h2>
+            <h2 id="logs">真机实测日志与逐属性白话词典</h2>
             <div class="log-block">
-              <div class="log-head"><span>真 A3 鲲鹏 ARM64 E07-Turbo + R06 实测日志（Issue #31）</span><span>原始实测摘要</span></div>
+              <div class="log-head">
+                <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span><span>真 A3 鲲鹏 ARM64 E07-Turbo + R06 实测日志（Issue #31）</span></span>
+                <span class="log-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
 <pre class="log-pre">[PR #06 · 因果双队列]  eviction_notify_latency: <span class="hl-err">96.5 ms</span> -> <span class="hl-ok">0.213 ms (快 452.9x!)</span> | overflow_drop: <span class="hl-ok">快 37.36x</span> | dropped_hp=0
 [PR #07 · 批合并+R06]  200K_wire_bytes: <span class="hl-err">57.2 MB</span> -> <span class="hl-ok">11.4 MB (-80.1%, 10x 少帧, 812K ops/s)</span> | R06_multimodel=5/5 PASS</pre>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th style="width:22%">日志字段</th><th style="width:18%">实测对比</th><th style="width:36%">字段含义与判据</th><th style="width:24%">代码位置</th></tr></thead>
-                <tbody><tr><td><code>eviction_notify_latency</code></td><td><strong>96.5 → 0.213 ms</strong></td><td>REMOVED 高优队列直接抢占 STORED，避免块已被驱逐但调度器还以为缓存存在的路由失配。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3794" target="_blank"><code>Ascend/memcache · src/memcache/csrc/meta_service/mmc_meta_manager.cpp:L3794</code> ↗</a></td></tr><tr><td><code>200K_wire_bytes</code></td><td><strong>57.2 → 11.4 MB</strong></td><td>同一数据流的 blockHashes[] 最高 1,024 块打包成 1 帧发送，大幅缓解 ZMQ 通道压力。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code>Ascend/memcache · src/memcache/csrc/meta_service/</code> ↗</a></td></tr></tbody>
-              </table>
+            <div class="attr-gloss">
+              <div class="attr-gloss-head">
+                <span>看不懂上面日志里的字段？逐属性白话词典</span>
+                <span class="ag-sub">点击代码文件名直达源码</span>
+              </div>
+              <ul class="attr-gloss-list"><li><code class="ag-key">eviction_notify_latency</code><span><strong>96.5 → 0.213 ms</strong> — REMOVED 高优队列直接抢占 STORED，避免块已被驱逐但调度器还以为缓存存在的路由失配。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3794" target="_blank"><code>mmc_meta_manager.cpp:L3794</code> ↗</a></span></li><li><code class="ag-key">200K_wire_bytes</code><span><strong>57.2 → 11.4 MB</strong> — 同一数据流的 blockHashes[] 最高 1,024 块打包成 1 帧发送，大幅缓解 ZMQ 通道压力。 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service" target="_blank"><code></code> ↗</a></span></li></ul>
             </div>
         
         
@@ -1276,9 +1280,10 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
             <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
             <ul><li><a href="../optional-fixes/#opt-06"><strong>OPT-06</strong></a> — Ascend/memcache MoveBlob 先发 REMOVED 后发 STORED 致路由黑洞 &amp; 多模型池缺动态 model_name（独立仓库 Ascend/memcache 既有代码（非 MindIE-Motor PR #1622/#1847 引入）；此前同时出现在 REQ-02 (BUG-15) 与 REQ-08 (E07/R06)；合并到 OPT-06 统一跟踪。）</li><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
 
-        <h2 id="refs">取证工单与参考链接</h2>
+        <h2 id="refs">取证工单、复现脚本与参考链接</h2>
         <ul>
-          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/31" target="_blank">Issue #31 ↗</a></li>
+          <li><strong>复现脚本与补丁源码直达：</strong><a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_e07_turbo_ab.sh" target="_blank">E07-Turbo 压测脚本 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/a3_a5_e07_turbo/patches/0001-perf-kv_event-add-causal-dual-queue-priority-and-O-1.patch" target="_blank">因果双队列补丁 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/a3_a5_e07_turbo/patches/0002-perf-kv_event-add-same-stream-blockHashes-coalescing.patch" target="_blank">同流批合并补丁 ↗</a></li>
+          <li><strong>主验证工单（含精简 Diff 与多级日志）：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/31" target="_blank">Issue #31 ↗</a></li>
           <li><strong>前置过程工单：</strong>无</li>
           <li><strong>历史详细归档：</strong><a href="https://studioaower.github.io/pr-reviewer/reports/req-e07/" target="_blank">早期需求页 E07 ↗</a></li>
         </ul>
@@ -1290,7 +1295,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与属性词典</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与复现脚本</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">
