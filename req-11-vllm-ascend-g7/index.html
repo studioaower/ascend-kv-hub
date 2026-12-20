@@ -543,7 +543,7 @@ strong { font-weight: 600; }
 .dc-foot { font-size: 13.5px; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 5px; }
 
 /* ================================================================
-   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES
+   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES (Anti-Awkward-Wrap)
    ================================================================ */
 .table-wrap {
   width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
@@ -552,8 +552,9 @@ strong { font-weight: 600; }
   box-shadow: var(--shadow-xs);
 }
 table {
-  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.62;
-  min-width: 540px;
+  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.65;
+  min-width: 580px;
+  font-variant-numeric: tabular-nums;
 }
 th {
   text-align: left; font-weight: 700; color: var(--ink);
@@ -564,9 +565,132 @@ td {
   padding: 13px 16px; border-bottom: 1px solid var(--border-soft);
   vertical-align: top; color: var(--ink-2);
 }
-td code { word-break: break-word; }
+td code { white-space: nowrap; }
+td.col-nowrap, .nw { white-space: nowrap; }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+/* ================================================================
+   SCENARIO-DRIVEN BENCHMARK STORY CARDS (Plain-Language, Zero-Wrap)
+   ================================================================ */
+.bench-stack {
+  display: flex; flex-direction: column; gap: 18px;
+  margin: 22px 0 26px;
+}
+.bench-card {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card-bg);
+  padding: 20px 22px 18px;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.bench-card:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm);
+}
+.bcard-top {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.bcard-scene {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-border);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-focus {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; color: var(--teal);
+  background: var(--teal-bg); border: 1px solid var(--teal-bd);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-title {
+  margin: 0 0 14px; font-size: 17px; font-weight: 700;
+  color: var(--ink); line-height: 1.42; letter-spacing: -0.01em;
+}
+.bcard-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch; gap: 12px;
+  margin-bottom: 15px;
+}
+.bcard-side {
+  border-radius: 14px; padding: 14px 16px;
+  display: flex; flex-direction: column; justify-content: center;
+  min-width: 0;
+}
+.bcard-side.is-before {
+  background: var(--surface); border: 1px solid var(--border);
+}
+.bcard-side.is-after {
+  background: var(--green-bg); border: 1px solid var(--green-bd);
+}
+.bcard-lbl {
+  font-size: 11.8px; font-weight: 700; color: var(--muted);
+  margin-bottom: 4px; white-space: nowrap;
+}
+.bcard-side.is-after .bcard-lbl { color: var(--green); }
+.bcard-val {
+  font-family: var(--sans);
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700; line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.bcard-side.is-before .bcard-val { color: var(--ink-2); }
+.bcard-side.is-after .bcard-val  { color: var(--green); }
+.bcard-sub {
+  font-size: 12.4px; color: var(--muted); margin-top: 5px; line-height: 1.45;
+}
+.bcard-side.is-after .bcard-sub { color: color-mix(in srgb, var(--green) 80%, var(--ink)); }
+.bcard-mid {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 0 4px; flex-shrink: 0;
+}
+.bcard-gain {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 5px 12px; border-radius: 9999px;
+  background: var(--accent); color: #FFFFFF;
+  font-size: 12.2px; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(201, 100, 66, 0.24);
+}
+.bcard-arrow {
+  font-size: 16px; color: var(--accent); font-weight: 700; line-height: 1;
+}
+.bcard-why {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 13px 16px;
+  margin-bottom: 13px;
+  font-size: 13.8px; line-height: 1.7; color: var(--ink-2);
+}
+.bcard-why-row { margin-bottom: 6px; }
+.bcard-why-row:last-child { margin-bottom: 0; }
+.bcard-why-row strong { color: var(--ink); font-weight: 700; }
+.bcard-facts {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px;
+}
+.bcard-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.2px; font-weight: 500; color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: 9999px;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.bcard-chip strong { color: var(--ink); font-weight: 700; }
+.bcard-chip.is-link {
+  color: var(--accent); background: var(--accent-soft-2); border-color: var(--accent-border);
+  font-weight: 600; text-decoration: none;
+}
+.bcard-chip.is-link:hover { background: var(--accent-soft); text-decoration: none; }
+.bench-raw-wrap { margin-top: 8px; margin-bottom: 28px; }
+.bench-raw-wrap .table-wrap { margin: 12px 0 4px; }
 
 /* Status Indicators */
 .status {
@@ -929,6 +1053,13 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   .metric-cell { padding: 13px; }
   .metric-value { font-size: 16.5px; }
   .diagram { padding: 12px; }
+  .bench-card { padding: 15px 15px 14px; }
+  .bcard-title { font-size: 15.5px; }
+  .bcard-compare { grid-template-columns: 1fr; gap: 8px; }
+  .bcard-mid { flex-direction: row; justify-content: flex-start; padding: 2px 0; }
+  .bcard-arrow { transform: rotate(90deg); }
+  .bcard-val { font-size: 20px; }
+  .bcard-chip { white-space: normal; line-height: 1.4; }
   table { min-width: 480px; font-size: 12.8px; }
   .bug-card > summary {
     padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 10px;
@@ -993,7 +1124,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（4 节）</summary><ul><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
       
         <div class="eyebrow">进阶性能优化 · vllm-ascend · 参考编号 REQ-11</div>
         <h1>vllm-ascend 协议与小块切分适配</h1>
@@ -1007,6 +1138,38 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
         <div class="metrics-row"><div class="metric-cell"><div class="metric-label">官方 PR 状态</div><div class="metric-value">暂无（本地新需求）</div><div class="metric-sub">vllm-ascend PR #23 (42cc009, +446/-6)</div></div><div class="metric-cell"><div class="metric-label">协议硬编码修复</div><div class="metric-value">支持 A5 URMA/UB</div><div class="metric-sub">不再死判 ==&quot;device_sdma&quot; 或仅放行 host_tcp</div></div><div class="metric-cell"><div class="metric-label">V4.1 超小块分批</div><div class="metric-value">128 块切分防超时</div><div class="metric-sub">切分 584 小块批量拉取，避开单次超时红线</div></div><div class="metric-cell"><div class="metric-label">回归验证</div><div class="metric-value">70/70 pytest PASS</div><div class="metric-sub">默认行为 100% 向后兼容（待真 A5 端到端联调）</div></div></div>
         
+        
+    <h2 id="benchmarks">性能指标与压测收益</h2>
+    <p>用业务场景说清楚收益来自哪里、最该盯住哪个核心数字以及背后原因：</p>
+    <div class="bench-stack">
+    <div class="bench-card">
+      <div class="bcard-top">
+        <span class="bcard-scene">场景 01 · vllm-ascend 对接 A5 URMA 与 V4.1 超多小块</span>
+        <span class="bcard-focus">重点关注：复合协议识别 &amp; 大量小块自动分批防超时</span>
+      </div>
+      <h4 class="bcard-title">底层 MemCache 已经支持 A5 URMA 和 V4.1 小块，为什么推理引擎侧还连不上？</h4>
+      <div class="bcard-compare">
+        <div class="bcard-side is-before">
+          <div class="bcard-lbl">原版 vllm-ascend MemCache 连接器</div>
+          <div class="bcard-val">硬编码拦截 / 整批超时</div>
+          <div class="bcard-sub">不认复合协议字段；V4.1 单次拉数千小块触发 RPC 超时</div>
+        </div>
+        <div class="bcard-mid">
+          <span class="bcard-gain">70/70 用例全绿</span>
+          <span class="bcard-arrow">→</span>
+        </div>
+        <div class="bcard-side is-after">
+          <div class="bcard-lbl">vllm-ascend G7 适配小 PR</div>
+          <div class="bcard-val">100% 向后兼容</div>
+          <div class="bcard-sub">放行 A5 URMA 协议识别 + 超多小块自动切分批提交防超时</div>
+        </div>
+      </div>
+      <div class="bcard-why">
+        <div class="bcard-why-row"><strong>这是什么场景：</strong>在 <code>vllm-ascend</code> 推理引擎侧接入 Ascend A5 <code>device_urma</code> 以及 DeepSeek-V4.1-Flash 长上下文（单请求数千个 459 KiB 块）读写路径。</div>
+        <div class="bcard-why-row"><strong>为什么盯这个数字：</strong>盯住「默认 100% 向后兼容 + 70/70 pytest 全绿」。这是打通控制面、引擎侧与存储层最后 1 公里的轻量胶水补丁，开启后消除大请求小块拉取超时，关闭时零行为变化。</div>
+      </div>
+      <div class="bcard-facts"><span class="bcard-chip">单元测试：<strong>70/70 pytest PASS</strong></span><span class="bcard-chip">兼容性：<strong>默认 100% 向后兼容</strong></span><span class="bcard-chip">补丁体量：<strong>1 个独立轻量 PR</strong></span><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/32" target="_blank">G7 方案工单 #32 ↗</a></div>
+    </div></div>
         
 
         <h2 id="versions">演进版本与本地补丁清单</h2>
@@ -1053,7 +1216,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

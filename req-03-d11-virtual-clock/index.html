@@ -543,7 +543,7 @@ strong { font-weight: 600; }
 .dc-foot { font-size: 13.5px; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 5px; }
 
 /* ================================================================
-   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES
+   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES (Anti-Awkward-Wrap)
    ================================================================ */
 .table-wrap {
   width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
@@ -552,8 +552,9 @@ strong { font-weight: 600; }
   box-shadow: var(--shadow-xs);
 }
 table {
-  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.62;
-  min-width: 540px;
+  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.65;
+  min-width: 580px;
+  font-variant-numeric: tabular-nums;
 }
 th {
   text-align: left; font-weight: 700; color: var(--ink);
@@ -564,9 +565,132 @@ td {
   padding: 13px 16px; border-bottom: 1px solid var(--border-soft);
   vertical-align: top; color: var(--ink-2);
 }
-td code { word-break: break-word; }
+td code { white-space: nowrap; }
+td.col-nowrap, .nw { white-space: nowrap; }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+/* ================================================================
+   SCENARIO-DRIVEN BENCHMARK STORY CARDS (Plain-Language, Zero-Wrap)
+   ================================================================ */
+.bench-stack {
+  display: flex; flex-direction: column; gap: 18px;
+  margin: 22px 0 26px;
+}
+.bench-card {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card-bg);
+  padding: 20px 22px 18px;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.bench-card:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm);
+}
+.bcard-top {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.bcard-scene {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-border);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-focus {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; color: var(--teal);
+  background: var(--teal-bg); border: 1px solid var(--teal-bd);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-title {
+  margin: 0 0 14px; font-size: 17px; font-weight: 700;
+  color: var(--ink); line-height: 1.42; letter-spacing: -0.01em;
+}
+.bcard-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch; gap: 12px;
+  margin-bottom: 15px;
+}
+.bcard-side {
+  border-radius: 14px; padding: 14px 16px;
+  display: flex; flex-direction: column; justify-content: center;
+  min-width: 0;
+}
+.bcard-side.is-before {
+  background: var(--surface); border: 1px solid var(--border);
+}
+.bcard-side.is-after {
+  background: var(--green-bg); border: 1px solid var(--green-bd);
+}
+.bcard-lbl {
+  font-size: 11.8px; font-weight: 700; color: var(--muted);
+  margin-bottom: 4px; white-space: nowrap;
+}
+.bcard-side.is-after .bcard-lbl { color: var(--green); }
+.bcard-val {
+  font-family: var(--sans);
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700; line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.bcard-side.is-before .bcard-val { color: var(--ink-2); }
+.bcard-side.is-after .bcard-val  { color: var(--green); }
+.bcard-sub {
+  font-size: 12.4px; color: var(--muted); margin-top: 5px; line-height: 1.45;
+}
+.bcard-side.is-after .bcard-sub { color: color-mix(in srgb, var(--green) 80%, var(--ink)); }
+.bcard-mid {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 0 4px; flex-shrink: 0;
+}
+.bcard-gain {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 5px 12px; border-radius: 9999px;
+  background: var(--accent); color: #FFFFFF;
+  font-size: 12.2px; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(201, 100, 66, 0.24);
+}
+.bcard-arrow {
+  font-size: 16px; color: var(--accent); font-weight: 700; line-height: 1;
+}
+.bcard-why {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 13px 16px;
+  margin-bottom: 13px;
+  font-size: 13.8px; line-height: 1.7; color: var(--ink-2);
+}
+.bcard-why-row { margin-bottom: 6px; }
+.bcard-why-row:last-child { margin-bottom: 0; }
+.bcard-why-row strong { color: var(--ink); font-weight: 700; }
+.bcard-facts {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px;
+}
+.bcard-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.2px; font-weight: 500; color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: 9999px;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.bcard-chip strong { color: var(--ink); font-weight: 700; }
+.bcard-chip.is-link {
+  color: var(--accent); background: var(--accent-soft-2); border-color: var(--accent-border);
+  font-weight: 600; text-decoration: none;
+}
+.bcard-chip.is-link:hover { background: var(--accent-soft); text-decoration: none; }
+.bench-raw-wrap { margin-top: 8px; margin-bottom: 28px; }
+.bench-raw-wrap .table-wrap { margin: 12px 0 4px; }
 
 /* Status Indicators */
 .status {
@@ -929,6 +1053,13 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   .metric-cell { padding: 13px; }
   .metric-value { font-size: 16.5px; }
   .diagram { padding: 12px; }
+  .bench-card { padding: 15px 15px 14px; }
+  .bcard-title { font-size: 15.5px; }
+  .bcard-compare { grid-template-columns: 1fr; gap: 8px; }
+  .bcard-mid { flex-direction: row; justify-content: flex-start; padding: 2px 0; }
+  .bcard-arrow { transform: rotate(90deg); }
+  .bcard-val { font-size: 20px; }
+  .bcard-chip { white-space: normal; line-height: 1.4; }
   table { min-width: 480px; font-size: 12.8px; }
   .bug-card > summary {
     padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 10px;
@@ -993,7 +1124,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（6 节）</summary><ul><li><a href="#principle">1. 背景与双虚拟时钟原理</a></li><li><a href="#versions">2. 演进版本对照</a></li><li><a href="#key-logs">3. 四层互相佐证日志</a></li><li><a href="#code">4. 三版本代码对照</a></li><li><a href="#findings">5. 双缺陷分层拆解</a></li><li><a href="#common-issues">6. 关联公共问题与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（7 节）</summary><ul><li><a href="#principle">1. 背景与双虚拟时钟原理</a></li><li><a href="#benchmarks">2. 性能指标与压测收益</a></li><li><a href="#versions">3. 演进版本对照</a></li><li><a href="#key-logs">4. 四层互相佐证日志</a></li><li><a href="#code">5. 三版本代码对照</a></li><li><a href="#findings">6. 双缺陷分层拆解</a></li><li><a href="#common-issues">7. 关联公共问题与参考</a></li></ul></details>
       
     <div class="eyebrow">Chapter 06 · 进阶性能优化（实验性） · Ascend/MindIE-Motor</div>
     <h1>高并发虚拟时钟调度（D11 v5）</h1>
@@ -1124,7 +1255,72 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
       <figcaption><strong>图 1 · D11 v5 双虚拟时钟与全员过载门控机理：</strong>局部过载时果断把请求泄洪至空闲卡（32c TTFT 快 3.38×）；全员过载时抑制悬崖衰减并锁住热亲和（64c 命中暴涨 +12.14pp、吞吐 +22.5%）。</figcaption>
     </figure>
 
-    <h2 id="versions">2. 演进版本对照（保留全路径供筛选）</h2>
+    <h2 id="benchmarks">2. 性能指标与四档压测收益</h2>
+    <p>
+      按<strong>两种截然不同的线上负载相态</strong>（高并发全员过载 vs 轻中载局部热点），直接看 D11 v5 在 8×910B3 上最该盯住的数字与理由：
+    </p>
+    <div class="bench-stack">
+      
+    <div class="bench-card">
+      <div class="bcard-top">
+        <span class="bcard-scene">场景 01 · 64 并发全员过载拐点（全集群 4/4 实例满载）</span>
+        <span class="bcard-focus">重点关注：64c 命中率净逆转 &amp; 整机吞吐</span>
+      </div>
+      <h4 class="bcard-title">全集群每台机都在排队时，强行把热对话踢去冷卡为什么反而更慢？</h4>
+      <div class="bcard-compare">
+        <div class="bcard-side is-before">
+          <div class="bcard-lbl">D11 v4（无全员过载门控）</div>
+          <div class="bcard-val">-13.61 pp</div>
+          <div class="bcard-sub">盲踢 33.9% 热对话去冷卡，整机吞吐反跌 -18.3%</div>
+        </div>
+        <div class="bcard-mid">
+          <span class="bcard-gain">净拉回 +25.75 pp</span>
+          <span class="bcard-arrow">→</span>
+        </div>
+        <div class="bcard-side is-after">
+          <div class="bcard-lbl">D11 v5（180s TTL + 全员过载门控）</div>
+          <div class="bcard-val">+12.14 pp</div>
+          <div class="bcard-sub">整机吞吐跃升 +22.5% · 省 Prefill 算力 20.8%</div>
+        </div>
+      </div>
+      <div class="bcard-why">
+        <div class="bcard-why-row"><strong>这是什么场景：</strong>8×910B3 四实例并发拉升至 64 路多轮 Agent 长对话，所有 4 台推理机同时进入排队状态（all_overloaded = True）。</div>
+        <div class="bcard-why-row"><strong>为什么盯这个数字：</strong>先盯「命中率从 -13.61pp 逆转为 +12.14pp（单补丁净拉回 +25.75pp）」，再盯「整机吞吐 +22.5%」。全员满载时踢走热对话根本换不来空闲算力，反而白白重算 30K 上下文；v5 自动锁死热亲和，让全集群吞吐直接反超基线。</div>
+      </div>
+      <div class="bcard-facts"><span class="bcard-chip">盲踢驱逐率：<strong>33.9% → 4.40%</strong></span><span class="bcard-chip">64c 吞吐提升：<strong>+22.5%</strong></span><span class="bcard-chip">节省重算算力：<strong>-20.8%</strong></span><span class="bcard-chip">记账释放率：<strong>20.0% → 100.0%</strong></span><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">四档全胜工单 #75 ↗</a></div>
+    </div>
+      
+    <div class="bench-card">
+      <div class="bcard-top">
+        <span class="bcard-scene">场景 02 · 32c / 48c / 64c / 80c 全谱系一套参数通吃</span>
+        <span class="bcard-focus">重点关注：轻中载首字 TTFT P50 &amp; 全四档 100% 记账闭环</span>
+      </div>
+      <h4 class="bcard-title">这套参数会不会只在 64 并发好用，换到 32 并发或 80 并发就失效？</h4>
+      <div class="bcard-compare">
+        <div class="bcard-side is-before">
+          <div class="bcard-lbl">传统静态权重调度基线</div>
+          <div class="bcard-val">局部热卡积压</div>
+          <div class="bcard-sub">轻载卡死热节点、重载盲目打散，无法两头兼顾</div>
+        </div>
+        <div class="bcard-mid">
+          <span class="bcard-gain">32c TTFT 快 3.38×</span>
+          <span class="bcard-arrow">→</span>
+        </div>
+        <div class="bcard-side is-after">
+          <div class="bcard-lbl">D11 v5 同一套默认参数（四档全胜）</div>
+          <div class="bcard-val">844/844 (100%)</div>
+          <div class="bcard-sub">32c P50 压至 0.48s · 48c/64c/80c 全档领先无回撤</div>
+        </div>
+      </div>
+      <div class="bcard-why">
+        <div class="bcard-why-row"><strong>这是什么场景：</strong>在 8×910B3 上不做任何手工调参，直接用同一套默认参数连续跑完 32c（轻载）、48c（中载）、64c（重载）和 80c（极限）四档并发。</div>
+        <div class="bcard-why-row"><strong>为什么盯这个数字：</strong>盯住「门控自适应占比（32c 7.2% → 48c 15.0% → 64c 43.4% → 80c 63.2%）」与「844/844 精确对称释放（100%）」。它证明调度器能随流量自动切换“泄洪”与“保缓存”两种模式，运维不需要按时段手动改参数。</div>
+      </div>
+      <div class="bcard-facts"><span class="bcard-chip">32c TTFT P50：<strong>0.48s (快 3.38×)</strong></span><span class="bcard-chip">80c 极限并发：<strong>命中/吞吐双胜</strong></span><span class="bcard-chip">记账释放：<strong>844/844 (100%)</strong></span><span class="bcard-chip">显存退场：<strong>8/8 卡 ≤ 1 MB</strong></span><a class="bcard-chip is-link" href="../l2-affinity/bug-d11-overload-thrash/" target="_blank">完整排查实录 ↗</a><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">工单 #75 ↗</a></div>
+    </div>
+    </div>
+
+    <h2 id="versions">3. 演进版本对照（保留全路径供筛选）</h2>
     <p>
       本需求经历了 <code>v3 → v4 → v5</code> 三轮真机高并发压测迭代，每个版本的优缺点与代码提交均完整留痕，便于复盘每一步设计决策的实证依据：
     </p>
@@ -1162,7 +1358,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
       </table>
     </div>
 
-    <h2 id="key-logs">3. 多层级互相佐证：四层 8×910B3 真机日志与字段解读</h2>
+    <h2 id="key-logs">4. 多层级互相佐证：四层 8×910B3 真机日志与字段解读</h2>
     <p>
       为杜绝“纸面模拟”或“假命中”，本次验收在真实 <strong>8 × Ascend 910B3</strong>（<code>4 × TP=2 Qwen3-32B-w8a8</code>）上构建了<strong>四层互相佐证的完整证据链</strong>：从底层 NPU 物理算力/显存遥测，到 ARM64 <code>kv-conductor</code> ZMQ 真闭环指纹，再到 <code>D11 v5</code> 内部释放与门控计数器，最后落到 64c 三臂因果对照与四档全并发成绩，四层数据严格交叉印证：
     </p>
@@ -1369,7 +1565,7 @@ M9AX_KVC_ERR: <span class="hl-warn">WARN kv_event apply_error: parent block not 
       <code>48c</code> 下 <code>TTFT P50</code> 与基线基本持平（<code>4.14s → 4.21s</code>），但均值降 <code>-18.4%</code>、<code>P99</code> 快 <code>1.34×</code>、<code>TPOT</code> 降 <code>-7.1%</code>；<code>80c</code> 极限并发下因单卡承载的解码批次更深，<code>TPOT P50</code> 微涨 <code>+3.8%</code>（<code>362.6 → 376.4ms</code>），但端到端 <code>E2E P95</code> 净缩短 <code>-12.9%</code>（少等 <code>24.0s</code>）。此外，高并发偶发 1–20 条上游 <code>kv-conductor</code> 瞬态 <code>parent block not found</code> 告警（ZMQ 淘汰乱序），全四档 1,633 请求 <code>0</code> 报错 <code>0</code> 空输出。
     </div>
 
-    <h2 id="code">4. 三版本核心代码改动对照</h2>
+    <h2 id="code">5. 三版本核心代码改动对照</h2>
     <p>
       切换下方标签，可查看 <code>D11 v5</code> 相比缺陷版 <code>v4</code> 的精确修复 Diff，以及它在主链路 <code>kv_cache_affinity.py</code> 中的 24 行默认关闭零侵入挂钩：
     </p>
@@ -1442,7 +1638,7 @@ M9AX_KVC_ERR: <span class="hl-warn">WARN kv_event apply_error: parent block not 
       apply_eviction_cliff_decay()  <span class="d-cmt"># 把热请求踢去同样拥堵的冷节点 -&gt; 命中率 -13.61pp</span></pre>
     </div>
 
-    <h2 id="findings">5. 实测捕获的双缺陷分层拆解</h2>
+    <h2 id="findings">6. 实测捕获的双缺陷分层拆解</h2>
     <p>
       在 64 并发极限压测中暴露并闭环根治的两项缺陷按三层结构拆解如下（点击卡片可展开或折叠逐字段日志与代码定位）：
     </p>
@@ -1528,7 +1724,7 @@ M9AX_KVC_ERR: <span class="hl-warn">WARN kv_event apply_error: parent block not 
       <figcaption><strong>图 2 · 8×910B3 四档全并发实测汇总：</strong>同一套默认配置覆盖轻、中、重、极限四档并发，64 并发过载拐点收益最突出（命中 +12.14pp、吞吐 +22.5%）。</figcaption>
     </figure>
 
-    <h2 id="common-issues">6. 关联公共问题库与深度参考</h2>
+    <h2 id="common-issues">7. 关联公共问题库与深度参考</h2>
     <div class="card-grid">
       <a class="doc-card" href="../l2-affinity/bug-d11-overload-thrash/">
         <div>
@@ -1560,7 +1756,7 @@ M9AX_KVC_ERR: <span class="hl-warn">WARN kv_event apply_error: parent block not 
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#principle">1. 背景与双虚拟时钟原理</a></li><li><a href="#versions">2. 演进版本对照</a></li><li><a href="#key-logs">3. 四层互相佐证日志</a></li><li><a href="#code">4. 三版本代码对照</a></li><li><a href="#findings">5. 双缺陷分层拆解</a></li><li><a href="#common-issues">6. 关联公共问题与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#principle">1. 背景与双虚拟时钟原理</a></li><li><a href="#benchmarks">2. 性能指标与压测收益</a></li><li><a href="#versions">3. 演进版本对照</a></li><li><a href="#key-logs">4. 四层互相佐证日志</a></li><li><a href="#code">5. 三版本代码对照</a></li><li><a href="#findings">6. 双缺陷分层拆解</a></li><li><a href="#common-issues">7. 关联公共问题与参考</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

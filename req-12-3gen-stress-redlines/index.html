@@ -543,7 +543,7 @@ strong { font-weight: 600; }
 .dc-foot { font-size: 13.5px; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 5px; }
 
 /* ================================================================
-   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES
+   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES (Anti-Awkward-Wrap)
    ================================================================ */
 .table-wrap {
   width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
@@ -552,8 +552,9 @@ strong { font-weight: 600; }
   box-shadow: var(--shadow-xs);
 }
 table {
-  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.62;
-  min-width: 540px;
+  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.65;
+  min-width: 580px;
+  font-variant-numeric: tabular-nums;
 }
 th {
   text-align: left; font-weight: 700; color: var(--ink);
@@ -564,9 +565,132 @@ td {
   padding: 13px 16px; border-bottom: 1px solid var(--border-soft);
   vertical-align: top; color: var(--ink-2);
 }
-td code { word-break: break-word; }
+td code { white-space: nowrap; }
+td.col-nowrap, .nw { white-space: nowrap; }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+/* ================================================================
+   SCENARIO-DRIVEN BENCHMARK STORY CARDS (Plain-Language, Zero-Wrap)
+   ================================================================ */
+.bench-stack {
+  display: flex; flex-direction: column; gap: 18px;
+  margin: 22px 0 26px;
+}
+.bench-card {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card-bg);
+  padding: 20px 22px 18px;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.bench-card:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm);
+}
+.bcard-top {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.bcard-scene {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-border);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-focus {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; color: var(--teal);
+  background: var(--teal-bg); border: 1px solid var(--teal-bd);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-title {
+  margin: 0 0 14px; font-size: 17px; font-weight: 700;
+  color: var(--ink); line-height: 1.42; letter-spacing: -0.01em;
+}
+.bcard-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch; gap: 12px;
+  margin-bottom: 15px;
+}
+.bcard-side {
+  border-radius: 14px; padding: 14px 16px;
+  display: flex; flex-direction: column; justify-content: center;
+  min-width: 0;
+}
+.bcard-side.is-before {
+  background: var(--surface); border: 1px solid var(--border);
+}
+.bcard-side.is-after {
+  background: var(--green-bg); border: 1px solid var(--green-bd);
+}
+.bcard-lbl {
+  font-size: 11.8px; font-weight: 700; color: var(--muted);
+  margin-bottom: 4px; white-space: nowrap;
+}
+.bcard-side.is-after .bcard-lbl { color: var(--green); }
+.bcard-val {
+  font-family: var(--sans);
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700; line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.bcard-side.is-before .bcard-val { color: var(--ink-2); }
+.bcard-side.is-after .bcard-val  { color: var(--green); }
+.bcard-sub {
+  font-size: 12.4px; color: var(--muted); margin-top: 5px; line-height: 1.45;
+}
+.bcard-side.is-after .bcard-sub { color: color-mix(in srgb, var(--green) 80%, var(--ink)); }
+.bcard-mid {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 0 4px; flex-shrink: 0;
+}
+.bcard-gain {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 5px 12px; border-radius: 9999px;
+  background: var(--accent); color: #FFFFFF;
+  font-size: 12.2px; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(201, 100, 66, 0.24);
+}
+.bcard-arrow {
+  font-size: 16px; color: var(--accent); font-weight: 700; line-height: 1;
+}
+.bcard-why {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 13px 16px;
+  margin-bottom: 13px;
+  font-size: 13.8px; line-height: 1.7; color: var(--ink-2);
+}
+.bcard-why-row { margin-bottom: 6px; }
+.bcard-why-row:last-child { margin-bottom: 0; }
+.bcard-why-row strong { color: var(--ink); font-weight: 700; }
+.bcard-facts {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px;
+}
+.bcard-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.2px; font-weight: 500; color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: 9999px;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.bcard-chip strong { color: var(--ink); font-weight: 700; }
+.bcard-chip.is-link {
+  color: var(--accent); background: var(--accent-soft-2); border-color: var(--accent-border);
+  font-weight: 600; text-decoration: none;
+}
+.bcard-chip.is-link:hover { background: var(--accent-soft); text-decoration: none; }
+.bench-raw-wrap { margin-top: 8px; margin-bottom: 28px; }
+.bench-raw-wrap .table-wrap { margin: 12px 0 4px; }
 
 /* Status Indicators */
 .status {
@@ -929,6 +1053,13 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   .metric-cell { padding: 13px; }
   .metric-value { font-size: 16.5px; }
   .diagram { padding: 12px; }
+  .bench-card { padding: 15px 15px 14px; }
+  .bcard-title { font-size: 15.5px; }
+  .bcard-compare { grid-template-columns: 1fr; gap: 8px; }
+  .bcard-mid { flex-direction: row; justify-content: flex-start; padding: 2px 0; }
+  .bcard-arrow { transform: rotate(90deg); }
+  .bcard-val { font-size: 20px; }
+  .bcard-chip { white-space: normal; line-height: 1.4; }
   table { min-width: 480px; font-size: 12.8px; }
   .bug-card > summary {
     padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 10px;
@@ -993,7 +1124,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（6 节）</summary><ul><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
       
         <div class="eyebrow">实机压测基准与生产红线 · 参考编号 REQ-12</div>
         <h1>三代昇腾满载压测基准与生产红线</h1>
@@ -1007,6 +1138,38 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
         <div class="metrics-row"><div class="metric-cell"><div class="metric-label">全三代 L2 世界纪录</div><div class="metric-value">75.50% (零 Reset)</div><div class="metric-sub">A2 0.85/48c 1h · 624,544 零错 DRAM 命中</div></div><div class="metric-cell"><div class="metric-label">Ascend A5 峰值吞吐</div><div class="metric-value">195.7 / 344.5 tok/s</div><div class="metric-sub">单 4 卡 195.68 · 6 卡合算 344.46 (峰 511.5)</div></div><div class="metric-cell"><div class="metric-label">2 小时极限零泄漏</div><div class="metric-value">极差仅 1 MB</div><div class="metric-sub">1,439/1,439 OK · 83.61M tok · +1.78 MB/hr</div></div><div class="metric-cell"><div class="metric-label">110 芯安全清场</div><div class="metric-value">110/110 归零释放</div><div class="metric-sub">14 A5 + 48 A3 Die + 48 A2 卡 0 残留</div></div></div>
         
+        
+    <h2 id="benchmarks">性能指标与压测收益</h2>
+    <p>用业务场景说清楚收益来自哪里、最该盯住哪个核心数字以及背后原因：</p>
+    <div class="bench-stack">
+    <div class="bench-card">
+      <div class="bcard-top">
+        <span class="bcard-scene">场景 01 · 三代昇腾（A5 / A3 / A2）110 颗 NPU 全域极限压测</span>
+        <span class="bcard-focus">重点关注：三代无 Reset 自然 L2 命中纪录 &amp; 2 小时零泄漏</span>
+      </div>
+      <h4 class="bcard-title">跨三代昇腾真实 110 芯拉满算力跑 1–2 小时，线上能跑出什么成绩与红线？</h4>
+      <div class="bcard-compare">
+        <div class="bcard-side is-before">
+          <div class="bcard-lbl">无 L2 / 踩入运维红线（如压低显存至 0.78）</div>
+          <div class="bcard-val">吞吐暴跌 -43.7%</div>
+          <div class="bcard-sub">错配水位或 256 GiB host_tcp 突发写可致 330s 挂死</div>
+        </div>
+        <div class="bcard-mid">
+          <span class="bcard-gain">75.50% 自然 L2</span>
+          <span class="bcard-arrow">→</span>
+        </div>
+        <div class="bcard-side is-after">
+          <div class="bcard-lbl">黄金水位全代实测（110 芯 0 泄漏）</div>
+          <div class="bcard-val">A5 195.7 tok/s</div>
+          <div class="bcard-sub">A5 195.7/344.5 tok/s · A3 147.1 tok/s · A2 2h 残差 ≤ 1 MB</div>
+        </div>
+      </div>
+      <div class="bcard-why">
+        <div class="bcard-why-row"><strong>这是什么场景：</strong>动用 A5（14 卡）、A3（48 Die）、A2（48 卡）共 110 颗 NPU 跑满官方 AgentX 长稳压测，同时刻意触碰极端边界，提炼出 7 条可直接照抄的生产运维黄金法则。</div>
+        <div class="bcard-why-row"><strong>为什么盯这个数字：</strong>盯住 2 个核心结论：①「正向天花板」——A2 1h 自然 L2 达 75.50%、2h 8,361 万 token 零泄漏（≤ 1 MB），A5/A3 均破 140–195 tok/s；②「反直觉红线」——压低 <code>GPU_MEM_UTIL</code> 反而导致吞吐跌 -43.7%、大池 <code>host_tcp</code> 突发写可引发 330s 死锁（#68），帮团队提前避开致命线上事故。</div>
+      </div>
+      <div class="bcard-facts"><span class="bcard-chip">实测总规模：<strong>110 颗 NPU</strong></span><span class="bcard-chip">A2 1h 自然 L2：<strong>75.50% (0 错)</strong></span><span class="bcard-chip">A2 2h 耐力：<strong>83.61M tok · ≤ 1 MB</strong></span><span class="bcard-chip">踩坑红线：<strong>7 条量化避坑准则</strong></span><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/77" target="_blank">110芯封板 #77 ↗</a><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/72" target="_blank">2h 耐力 #72 ↗</a><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/68" target="_blank">死锁红线 #68 ↗</a></div>
+    </div></div>
         <figure class="diagram"><img src="../assets/fig_req12_redlines_overview.png" alt="图 1 · 110 颗三代昇腾满载硬核纪录 + 现场抓出的 4 条必防生产红线" loading="lazy" /><figcaption>图 1 · 110 颗三代昇腾满载硬核纪录 + 现场抓出的 4 条必防生产红线</figcaption></figure>
 
         <h2 id="versions">演进版本与本地补丁清单</h2>
@@ -1063,7 +1226,7 @@ hybm_conn_based_segment.cpp:648 <span class="hl-err">error: 12 (ENOMEM) 回退 4
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#benchmarks">性能指标与压测收益</a></li><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">

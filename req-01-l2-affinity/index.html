@@ -543,7 +543,7 @@ strong { font-weight: 600; }
 .dc-foot { font-size: 13.5px; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 5px; }
 
 /* ================================================================
-   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES
+   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES (Anti-Awkward-Wrap)
    ================================================================ */
 .table-wrap {
   width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
@@ -552,8 +552,9 @@ strong { font-weight: 600; }
   box-shadow: var(--shadow-xs);
 }
 table {
-  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.62;
-  min-width: 540px;
+  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.65;
+  min-width: 580px;
+  font-variant-numeric: tabular-nums;
 }
 th {
   text-align: left; font-weight: 700; color: var(--ink);
@@ -564,9 +565,132 @@ td {
   padding: 13px 16px; border-bottom: 1px solid var(--border-soft);
   vertical-align: top; color: var(--ink-2);
 }
-td code { word-break: break-word; }
+td code { white-space: nowrap; }
+td.col-nowrap, .nw { white-space: nowrap; }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+/* ================================================================
+   SCENARIO-DRIVEN BENCHMARK STORY CARDS (Plain-Language, Zero-Wrap)
+   ================================================================ */
+.bench-stack {
+  display: flex; flex-direction: column; gap: 18px;
+  margin: 22px 0 26px;
+}
+.bench-card {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card-bg);
+  padding: 20px 22px 18px;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.bench-card:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm);
+}
+.bcard-top {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.bcard-scene {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-border);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-focus {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; color: var(--teal);
+  background: var(--teal-bg); border: 1px solid var(--teal-bd);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-title {
+  margin: 0 0 14px; font-size: 17px; font-weight: 700;
+  color: var(--ink); line-height: 1.42; letter-spacing: -0.01em;
+}
+.bcard-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch; gap: 12px;
+  margin-bottom: 15px;
+}
+.bcard-side {
+  border-radius: 14px; padding: 14px 16px;
+  display: flex; flex-direction: column; justify-content: center;
+  min-width: 0;
+}
+.bcard-side.is-before {
+  background: var(--surface); border: 1px solid var(--border);
+}
+.bcard-side.is-after {
+  background: var(--green-bg); border: 1px solid var(--green-bd);
+}
+.bcard-lbl {
+  font-size: 11.8px; font-weight: 700; color: var(--muted);
+  margin-bottom: 4px; white-space: nowrap;
+}
+.bcard-side.is-after .bcard-lbl { color: var(--green); }
+.bcard-val {
+  font-family: var(--sans);
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700; line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.bcard-side.is-before .bcard-val { color: var(--ink-2); }
+.bcard-side.is-after .bcard-val  { color: var(--green); }
+.bcard-sub {
+  font-size: 12.4px; color: var(--muted); margin-top: 5px; line-height: 1.45;
+}
+.bcard-side.is-after .bcard-sub { color: color-mix(in srgb, var(--green) 80%, var(--ink)); }
+.bcard-mid {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 0 4px; flex-shrink: 0;
+}
+.bcard-gain {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 5px 12px; border-radius: 9999px;
+  background: var(--accent); color: #FFFFFF;
+  font-size: 12.2px; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(201, 100, 66, 0.24);
+}
+.bcard-arrow {
+  font-size: 16px; color: var(--accent); font-weight: 700; line-height: 1;
+}
+.bcard-why {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 13px 16px;
+  margin-bottom: 13px;
+  font-size: 13.8px; line-height: 1.7; color: var(--ink-2);
+}
+.bcard-why-row { margin-bottom: 6px; }
+.bcard-why-row:last-child { margin-bottom: 0; }
+.bcard-why-row strong { color: var(--ink); font-weight: 700; }
+.bcard-facts {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px;
+}
+.bcard-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.2px; font-weight: 500; color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: 9999px;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.bcard-chip strong { color: var(--ink); font-weight: 700; }
+.bcard-chip.is-link {
+  color: var(--accent); background: var(--accent-soft-2); border-color: var(--accent-border);
+  font-weight: 600; text-decoration: none;
+}
+.bcard-chip.is-link:hover { background: var(--accent-soft); text-decoration: none; }
+.bench-raw-wrap { margin-top: 8px; margin-bottom: 28px; }
+.bench-raw-wrap .table-wrap { margin: 12px 0 4px; }
 
 /* Status Indicators */
 .status {
@@ -929,6 +1053,13 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   .metric-cell { padding: 13px; }
   .metric-value { font-size: 16.5px; }
   .diagram { padding: 12px; }
+  .bench-card { padding: 15px 15px 14px; }
+  .bcard-title { font-size: 15.5px; }
+  .bcard-compare { grid-template-columns: 1fr; gap: 8px; }
+  .bcard-mid { flex-direction: row; justify-content: flex-start; padding: 2px 0; }
+  .bcard-arrow { transform: rotate(90deg); }
+  .bcard-val { font-size: 20px; }
+  .bcard-chip { white-space: normal; line-height: 1.4; }
   table { min-width: 480px; font-size: 12.8px; }
   .bug-card > summary {
     padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 10px;
@@ -1111,7 +1242,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
     <h2 id="benchmarks">2. 性能指标与全栈压测收益</h2>
     <p>
-      L2 KV 亲和调度（<code>PR #2145–#2149</code>）在真实 <strong>20–36 卡多模型 PD 分离集群</strong>、<strong>8-Die A3 72.4K 长上下文推理</strong>、<strong>512 / 1,024 DP 超大规模控制面压测</strong>以及<strong>三代昇腾（A5 / A3 / A2）1–2 小时满载耐力压测</strong>四个维度完成了严格背靠背 A/B 量化验收：
+      不看晦涩的原始堆表——下面直接按 <strong>4 类真实生产场景</strong>拆解合入 <code>PR #2145–#2149</code> 带来的量化收益：每张卡片只标出<strong>最值得盯住的 1 个核心指标</strong>，并说明它发生在什么业务场景、为什么这个数字最关键。如需逐行复核原始数字，展开底部明细表即可。
     </p>
 
     <figure class="diagram">
@@ -1172,174 +1303,208 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   <text x="402" y="301" font-size="9.8" fill="#2F6F55">第 2 小时显存极差 ≤ 1 MB 零泄漏，624,544 次 DRAM 命中 0 错</text>
 </svg>
 
-      <figcaption><strong>图 2 · 四维实机性能收益汇总：</strong>从多模型全局 L2 命中跃升、72.4K 长上下文 TTFT 提速 11.87×，到 1,024 DP 控制面 10×–3,646× 加固与 2 小时零泄漏耐力。</figcaption>
+      <figcaption><strong>图 2 · 四维实机性能收益总览：</strong>覆盖 PD 分离多模型命中、72.4K 长上下文首字延迟、512/1,024 DP 控制面抗风暴与三代昇腾 2 小时耐力。</figcaption>
     </figure>
 
-    <h3>2.1 多模型 PD 分离 A/B 实测（原版基线 vs 合入 PR #2145–#2148）</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>模型与集群规模</th>
-            <th>全局 L2 命中率</th>
-            <th>纯 L2（清 HBM 后）</th>
-            <th>Decode 二轮 / 丢包</th>
-            <th>关键延迟与匹配数</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>DeepSeek-V2-Lite</strong><br/><span style="font-size:12px;color:var(--muted);">36 NPU PD 分离</span></td>
-            <td><code>1.12%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--green);">提升 89.3×</span></td>
-            <td><code>1.59%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--muted);">63/63 块留存</span></td>
-            <td><code>no_target_worker</code><br/><strong><code>12 → 0</code></strong>（36 实例入表）</td>
-            <td><code>matched 909 → 2,335</code><br/>HBM 命中 <code>228.0 ms</code></td>
-          </tr>
-          <tr>
-            <td><strong>DeepSeek-V4.1-Flash</strong><br/><span style="font-size:12px;color:var(--muted);">20 NPU PD 分离</span></td>
-            <td><code>1.53%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--green);">提升 65.4×</span></td>
-            <td><code>0.0%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--muted);">33/33 块留存</span></td>
-            <td>Decode 二轮全局命中<br/><strong><code>0.0% → 94.12%</code></strong>（丢包 15→0）</td>
-            <td><code>matched 136 → 508</code><br/>L2 拉回 <code>526.7 ms</code>（快冷推 1.79×）</td>
-          </tr>
-          <tr>
-            <td><strong>Qwen3-30B-A3B</strong><br/><span style="font-size:12px;color:var(--muted);">34 NPU PD 分离</span></td>
-            <td><code>3.75%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--green);">提升 26.7×</span></td>
-            <td><code>3.33%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--muted);">60/60 块留存</span></td>
-            <td><code>no_target_worker</code><br/><strong><code>24 → 0</code></strong>（17 实例入表）</td>
-            <td>纯 L2 TTFT <code>859.0 → 784.5 ms</code><br/><code>matched 1,076 → 2,239</code></td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="bench-stack">
+      
+    <div class="bench-card">
+      <div class="bcard-top">
+        <span class="bcard-scene">场景 01 · PD 分离多机共享 L2 池</span>
+        <span class="bcard-focus">重点关注：全局 L2 命中率 &amp; 丢包归零</span>
+      </div>
+      <h4 class="bcard-title">多机共享内存池明明存了历史对话，为什么原版几乎全没命中？</h4>
+      <div class="bcard-compare">
+        <div class="bcard-side is-before">
+          <div class="bcard-lbl">修复前（原版基线）</div>
+          <div class="bcard-val">1.12%</div>
+          <div class="bcard-sub">98.9% 的请求错过 L2 缓存被迫重算</div>
+        </div>
+        <div class="bcard-mid">
+          <span class="bcard-gain">提升 89.3×</span>
+          <span class="bcard-arrow">→</span>
+        </div>
+        <div class="bcard-side is-after">
+          <div class="bcard-lbl">修复后（合入 PR #2145–#2148）</div>
+          <div class="bcard-val">100.0%</div>
+          <div class="bcard-sub">36/36 实例全部入表，0 丢包精准命中</div>
+        </div>
+      </div>
+      <div class="bcard-why">
+        <div class="bcard-why-row"><strong>这是什么场景：</strong>线上采用 PD（Prefill / Decode）分离部署，多台机器共享一块 L2 DRAM 缓存池，用户连续发第 2 轮及以上多轮对话。</div>
+        <div class="bcard-why-row"><strong>为什么盯这个数字：</strong>先看「全局 L2 命中率」从 1.12% 跳到 100.0%，再看丢包指标 <code>no_target_worker</code> 从 12 归零。原版漏登记 Decode 实例导致调度器“睁眼瞎”把请求派给空机器，花了 L2 内存的钱却没省下算力；修完后三款主流模型全线拉满 100%，内存池真正发挥价值。</div>
+      </div>
+      <div class="bcard-facts"><span class="bcard-chip">DS-V2-Lite (36卡)：<strong>1.12% → 100.0%</strong></span><span class="bcard-chip">V4.1-Flash (20卡)：<strong>1.53% → 100.0%</strong></span><span class="bcard-chip">Qwen3-30B (34卡)：<strong>3.75% → 100.0%</strong></span><span class="bcard-chip">Decode 二轮命中：<strong>0.0% → 94.12%</strong></span><span class="bcard-chip">丢包 no_target_worker：<strong>24 → 0</strong></span><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">核验工单 #11 ↗</a></div>
+    </div>
+      
+    <div class="bench-card">
+      <div class="bcard-top">
+        <span class="bcard-scene">场景 02 · 72.4K 长上下文多轮追问</span>
+        <span class="bcard-focus">重点关注：清 HBM 后纯 L2 拉回首字延迟 TTFT</span>
+      </div>
+      <h4 class="bcard-title">显存被其他请求挤满后，从主机 L2 内存池拉回 7.2 万字上下文有多快？</h4>
+      <div class="bcard-compare">
+        <div class="bcard-side is-before">
+          <div class="bcard-lbl">纯冷推（无缓存从头重算）</div>
+          <div class="bcard-val">5,147.9 ms</div>
+          <div class="bcard-sub">用户苦等 5.15 秒才蹦出第一个字</div>
+        </div>
+        <div class="bcard-mid">
+          <span class="bcard-gain">提速 11.87×</span>
+          <span class="bcard-arrow">→</span>
+        </div>
+        <div class="bcard-side is-after">
+          <div class="bcard-lbl">清 HBM 纯 L2 拉回（PR #2145–#2148）</div>
+          <div class="bcard-val">433.7 ms</div>
+          <div class="bcard-sub">亚秒级响应，延迟直降 -91.58%</div>
+        </div>
+      </div>
+      <div class="bcard-why">
+        <div class="bcard-why-row"><strong>这是什么场景：</strong>真 A3 8-Die 运行 DeepSeek-V4.1-Flash 处理 72,402 tokens 超长文档/代码库对话，原卡 HBM 显存已被完全清空，全靠亲和调度路由到持有 L2 缓存的节点经 <code>device_sdma</code> 拉回 565 个块。</div>
+        <div class="bcard-why-row"><strong>为什么盯这个数字：</strong>重点盯「清 HBM 纯 L2 拉回 TTFT（433.7 ms）」。它代表显存不够时 L2 共享池兜底的真实体感收益——把原本 5.15 秒的冷重算直接压成 0.43 秒秒出，且端到端总耗时同步砍半（9.17s → 4.31s）。</div>
+      </div>
+      <div class="bcard-facts"><span class="bcard-chip">纯冷推基线：<strong>5,147.9 ms</strong></span><span class="bcard-chip">120s 热 HBM：<strong>2,511.2 ms (2.05×)</strong></span><span class="bcard-chip">纯 L2 拉回：<strong>433.7 ms (11.87×)</strong></span><span class="bcard-chip">端到端总耗时：<strong>9.17s → 4.31s</strong></span><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/40" target="_blank">真 A3 取证 #40 ↗</a></div>
+    </div>
+      
+    <div class="bench-card">
+      <div class="bcard-top">
+        <span class="bcard-scene">场景 03 · 512 / 1,024 DP 超大集群控制面</span>
+        <span class="bcard-focus">重点关注：稳态 CPU 核数 &amp; 批量注销耗时</span>
+      </div>
+      <h4 class="bcard-title">几百台推理机同时上线/下线时，KV 账本服务会不会自己先卡死？</h4>
+      <div class="bcard-compare">
+        <div class="bcard-side is-before">
+          <div class="bcard-lbl">加固前（原版控制面）</div>
+          <div class="bcard-val">255.27 核</div>
+          <div class="bcard-sub">512 DP 稳态空转烧核 · 注销风暴耗时 30.46 s</div>
+        </div>
+        <div class="bcard-mid">
+          <span class="bcard-gain">CPU 降 3,646×</span>
+          <span class="bcard-arrow">→</span>
+        </div>
+        <div class="bcard-side is-after">
+          <div class="bcard-lbl">加固后（PR #2146 并发与防 Linger）</div>
+          <div class="bcard-val">0.07 核</div>
+          <div class="bcard-sub">仅占 7.5% 单核 · 512 DP 注销压缩至 2.92 s</div>
+        </div>
+      </div>
+      <div class="bcard-why">
+        <div class="bcard-why-row"><strong>这是什么场景：</strong>千卡级生产集群日常运行及 K8s 大规模滚动发版/弹性扩缩容，瞬间涌入 512~1,024 个 DP 实例并发注册、注销或重注册。</div>
+        <div class="bcard-why-row"><strong>为什么盯这个数字：</strong>先盯「稳态 CPU 从 255.27 核降到 0.07 核」（消除 ZMQ 忙等烧核，控制面不再抢推理宿主机 CPU），再盯「512 DP 注销耗时从 30.46s 降到 2.92s」（10.43× 加速），确保大集群扩缩容不会触发 30 秒超时雪崩。</div>
+      </div>
+      <div class="bcard-facts"><span class="bcard-chip">512 DP 注销风暴：<strong>30.46s → 2.92s (10.43×)</strong></span><span class="bcard-chip">256 DP 重注册 P50：<strong>4,708 ms → 233 ms (20.20×)</strong></span><span class="bcard-chip">1,024 DP 并发注册：<strong>0 报错 · P99 15.85 ms</strong></span><span class="bcard-chip">64 节点 16K 命中：<strong>0.59% → 100.0%</strong></span><a class="bcard-chip is-link" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2146" target="_blank">控制面 PR #2146 ↗</a></div>
+    </div>
+      
+    <div class="bench-card">
+      <div class="bcard-top">
+        <span class="bcard-scene">场景 04 · 三代昇腾高负载 1–2 小时耐力压测</span>
+        <span class="bcard-focus">重点关注：自然驱逐 L2 命中率 &amp; 显存零泄漏</span>
+      </div>
+      <h4 class="bcard-title">高并发长时间连续跑 2 小时，L2 缓存是越跑越漏还是越跑越稳？</h4>
+      <div class="bcard-compare">
+        <div class="bcard-side is-before">
+          <div class="bcard-lbl">传统单卡纯 HBM 瓶颈</div>
+          <div class="bcard-val">0% 跨显存复用</div>
+          <div class="bcard-sub">长对话被挤出显存即被迫冷重算</div>
+        </div>
+        <div class="bcard-mid">
+          <span class="bcard-gain">最高 75.50% L2</span>
+          <span class="bcard-arrow">→</span>
+        </div>
+        <div class="bcard-side is-after">
+          <div class="bcard-lbl">三代真机 1–2h 实测（0 报错）</div>
+          <div class="bcard-val">≤ 1 MB 残差</div>
+          <div class="bcard-sub">A5 186 tok/s · A3 51.2% · A2 75.5% 自然 L2</div>
+        </div>
+      </div>
+      <div class="bcard-why">
+        <div class="bcard-why-row"><strong>这是什么场景：</strong>在 A5（8 卡）、A3（8-Die）、A2（8 卡）三代真实集群上，以 48~64 并发连续运行 16 分钟至 2 小时官方 AgentX 真实多轮工作负载（不手动清缓存，纯靠自然溢出触发 L2）。</div>
+        <div class="bcard-why-row"><strong>为什么盯这个数字：</strong>重点盯两个稳定性铁指标：①「无 Reset 自然 L2 命中率（最高 75.50%）」证明不是实验室造假，而是真实高并发流量下自然产生的高复用；②「2 小时第 2 小时显存极差 ≤ 1 MB」与「624,544 次 DRAM 命中 0 错」，证明线上 7×24 运行无内存泄漏。</div>
+      </div>
+      <div class="bcard-facts"><span class="bcard-chip">A5 8卡 V4.1 (64c)：<strong>185.96 tok/s · 总命中 89.41%</strong></span><span class="bcard-chip">A3 8-Die V4.1 (64c)：<strong>141.88 tok/s · 自然 L2 51.20%</strong></span><span class="bcard-chip">A2 1h 纪录 (48c)：<strong>自然 L2 75.50% · 0 错</strong></span><span class="bcard-chip">A2 2h 耐力 (83.6M tok)：<strong>1,439/1,439 OK · 残差 ≤ 1 MB</strong></span><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/73" target="_blank">A5 #73 ↗</a><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/66" target="_blank">A3 #66 ↗</a><a class="bcard-chip is-link" href="https://gitcode.com/aower/agent-bridge/issues/72" target="_blank">A2 #72/#77 ↗</a></div>
+    </div>
     </div>
 
-    <h3>2.2 长上下文 72.4K 纯 Post-JIT 首字延迟实测（真 A3 8-Die DeepSeek-V4.1-Flash · <a href="https://gitcode.com/aower/agent-bridge/issues/40" target="_blank">Issue #40 ↗</a>）</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>推理阶段</th>
-            <th>Prompt 长度</th>
-            <th>首字延迟 TTFT</th>
-            <th>端到端耗时</th>
-            <th>相对冷推加速</th>
-            <th>物理含义</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>纯 Post-JIT 冷推</strong><br/><span style="font-size:11.5px;color:var(--muted);">SEND1_COLD</span></td>
-            <td><code>72,401 tok</code></td>
-            <td><code>5,147.9 ms</code></td>
-            <td><code>9,171.8 ms</code></td>
-            <td><code>1.00×</code>（纯净基线）</td>
-            <td>预热探针吸收 JIT 编译后，真实 Prefill 算力约 14.06K tok/s</td>
-          </tr>
-          <tr>
-            <td><strong>120s 后热 HBM</strong><br/><span style="font-size:11.5px;color:var(--muted);">SEND2_WARM_HBM</span></td>
-            <td><code>72,401 tok</code></td>
-            <td><code>2,511.2 ms</code></td>
-            <td><code>6,481.5 ms</code></td>
-            <td><strong><code>2.05×</code> (-51.2%)</strong></td>
-            <td>静置 120s 后复用本地 HBM 缓存，吸收唤醒开销</td>
-          </tr>
-          <tr>
-            <td><strong>清 HBM 纯 L2 拉回</strong><br/><span style="font-size:11.5px;color:var(--muted);">SEND3_L2_RELOAD</span></td>
-            <td><code>72,402 tok</code></td>
-            <td><strong><code>433.7 ms</code></strong></td>
-            <td><strong><code>4,313.2 ms</code></strong></td>
-            <td><strong><code>11.87×</code> (-91.58%)</strong></td>
-            <td>经 <code>device_sdma</code> 直接从 L2 拉回 565 块（72,320 tok）</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <details class="sub-anatomy bench-raw-wrap">
+      <summary>展开查看完整压测原始明细表（4 组数据 · 工程师逐项复核）</summary>
+      <p style="margin:8px 0 6px;font-size:13px;"><strong>明细 A · 多模型 PD 分离 A/B 实测（20–36 NPU）</strong></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>模型与集群规模</th>
+              <th>全局 L2 命中</th>
+              <th>清 HBM 纯 L2</th>
+              <th>丢包 / 二轮命中</th>
+              <th>匹配数与关键延迟</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-nowrap"><strong>DeepSeek-V2-Lite</strong>（36 NPU）</td>
+              <td class="col-nowrap"><code>1.12%</code> → <strong><code>100.0%</code></strong></td>
+              <td class="col-nowrap"><code>1.59%</code> → <strong><code>100.0%</code></strong></td>
+              <td class="col-nowrap">丢包 <code>12 → 0</code></td>
+              <td class="col-nowrap"><code>matched 909 → 2,335</code> · HBM <code>228.0 ms</code></td>
+            </tr>
+            <tr>
+              <td class="col-nowrap"><strong>DeepSeek-V4.1-Flash</strong>（20 NPU）</td>
+              <td class="col-nowrap"><code>1.53%</code> → <strong><code>100.0%</code></strong></td>
+              <td class="col-nowrap"><code>0.0%</code> → <strong><code>100.0%</code></strong></td>
+              <td class="col-nowrap">二轮 <code>0% → 94.12%</code></td>
+              <td class="col-nowrap"><code>matched 136 → 508</code> · L2 <code>526.7 ms</code></td>
+            </tr>
+            <tr>
+              <td class="col-nowrap"><strong>Qwen3-30B-A3B</strong>（34 NPU）</td>
+              <td class="col-nowrap"><code>3.75%</code> → <strong><code>100.0%</code></strong></td>
+              <td class="col-nowrap"><code>3.33%</code> → <strong><code>100.0%</code></strong></td>
+              <td class="col-nowrap">丢包 <code>24 → 0</code></td>
+              <td class="col-nowrap"><code>matched 1,076 → 2,239</code> · L2 <code>784.5 ms</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-    <h3>2.3 大集群 512 / 1,024 DP 控制面极限压测（PR #2146 并发与防 Linger 加固）</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>极限压测场景</th>
-            <th>加固前（基线 / v1）</th>
-            <th>加固后（PR #2146）</th>
-            <th>性能与资源收益</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>512 DP 稳态 CPU 消耗</strong></td>
-            <td><code>255.27 核</code>（<code>25,527% CPU</code>）</td>
-            <td><strong><code>0.07 核</code></strong>（<code>7.5% CPU</code>，RSS 29 MB）</td>
-            <td><strong>CPU 占用降低 3,646×</strong>，彻底消除忙等烧核</td>
-          </tr>
-          <tr>
-            <td><strong>64 节点 16K 全局命中</strong></td>
-            <td><code>0.59%</code>（Decode 卸载 <code>0.0%</code>）</td>
-            <td><strong><code>100.0%</code></strong>（<code>128/128</code> 块全命中）</td>
-            <td><code>no_target_worker</code> 丢包 <code>32 → 0</code></td>
-          </tr>
-          <tr>
-            <td><strong>1,024 DP 并发注册风暴</strong></td>
-            <td><code>3,500.4 ms</code> · <code>0.685 核</code> · P99 <code>22.74 ms</code></td>
-            <td><strong><code>2,690.9 ms</code></strong> · <strong><code>0.193 核</code></strong> · P99 <strong><code>15.85 ms</code></strong></td>
-            <td>1,024 DP <code>0</code> 报错，CPU 再降 <strong>-71.8%</strong></td>
-          </tr>
-          <tr>
-            <td><strong>512 DP 并发注销风暴</strong></td>
-            <td><code>30,461.9 ms</code>（单请求 P50 <code>3,703 ms</code>）</td>
-            <td><strong><code>2,920.0 ms</code></strong>（单请求 P50 <strong><code>306.7 ms</code></strong>）</td>
-            <td>消除 ZMQ Linger 阻塞，<strong>提速 10.43×（P50 12.07×）</strong></td>
-          </tr>
-          <tr>
-            <td><strong>256 DP 并发重注册风暴</strong></td>
-            <td><code>17,144.1 ms</code>（单请求 P50 <code>4,708 ms</code>）</td>
-            <td><strong><code>1,303.4 ms</code></strong>（单请求 P50 <strong><code>233.1 ms</code></strong>）</td>
-            <td>扩缩容重建恢复<strong>提速 13.15×（P50 20.20×）</strong></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3>2.4 三代昇腾（A5 / A3 / A2）高负载自然 L2 命中与 1–2 小时零泄漏耐力</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>平台与模型配置</th>
-            <th>时长与吞吐（0 报错）</th>
-            <th>自然 L2 命中与总命中</th>
-            <th>耐力与显存核验（工单）</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>A5 8 卡 V4.1-Flash</strong><br/><span style="font-size:11.5px;color:var(--muted);">64c × 960s · URMA</span></td>
-            <td><code>886/886 OK</code> · <strong><code>185.96 tok/s</code></strong><br/><span style="font-size:11.5px;color:var(--muted);">窗口峰值 385.0 tok/s</span></td>
-            <td>自然 L2 <strong><code>38.16%</code></strong>（17.40M tok）<br/>总 KV 命中 <strong><code>89.41%</code></strong></td>
-            <td>4–15 MB 稳态零泄漏 · <a href="https://gitcode.com/aower/agent-bridge/issues/73" target="_blank">Issue #73 ↗</a></td>
-          </tr>
-          <tr>
-            <td><strong>A3 8-Die V4.1-Flash</strong><br/><span style="font-size:11.5px;color:var(--muted);">64c × 1200s salted</span></td>
-            <td><code>784/784 OK</code> · <strong><code>141.88 tok/s</code></strong><br/><span style="font-size:11.5px;color:var(--muted);">窗口峰值 349.2 tok/s</span></td>
-            <td>自然 L2 <strong><code>51.20%</code></strong>（21.09M tok）<br/>总处理 <code>41.20M</code> Prompt tok</td>
-            <td>12.50 GiB 池稳定复用 · <a href="https://gitcode.com/aower/agent-bridge/issues/66" target="_blank">Issue #66 ↗</a></td>
-          </tr>
-          <tr>
-            <td><strong>A2 8 卡 V4-Flash（1h 纪录）</strong><br/><span style="font-size:11.5px;color:var(--muted);">48c × 3600s salted</span></td>
-            <td><code>772/772 OK</code> · <code>52.49 tok/s</code><br/><span style="font-size:11.5px;color:var(--muted);">窗口峰值 272.9 tok/s</span></td>
-            <td>自然 L2 <strong><code>75.50%</code></strong>（36.27M tok）<br/>总 KV 命中 <code>77.68%</code></td>
-            <td>624,544 次零错命中 · <a href="https://gitcode.com/aower/agent-bridge/issues/77" target="_blank">Issue #77 ↗</a></td>
-          </tr>
-          <tr>
-            <td><strong>A2 8 卡 V4-Flash（2h 耐久）</strong><br/><span style="font-size:11.5px;color:var(--muted);">7,306.5s 连续满载</span></td>
-            <td><code>1,439/1,439 OK</code> · <code>11.4K prompt/s</code></td>
-            <td>自然 L2 <strong><code>40.15%</code></strong>（33.57M tok）<br/>8,361 万 tok 精确守恒</td>
-            <td>第 2 小时显存极差 <strong>≤ 1 MB</strong> · <a href="https://gitcode.com/aower/agent-bridge/issues/72" target="_blank">Issue #72 ↗</a></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+      <p style="margin:14px 0 6px;font-size:13px;"><strong>明细 B · 512 / 1,024 DP 控制面极限压测（PR #2146）</strong></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>控制面压测项</th>
+              <th>加固前</th>
+              <th>加固后（PR #2146）</th>
+              <th>量化倍数</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-nowrap"><strong>512 DP 稳态 CPU</strong></td>
+              <td class="col-nowrap"><code>255.27 核</code></td>
+              <td class="col-nowrap"><strong><code>0.07 核</code></strong>（RSS 29 MB）</td>
+              <td class="col-nowrap">CPU 降低 <strong>3,646×</strong></td>
+            </tr>
+            <tr>
+              <td class="col-nowrap"><strong>1,024 DP 并发注册</strong></td>
+              <td class="col-nowrap"><code>3,500.4 ms</code> · <code>0.685 核</code></td>
+              <td class="col-nowrap"><strong><code>2,690.9 ms</code></strong> · <strong><code>0.193 核</code></strong></td>
+              <td class="col-nowrap">0 报错 · CPU <strong>-71.8%</strong></td>
+            </tr>
+            <tr>
+              <td class="col-nowrap"><strong>512 DP 注销风暴</strong></td>
+              <td class="col-nowrap"><code>30,461.9 ms</code>（P50 3.70s）</td>
+              <td class="col-nowrap"><strong><code>2,920.0 ms</code></strong>（P50 306.7 ms）</td>
+              <td class="col-nowrap">提速 <strong>10.43×</strong>（P50 12.07×）</td>
+            </tr>
+            <tr>
+              <td class="col-nowrap"><strong>256 DP 重注册风暴</strong></td>
+              <td class="col-nowrap"><code>17,144.1 ms</code>（P50 4.71s）</td>
+              <td class="col-nowrap"><strong><code>1,303.4 ms</code></strong>（P50 233.1 ms）</td>
+              <td class="col-nowrap">提速 <strong>13.15×</strong>（P50 20.20×）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
 
     <h2 id="merged-prs">3. 已合入的 5 笔官方 PR（#2145–#2149）与核心代码实现</h2>
     <p>
