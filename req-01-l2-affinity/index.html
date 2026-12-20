@@ -2,720 +2,1570 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>L2 KV 亲和调度 · Ascend KV Engineering Docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>L2 KV 亲和调度 · Ascend KV Docs</title>
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.8/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.8/latin-500.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.8/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.8/latin-700.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/500.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/700.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.8/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.8/latin-600.css" />
+
+<script>
+(function(){try{var t=localStorage.getItem('ascend-kv-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
+</script>
 <style>
 :root {
-  --bg: #FFFFFF;
-  --sidebar-bg: #FAFAFB;
-  --surface: #F7F8FA;
-  --code-bg: #F6F8FA;
-  --log-bg: #0F172A;
-  --log-ink: #E2E8F0;
+  /* Authentic Claude / Anthropic Warm Cream & Terracotta Palette */
+  --bg: #FAF9F5;
+  --surface: #F2EFE9;
+  --surface-2: #EAE5DC;
+  --card-bg: #FFFFFF;
+  --sidebar-bg: #FAF9F5;
 
-  --ink: #111827;
-  --ink-2: #374151;
-  --muted: #6B7280;
-  --subtle: #9CA3AF;
+  --log-bg: #1B1A18;
+  --log-bar: #252320;
+  --log-ink: #EDEAE2;
 
-  --border: #E5E7EB;
-  --border-strong: #D1D5DB;
+  --ink: #191918;
+  --ink-2: #3D3C38;
+  --muted: #6B6860;
+  --subtle: #8C887E;
 
-  --accent: #1D4ED8;
-  --accent-soft: #EFF6FF;
-  --accent-border: #BFDBFE;
+  --border: #E6E2D8;
+  --border-soft: #EFECE4;
+  --border-strong: #D5CFC2;
 
-  --dot-red: #DC2626;
-  --dot-amber: #D97706;
-  --dot-green: #059669;
-  --dot-blue: #2563EB;
-  --dot-gray: #6B7280;
+  /* Signature Claude Terracotta Accent */
+  --accent: #C96442;
+  --accent-deep: #AE5233;
+  --accent-soft: #F9EAE4;
+  --accent-soft-2: rgba(201, 100, 66, 0.08);
+  --accent-border: #EBC4B5;
 
-  --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Harmonized Warm Editorial Semantic Surfaces */
+  --teal: #2F6F55;     --teal-bg: #EEF6F1;    --teal-bd: #C7E2D4;
+  --amber: #9E5B13;    --amber-bg: #FCF4E6;   --amber-bd: #F0D6A8;
+  --purple: #6A4C93;   --purple-bg: #F5F1FA;  --purple-bd: #E1D5F2;
+  --red: #B8372F;      --red-bg: #FDF1F0;     --red-bd: #F5C7C3;
+  --green: #246A49;    --green-bg: #EEF7F2;   --green-bd: #C0E2D0;
+  --blue: #C96442;     --blue-bg: #F9EAE4;    --blue-bd: #EBC4B5;
+  --gray: #78746B;
 
-  --sidebar-w: 256px;
-  --toc-w: 212px;
-  --header-h: 56px;
+  --code-bg: #EFECE4;
+  --code-ink: #2A2825;
+
+  --shadow-xs: 0 1px 2px rgba(25, 25, 24, 0.04);
+  --shadow-sm: 0 2px 8px rgba(25, 25, 24, 0.05), 0 1px 2px rgba(25, 25, 24, 0.03);
+  --shadow-md: 0 8px 24px rgba(201, 100, 66, 0.10), 0 2px 6px rgba(25, 25, 24, 0.05);
+
+  /* Cross-Platform Unified Webfonts — Identical on macOS / Windows / Linux / Mobile */
+  --sans: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
+  --mono: "JetBrains Mono", monospace;
+
+  --sidebar-w: 276px;
+  --toc-w: 236px;
+  --header-h: 64px;
+}
+
+/* Authentic Claude Warm Obsidian Dark Mode (#21201D + #DF8161) */
+html[data-theme="dark"] {
+  --bg: #21201D;
+  --surface: #2B2A26;
+  --surface-2: #34322E;
+  --card-bg: #282723;
+  --sidebar-bg: #21201D;
+
+  --log-bg: #161513;
+  --log-bar: #1F1E1B;
+  --log-ink: #EDEAE2;
+
+  --ink: #F2EFE9;
+  --ink-2: #D4CFC5;
+  --muted: #9F9A90;
+  --subtle: #7D786F;
+
+  --border: #36342F;
+  --border-soft: #2E2C28;
+  --border-strong: #4A4740;
+
+  --accent: #DF8161;
+  --accent-deep: #EA987B;
+  --accent-soft: rgba(217, 119, 87, 0.16);
+  --accent-soft-2: rgba(217, 119, 87, 0.11);
+  --accent-border: rgba(217, 119, 87, 0.36);
+
+  --teal: #6CC49D;     --teal-bg: rgba(47, 111, 85, 0.18);    --teal-bd: rgba(108, 196, 157, 0.30);
+  --amber: #EBB564;    --amber-bg: rgba(158, 91, 19, 0.20);   --amber-bd: rgba(235, 181, 100, 0.32);
+  --purple: #BAA4E0;   --purple-bg: rgba(106, 76, 147, 0.22); --purple-bd: rgba(186, 164, 224, 0.32);
+  --red: #F28B82;      --red-bg: rgba(184, 55, 47, 0.20);     --red-bd: rgba(242, 139, 130, 0.34);
+  --green: #7CD4A0;    --green-bg: rgba(36, 106, 73, 0.18);   --green-bd: rgba(124, 212, 160, 0.30);
+  --blue: #DF8161;     --blue-bg: rgba(217, 119, 87, 0.16);   --blue-bd: rgba(217, 119, 87, 0.34);
+
+  --code-bg: #34322E;
+  --code-ink: #EDEAE2;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 26px rgba(0, 0, 0, 0.38);
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; font-size: 15px; }
+html {
+  scroll-behavior: smooth;
+  font-size: 15.5px;
+  font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
+  font-weight: 400;
   line-height: 1.75;
+  max-width: 100%;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
+svg { font-family: var(--sans); }
 
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+/* Sleek Cross-Platform Thin Scrollbars (eliminates chunky Windows default bars) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 131, 155, 0.35) transparent;
+}
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 131, 155, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(120, 131, 155, 0.55); }
+
+a { color: var(--accent); text-decoration: none; transition: color 0.12s ease; }
+a:hover { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 3px; }
 
 code {
   font-family: var(--mono);
-  font-size: 0.855em;
-  background: var(--surface);
-  color: #1F2937;
-  border: 1px solid var(--border);
-  padding: 1px 5px;
-  border-radius: 4px;
+  font-size: 0.85em;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: none;
 }
 
-/* Top Header */
+/* ================================================================
+   REACT.DEV TOP NAVIGATION BAR
+   ================================================================ */
 .site-header {
-  position: fixed; top: 0; left: 0; right: 0; height: var(--header-h); z-index: 80;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  position: fixed; top: 0; left: 0; right: 0; height: var(--header-h); z-index: 90;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
   border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 24px;
 }
+.header-inner {
+  max-width: 1680px; margin: 0 auto; height: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 0 20px;
+}
+.header-left { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .brand {
-  display: flex; align-items: center; gap: 10px;
-  font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none;
-  letter-spacing: -0.01em;
+  display: inline-flex; align-items: center; gap: 10px;
+  font-weight: 700; font-size: 16px; color: var(--ink); text-decoration: none;
+  letter-spacing: -0.015em; white-space: nowrap;
 }
-.brand:hover { text-decoration: none; }
-.brand-mark {
-  width: 24px; height: 24px; border-radius: 6px;
-  background: var(--ink); color: #FFFFFF;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-family: var(--mono); font-size: 11px; font-weight: 700;
+.brand:hover { text-decoration: none; color: var(--ink); }
+.brand-atom {
+  width: 30px; height: 30px; color: var(--accent); flex-shrink: 0;
+  transition: transform 0.35s ease;
 }
+.brand:hover .brand-atom { transform: rotate(22deg); }
+.brand-ver {
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  padding: 2px 8px; border-radius: 999px; background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+/* Signature react.dev Pill Search Trigger */
+.search-trigger {
+  flex: 1; max-width: 460px; min-width: 140px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  height: 40px; padding: 0 10px 0 16px;
+  background: var(--surface-2); color: var(--muted);
+  border: 1px solid transparent; border-radius: 9999px;
+  font-family: var(--sans); font-size: 14px; font-weight: 400; cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.search-trigger:hover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface-2) 85%, var(--bg));
+}
+.st-left { display: flex; align-items: center; gap: 9px; overflow: hidden; white-space: nowrap; }
+.st-text { overflow: hidden; text-overflow: ellipsis; }
+.st-keys { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.kbd {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--muted); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 1px 6px; line-height: 1.5;
+}
+
 .header-right {
-  display: flex; align-items: center; gap: 20px; font-size: 13.5px;
+  display: flex; align-items: center; gap: 4px; font-size: 14px; flex-shrink: 0;
 }
-.header-right a { color: var(--ink-2); font-weight: 500; }
-.header-right a:hover { color: var(--accent); text-decoration: none; }
-.menu-btn {
-  display: none; border: 1px solid var(--border); background: #FFFFFF;
-  border-radius: 6px; padding: 5px 10px; font-size: 13px; color: var(--ink);
-  cursor: pointer; font-family: var(--sans);
+.header-right a {
+  color: var(--ink-2); font-weight: 500; padding: 7px 14px; border-radius: 9999px;
+  transition: background 0.14s ease, color 0.14s ease; white-space: nowrap;
 }
-
-/* 3-Column Shell */
-.layout {
-  display: flex;
-  padding-top: var(--header-h);
-  min-height: 100vh;
-}
-
-/* Left Sidebar */
-.sidebar {
-  position: fixed; top: var(--header-h); bottom: 0; left: 0;
-  width: var(--sidebar-w);
-  background: var(--sidebar-bg);
-  border-right: 1px solid var(--border);
-  overflow-y: auto;
-  padding: 22px 14px 40px;
-}
-.nav-group { margin-bottom: 22px; }
-.nav-group-title {
-  font-size: 11.5px; font-weight: 600; color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.04em;
-  padding: 0 10px 6px;
-}
-.nav-item {
-  display: block; padding: 6px 10px; border-radius: 6px;
-  font-size: 13.5px; color: var(--ink-2); font-weight: 450;
-  line-height: 1.45; margin-bottom: 1px;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.nav-item:hover { background: #EFEFF2; color: var(--ink); text-decoration: none; }
-.nav-item.active {
+.header-right a:hover { background: var(--surface); color: var(--ink); text-decoration: none; }
+.header-right a.is-current {
   background: var(--accent-soft); color: var(--accent); font-weight: 600;
 }
 
-/* Main Content */
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 9999px;
+  border: none; background: transparent; color: var(--ink-2);
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background 0.14s ease, color 0.14s ease;
+  flex-shrink: 0;
+}
+.icon-btn:hover { background: var(--surface); color: var(--ink); }
+
+.menu-btn {
+  display: none; width: 40px; height: 40px; padding: 0;
+  border: none; background: transparent; color: var(--ink);
+  border-radius: 9999px; cursor: pointer;
+  align-items: center; justify-content: center; flex-shrink: 0;
+}
+.menu-btn:hover { background: var(--surface); }
+
+/* Mobile Drawer Backdrop */
+.sidebar-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 80;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+.sidebar-backdrop.open { display: block; }
+
+/* ================================================================
+   CENTERED 3-COLUMN STICKY CSS GRID (Ultrawide -> Mobile)
+   ================================================================ */
+.layout {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding-top: var(--header-h);
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--toc-w);
+  align-items: start;
+}
+
+/* Left Sidebar — Sticky & seamless on desktop, smooth drawer on tablet/mobile */
+.sidebar {
+  position: sticky; top: var(--header-h);
+  height: calc(100vh - var(--header-h));
+  background: var(--sidebar-bg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 14px 52px 0;
+}
+.nav-group {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.nav-group:last-child { border-bottom: none; }
+.nav-group-title {
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 4px 12px 8px 22px;
+}
+.nav-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 14px 9px 22px;
+  border-radius: 0 16px 16px 0;
+  font-size: 14px; color: var(--ink-2); font-weight: 500;
+  line-height: 1.4; margin-bottom: 2px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.nav-item-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.nav-num {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--subtle); flex-shrink: 0; width: 20px;
+}
+.nav-item:hover { background: var(--surface); color: var(--ink); text-decoration: none; }
+.nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.nav-item.active .nav-num { color: var(--accent); font-weight: 700; }
+
+/* Main Content Area */
 .main-wrap {
-  flex: 1;
-  margin-left: var(--sidebar-w);
-  margin-right: var(--toc-w);
   min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  background: var(--bg);
 }
 .article {
-  max-width: 780px;
+  width: 100%;
+  max-width: 880px;
+  min-width: 0;
   margin: 0 auto;
-  padding: 44px 48px 96px;
+  padding: 38px 44px calc(96px + env(safe-area-inset-bottom, 0px));
 }
+.article > * { max-width: 100%; }
 
-/* Right TOC */
+/* Inline Collapsible TOC for Tablet / Mobile / Small Laptop (< 1220px) */
+.mobile-toc {
+  display: none;
+  margin: 0 0 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.mobile-toc > summary {
+  list-style: none; cursor: pointer;
+  padding: 12px 16px; min-height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13.5px; font-weight: 700; color: var(--ink);
+}
+.mobile-toc > summary::-webkit-details-marker { display: none; }
+.mobile-toc > summary::after { content: "展开 ⌄"; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+.mobile-toc[open] > summary::after { content: "收起 ⌃"; }
+.mobile-toc[open] > summary { border-bottom: 1px solid var(--border); }
+.mobile-toc ul {
+  list-style: none; margin: 0; padding: 8px 10px 10px;
+}
+.mobile-toc li a {
+  display: block; padding: 8px 10px; border-radius: 10px;
+  font-size: 13.5px; color: var(--ink-2); font-weight: 500;
+}
+.mobile-toc li a:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+
+/* Right "ON THIS PAGE" Sticky TOC */
 .toc {
-  position: fixed; top: var(--header-h); right: 0; bottom: 0;
-  width: var(--toc-w);
-  padding: 36px 20px 40px 14px;
+  position: sticky; top: var(--header-h);
+  height: calc(100vh - var(--header-h));
+  padding: 36px 0 40px 14px;
   overflow-y: auto;
-  font-size: 12.5px;
+  overscroll-behavior: contain;
+  font-size: 13px;
 }
 .toc-title {
-  font-size: 11.5px; font-weight: 600; color: var(--muted);
-  margin-bottom: 10px; letter-spacing: 0.02em;
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 0 14px 10px;
 }
-.toc-list {
-  list-style: none; margin: 0; padding: 0;
-  border-left: 1px solid var(--border);
-}
-.toc-list li { margin: 0; }
+.toc-list { list-style: none; margin: 0; padding: 0; }
+.toc-list li { margin: 0 0 2px; }
 .toc-list a {
-  display: block; padding: 4px 0 4px 12px; margin-left: -1px;
-  color: var(--muted); border-left: 2px solid transparent;
-  line-height: 1.45;
+  display: block; padding: 7px 14px;
+  border-radius: 12px 0 0 12px;
+  color: var(--muted); line-height: 1.42; font-weight: 500;
+  transition: background 0.12s ease, color 0.12s ease;
 }
-.toc-list a:hover { color: var(--ink); text-decoration: none; }
-.toc-list a.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+.toc-list a:hover { color: var(--ink); background: var(--surface); text-decoration: none; }
+.toc-list a.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
 
-/* Editorial Typography */
+/* ================================================================
+   REACT.DEV HERO, BREADCRUMB & TYPOGRAPHY
+   ================================================================ */
 .eyebrow {
-  font-size: 12.5px; font-weight: 600; color: var(--accent);
-  letter-spacing: 0.01em; margin-bottom: 8px;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 700; color: var(--accent);
+  text-transform: uppercase; letter-spacing: 0.04em;
+  margin-bottom: 10px;
 }
+.eyebrow::after { content: "›"; font-size: 15px; opacity: 0.7; }
+
 .article h1 {
-  margin: 0 0 14px; font-size: 30px; font-weight: 750;
-  line-height: 1.28; letter-spacing: -0.02em; color: var(--ink);
+  margin: 0 0 18px;
+  font-size: clamp(26px, 3.2vw, 38px);
+  font-weight: 700;
+  line-height: 1.24; letter-spacing: -0.02em; color: var(--ink);
 }
 .lead {
-  font-size: 16px; line-height: 1.75; color: var(--ink-2);
-  margin: 0 0 26px;
+  font-size: clamp(15.5px, 1.4vw, 18px);
+  line-height: 1.74; color: var(--ink);
+  font-weight: 400; margin: 0 0 26px;
 }
 .meta-bar {
-  display: flex; flex-wrap: wrap; gap: 8px 18px;
-  padding: 12px 0; margin-bottom: 28px;
-  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-  font-size: 13px; color: var(--muted);
+  display: flex; flex-wrap: wrap; gap: 8px 20px;
+  padding: 14px 18px; margin-bottom: 28px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  font-size: 13.5px; color: var(--muted);
 }
 .meta-bar strong { color: var(--ink); font-weight: 600; }
 
 .article h2 {
-  margin: 46px 0 14px; padding-bottom: 8px;
-  font-size: 20.5px; font-weight: 700; letter-spacing: -0.015em;
-  color: var(--ink); border-bottom: 1px solid var(--border);
-  scroll-margin-top: 76px;
+  margin: 52px 0 18px;
+  font-size: clamp(21px, 2.2vw, 26px);
+  font-weight: 700; letter-spacing: -0.015em;
+  color: var(--ink); line-height: 1.32;
+  scroll-margin-top: 84px;
 }
 .article h3 {
-  margin: 28px 0 10px; font-size: 16px; font-weight: 650;
-  color: var(--ink); scroll-margin-top: 76px;
+  margin: 30px 0 12px;
+  font-size: 17.5px; font-weight: 700;
+  color: var(--ink); scroll-margin-top: 84px;
 }
-.article p { margin: 0 0 14px; color: var(--ink-2); }
-.article ul, .article ol { margin: 0 0 16px; padding-left: 22px; color: var(--ink-2); }
-.article li { margin-bottom: 6px; }
+.article p { margin: 0 0 16px; color: var(--ink-2); }
+.article ul, .article ol { margin: 0 0 18px; padding-left: 24px; color: var(--ink-2); }
+.article li { margin-bottom: 7px; }
+strong { font-weight: 600; }
+.article h1 strong, .article h2 strong, .article h3 strong { font-weight: 700; }
 
-/* Subtle Callout Note */
-.note {
-  margin: 20px 0 24px;
-  padding: 14px 18px;
+/* ================================================================
+   SIGNATURE REACT.DEV "YOU WILL LEARN" BOX (.chapter-box)
+   ================================================================ */
+.chapter-box {
+  margin: 24px 0 32px;
+  padding: 24px 28px;
   background: var(--surface);
-  border-left: 3px solid var(--accent);
-  border-radius: 0 6px 6px 0;
-  font-size: 14px; line-height: 1.7; color: var(--ink-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-xs);
 }
-.note.is-warn { border-left-color: var(--dot-amber); background: #FFFDF7; }
-.note.is-ok { border-left-color: var(--dot-green); background: #F7FDF9; }
-.note-title {
-  font-weight: 650; color: var(--ink); margin-bottom: 4px; font-size: 14px;
+.cb-head {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 17.5px; font-weight: 700; color: var(--ink);
+  margin-bottom: 14px; letter-spacing: -0.01em;
+}
+.cb-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.cb-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 22px;
+}
+.cb-list li {
+  margin: 0; font-size: 14.5px; color: var(--ink-2); line-height: 1.6;
+  display: flex; align-items: flex-start; gap: 9px;
+}
+.cb-check {
+  flex: 0 0 18px; width: 18px; height: 18px; margin-top: 3px; color: var(--accent);
 }
 
-/* KPI Strip (Quiet, Bordered, Monochrome) */
+/* ================================================================
+   SIGNATURE REACT.DEV COLORED CALLOUT CARDS (Note / Pitfall / OK)
+   ================================================================ */
+.note {
+  margin: 24px 0 28px;
+  padding: 22px 26px;
+  background: var(--teal-bg);
+  border: 1px solid var(--teal-bd);
+  border-radius: 16px;
+  font-size: 14.8px; line-height: 1.75; color: var(--ink-2);
+}
+.note .note-title {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 700; color: var(--teal); margin-bottom: 8px; font-size: 16px;
+}
+.note .note-title::before {
+  content: "NOTE";
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  background: var(--teal); color: #FFFFFF;
+  padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em;
+}
+.note.is-warn { background: var(--amber-bg); border-color: var(--amber-bd); }
+.note.is-warn .note-title { color: var(--amber); }
+.note.is-warn .note-title::before { content: "PITFALL"; background: var(--amber); }
+
+.note.is-ok { background: var(--teal-bg); border-color: var(--teal-bd); }
+.note.is-ok .note-title { color: var(--teal); }
+.note.is-ok .note-title::before { content: "VERIFIED"; background: var(--teal); }
+
+/* ================================================================
+   KPI METRICS & NAVIGATION CARDS
+   ================================================================ */
 .metrics-row {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
-  margin: 22px 0 30px; background: var(--bg);
+  gap: 14px; margin: 24px 0 34px;
 }
 .metric-cell {
-  padding: 14px 16px; border-right: 1px solid var(--border);
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
-.metric-cell:last-child { border-right: none; }
-.metric-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-.metric-value { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.3; letter-spacing: -0.01em; }
-.metric-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+.metric-cell:hover {
+  transform: translateY(-2px); border-color: var(--accent-border); box-shadow: var(--shadow-sm);
+}
+.metric-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.metric-value { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.25; letter-spacing: -0.02em; }
+.metric-sub { font-size: 12.2px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
 
-/* Navigation / Feature Cards (Clean White, 1px border, subtle hover) */
 .card-grid {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px; margin: 18px 0 28px;
+  gap: 16px; margin: 20px 0 32px;
 }
 .doc-card {
   display: flex; flex-direction: column; justify-content: space-between;
-  padding: 18px 20px; border: 1px solid var(--border); border-radius: 8px;
-  background: #FFFFFF; color: inherit; text-decoration: none;
-  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  padding: 22px 24px;
+  border: 1px solid var(--border); border-radius: 16px;
+  background: var(--card-bg); color: inherit; text-decoration: none;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .doc-card:hover {
-  border-color: var(--accent); box-shadow: 0 4px 14px rgba(17, 24, 39, 0.05);
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
   text-decoration: none;
 }
-.dc-kicker { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-.dc-title { font-size: 15.5px; font-weight: 650; color: var(--ink); margin: 0 0 6px; line-height: 1.4; }
-.dc-desc { font-size: 13.5px; color: var(--muted); margin: 0 0 12px; line-height: 1.6; }
-.dc-foot { font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.dc-kicker { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+.dc-title { font-size: 17px; font-weight: 700; color: var(--ink); margin: 0 0 8px; line-height: 1.38; }
+.dc-desc { font-size: 14px; color: var(--muted); margin: 0 0 16px; line-height: 1.64; }
+.dc-foot { font-size: 13.5px; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 5px; }
 
-/* Minimalist Tables (No vertical lines, generous padding, zero ellipsis clutter) */
+/* ================================================================
+   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES
+   ================================================================ */
 .table-wrap {
-  width: 100%; overflow-x: auto; margin: 18px 0 26px;
+  width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  margin: 20px 0 28px;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--card-bg);
+  box-shadow: var(--shadow-xs);
 }
 table {
-  width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.6;
+  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.62;
+  min-width: 540px;
 }
 th {
-  text-align: left; font-weight: 600; color: var(--ink);
-  padding: 10px 12px; border-bottom: 1.5px solid var(--border-strong);
-  background: var(--sidebar-bg); white-space: nowrap;
+  text-align: left; font-weight: 700; color: var(--ink);
+  padding: 13px 16px; border-bottom: 1px solid var(--border);
+  background: var(--surface); white-space: nowrap; font-size: 12.8px;
 }
 td {
-  padding: 11px 12px; border-bottom: 1px solid var(--border);
+  padding: 13px 16px; border-bottom: 1px solid var(--border-soft);
   vertical-align: top; color: var(--ink-2);
 }
-tr:last-child td { border-bottom: 1px solid var(--border); }
+td code { word-break: break-word; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: color-mix(in srgb, var(--surface) 60%, transparent); }
 
-/* Quiet Status Dot (replaces rainbow pills!) */
+/* Status Indicators */
 .status {
   display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12.5px; font-weight: 550; color: var(--ink-2); white-space: nowrap;
+  font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
 }
-.dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; }
-.dot-red   { background: var(--dot-red); }
-.dot-amber { background: var(--dot-amber); }
-.dot-green { background: var(--dot-green); }
-.dot-blue  { background: var(--dot-blue); }
-.dot-gray  { background: var(--dot-gray); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+.dot-red   { background: var(--red);    box-shadow: 0 0 0 3px var(--red-bg); }
+.dot-amber { background: var(--amber);  box-shadow: 0 0 0 3px var(--amber-bg); }
+.dot-green { background: var(--green);  box-shadow: 0 0 0 3px var(--green-bg); }
+.dot-blue  { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dot-gray  { background: var(--gray); }
 
-/* Code & Log Blocks */
+/* ================================================================
+   REACT.DEV SANDPACK-STYLE CODE & DARK LOG TERMINALS
+   ================================================================ */
 .code-block {
-  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
-  margin: 18px 0 22px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+  margin: 20px 0 26px; background: var(--card-bg); box-shadow: var(--shadow-sm);
 }
 .code-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 8px 14px; background: #F1F3F6; border-bottom: 1px solid var(--border);
-  font-size: 12px; color: var(--ink-2); font-family: var(--mono); flex-wrap: wrap;
+  padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+  font-size: 12.5px; color: var(--ink-2); font-family: var(--mono);
+  flex-wrap: nowrap;
 }
-.code-head a { font-family: var(--sans); font-weight: 600; font-size: 12px; }
+.code-head > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.code-head-r { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.code-head a { font-family: var(--sans); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
 pre.code-pre {
-  margin: 0; padding: 14px 16px; overflow-x: auto;
-  font-family: var(--mono); font-size: 12.4px; line-height: 1.65;
-  color: #1F2937; white-space: pre;
+  margin: 0; padding: 16px 20px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.72;
+  color: var(--ink); white-space: pre; background: var(--card-bg);
 }
-.d-del { display: block; background: #FEE2E2; color: #991B1B; margin: 0 -16px; padding: 0 16px; }
-.d-add { display: block; background: #DCFCE7; color: #166534; margin: 0 -16px; padding: 0 16px; }
-.d-cmt { color: #6B7280; }
+.d-del { display: block; background: var(--red-bg); color: var(--red); margin: 0 -20px; padding: 0 20px; border-left: 3px solid var(--red); }
+.d-add { display: block; background: var(--green-bg); color: var(--green); margin: 0 -20px; padding: 0 20px; border-left: 3px solid var(--green); }
+.d-cmt { color: var(--muted); }
 
 .log-block {
-  border: 1px solid #1E293B; border-radius: 8px; overflow: hidden;
-  margin: 18px 0 22px; background: var(--log-bg);
+  border: 1px solid #322F2B; border-radius: 16px; overflow: hidden;
+  margin: 18px 0 24px; background: var(--log-bg);
+  box-shadow: 0 8px 26px rgba(25, 25, 24, 0.14);
 }
 .log-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 8px 14px; background: #1E293B; color: #CBD5E1;
-  font-size: 12px; font-family: var(--mono); flex-wrap: wrap;
+  padding: 10px 16px; background: var(--log-bar); border-bottom: 1px solid #36332E;
+  color: #D9D4C9; font-size: 12px; font-family: var(--mono);
+  flex-wrap: nowrap;
 }
-.log-head a { color: #93C5FD; font-family: var(--sans); font-weight: 500; }
+.term-dots { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; flex-shrink: 0; }
+.tdot { width: 10px; height: 10px; border-radius: 50%; background: #4E4A43; }
+.log-head-l {
+  display: flex; align-items: center; min-width: 0; flex: 1;
+  overflow: hidden; white-space: nowrap;
+}
+.log-head-l > span:last-child, .log-head > span:first-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.log-head-r { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.log-head a { color: #E89A7C; font-family: var(--sans); font-weight: 600; white-space: nowrap; font-size: 12.2px; }
+.copy-btn {
+  border: 1px solid #4E4A43; background: rgba(255,255,255,0.06); color: #EDEAE2;
+  border-radius: 9999px; padding: 4px 12px; font-size: 11.8px; cursor: pointer;
+  font-family: var(--sans); font-weight: 600; white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.copy-btn:hover { background: rgba(217, 119, 87, 0.22); border-color: #DF8161; color: #FFFFFF; }
+.code-block .copy-btn { border-color: var(--border-strong); background: var(--bg); color: var(--ink-2); }
+.code-block .copy-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+
 pre.log-pre {
-  margin: 0; padding: 14px 16px; overflow-x: auto;
-  font-family: var(--mono); font-size: 12.2px; line-height: 1.68;
+  margin: 0; padding: 16px 20px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  font-family: var(--mono); font-size: 12px; line-height: 1.72;
   color: var(--log-ink); white-space: pre;
 }
-.hl-ok   { color: #4ADE80; font-weight: 600; }
-.hl-err  { color: #F87171; font-weight: 600; }
-.hl-warn { color: #FBBF24; font-weight: 600; }
-.hl-key  { color: #60A5FA; font-weight: 600; }
+.hl-ok   { color: #7CD4A0; font-weight: 600; }
+.hl-err  { color: #F28B82; font-weight: 600; }
+.hl-warn { color: #F2C572; font-weight: 600; }
+.hl-key  { color: #E89A7C; font-weight: 600; }
 
-/* Diagram Container */
+/* Elevated Diagram Card */
 .diagram {
-  margin: 22px 0 26px; padding: 20px;
-  border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF;
+  margin: 26px 0 30px; padding: 24px;
+  border: 1px solid var(--border); border-radius: 16px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
 }
-.diagram svg { width: 100%; height: auto; display: block; }
-.diagram img { width: 100%; height: auto; display: block; border-radius: 4px; }
+html[data-theme="dark"] .diagram { background: #FAF9F5; }
+html[data-theme="dark"] .diagram figcaption { color: #57534E; border-top-color: #E6E2D8; }
+.diagram svg { width: 100%; min-width: 0; height: auto; display: block; }
+.diagram img { width: 100%; height: auto; display: block; border-radius: 10px; }
 .diagram figcaption {
-  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
-  font-size: 12.8px; color: var(--muted); line-height: 1.55;
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-soft);
+  font-size: 13px; color: var(--muted); line-height: 1.62;
 }
 
-/* Clean Issue / Bug Entry (Editorial, no heavy card border soup) */
-.entry {
-  padding: 22px 0; border-bottom: 1px solid var(--border);
-  scroll-margin-top: 76px;
+/* ================================================================
+   HIERARCHICAL BUG CARDS (React.dev Expandable + Lavender Deep Dive)
+   ================================================================ */
+.bug-card {
+  border: 1px solid var(--border); border-radius: 16px; background: var(--card-bg);
+  margin-bottom: 16px; overflow: hidden; box-shadow: var(--shadow-xs);
+  scroll-margin-top: 84px;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
-.entry:last-child { border-bottom: none; }
-.entry-head {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: 12px; flex-wrap: wrap; margin-bottom: 6px;
-}
-.entry-title {
-  margin: 0; font-size: 16.5px; font-weight: 650; color: var(--ink); line-height: 1.4;
-}
-.entry-meta {
-  display: flex; flex-wrap: wrap; gap: 6px 16px;
-  font-size: 12.5px; color: var(--muted); margin-bottom: 12px;
-}
-.entry-meta a { font-weight: 500; }
+.bug-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.bug-card[open] { border-color: var(--accent-border); box-shadow: var(--shadow-sm); }
 
-/* Subtle Filter Tabs */
-.tabs {
-  display: flex; flex-wrap: wrap; gap: 6px;
-  margin: 14px 0 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+.bug-card > summary {
+  list-style: none; cursor: pointer; padding: 18px 22px; min-height: 56px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--card-bg);
+  transition: background 0.14s ease;
 }
+.bug-card > summary::-webkit-details-marker { display: none; }
+.bug-card > summary:hover { background: var(--surface); }
+.bug-card[open] > summary { background: var(--surface); border-bottom: 1px solid var(--border); }
+.bc-sum-main { min-width: 0; flex: 1; }
+.bc-top-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  font-size: 12.5px; color: var(--muted); margin-bottom: 6px;
+}
+.bc-id {
+  font-family: var(--mono); font-weight: 600; color: var(--accent);
+  background: var(--accent-soft); padding: 2px 10px; border-radius: 9999px;
+}
+.bc-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); line-height: 1.44; }
+.bc-chev {
+  flex: 0 0 auto; font-size: 13px; font-weight: 700; color: var(--accent);
+  background: var(--accent-soft); border-radius: 9999px; padding: 6px 16px;
+  transition: background 0.14s ease, color 0.14s ease; white-space: nowrap;
+}
+.bc-chev::after { content: " ⌄"; }
+.bug-card[open] .bc-chev { background: var(--accent); color: #FFFFFF; }
+html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
+.bug-card[open] .bc-chev::after { content: " ⌃"; }
+
+.bc-body { padding: 20px 22px 22px; }
+.bc-links {
+  display: flex; flex-wrap: wrap; gap: 8px 18px;
+  font-size: 13px; color: var(--muted); margin-bottom: 16px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border-soft);
+}
+.bc-links a { font-weight: 600; }
+
+.ba-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 14px;
+}
+.ba-box {
+  border-radius: 12px; padding: 13px 15px; border: 1px solid var(--border);
+  font-family: var(--mono); font-size: 12.2px; line-height: 1.62;
+  word-break: break-word;
+}
+.ba-box.is-before { background: var(--red-bg); border-color: var(--red-bd); color: var(--red); }
+.ba-box.is-after  { background: var(--green-bg); border-color: var(--green-bd); color: var(--green); }
+.ba-lbl {
+  font-family: var(--sans); font-size: 11.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px;
+  display: block;
+}
+
+.tri-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 14px;
+}
+.tri-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 13px 15px; font-size: 13.4px; line-height: 1.66; color: var(--ink-2);
+}
+.tri-box strong { display: block; font-size: 12.4px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
+
+/* Level-3 Signature react.dev LAVENDER DEEP DIVE Drawer */
+.sub-anatomy {
+  border: 1px solid var(--purple-bd); border-radius: 14px; background: var(--purple-bg);
+  padding: 14px 18px; margin-top: 12px;
+}
+.sub-anatomy > summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 13.5px; font-weight: 700; color: var(--purple);
+}
+.sub-anatomy > summary::-webkit-details-marker { display: none; }
+.sub-anatomy > summary::before {
+  content: "DEEP DIVE";
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  background: var(--purple); color: #FFFFFF;
+  padding: 2px 9px; border-radius: 9999px; flex-shrink: 0;
+}
+.sub-anatomy[open] > summary {
+  margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--purple-bd);
+}
+.sub-anatomy ul { margin: 8px 0 0; padding-left: 20px; font-size: 13.3px; }
+.sub-anatomy li { margin-bottom: 6px; }
+
+/* Pill Filter Tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 22px; }
 .tab-btn {
-  border: 1px solid transparent; background: transparent;
-  padding: 5px 12px; border-radius: 6px; font-size: 13px; font-weight: 500;
-  color: var(--muted); cursor: pointer; font-family: var(--sans);
+  border: 1px solid var(--border); background: var(--surface);
+  padding: 8px 15px; min-height: 36px; border-radius: 9999px;
+  font-size: 13.2px; font-weight: 600;
+  color: var(--ink-2); cursor: pointer; font-family: var(--sans);
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
-.tab-btn:hover { background: var(--surface); color: var(--ink); }
+.tab-btn:hover { border-color: var(--accent-border); color: var(--accent); }
 .tab-btn.active {
   background: var(--accent-soft); color: var(--accent);
-  border-color: var(--accent-border); font-weight: 600;
+  border-color: var(--accent-border); font-weight: 700;
 }
 
-/* Details / Collapsible */
-details.clean-fold {
-  border: 1px solid var(--border); border-radius: 8px;
-  padding: 10px 14px; margin: 12px 0; background: var(--sidebar-bg);
-}
-details.clean-fold summary {
-  cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink);
-}
-details.clean-fold[open] summary { margin-bottom: 10px; }
-
-/* Bottom Pager */
+/* Bottom Prev / Next Chapter Cards */
 .pager {
-  margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--border);
-  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-  font-size: 13.5px;
+  margin-top: 60px; padding-top: 28px; border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
 }
-.pager a { font-weight: 600; color: var(--ink); }
-.pager a:hover { color: var(--accent); }
-.pager-dir { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.pager-card {
+  display: block; padding: 18px 22px; border: 1px solid var(--border);
+  border-radius: 16px; background: var(--card-bg); color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
+}
+.pager-card:hover {
+  border-color: var(--accent); background: var(--accent-soft-2);
+  transform: translateY(-1px); text-decoration: none;
+}
+.pager-card.is-next { text-align: right; }
+.pager-dir {
+  display: block; font-size: 12px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;
+}
+.pager-lbl { font-size: 16px; font-weight: 700; color: var(--accent); }
 
-/* Responsive */
-@media (max-width: 1180px) {
-  .toc { display: none; }
-  .main-wrap { margin-right: 0; }
+/* ================================================================
+   REACT.DEV ⌘K SEARCH MODAL
+   ================================================================ */
+.search-modal {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  display: none; align-items: flex-start; justify-content: center;
+  padding: min(80px, 10vh) 16px 20px;
 }
-@media (max-width: 900px) {
-  .menu-btn { display: inline-block; }
+.search-modal.open { display: flex; }
+.sm-dialog {
+  width: 100%; max-width: 600px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+.sm-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.sm-input {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  font-family: var(--sans); font-size: 15.5px; color: var(--ink);
+}
+.sm-results { max-height: 62vh; overflow-y: auto; padding: 10px; }
+.sm-item {
+  display: block; padding: 12px 14px; border-radius: 12px;
+  color: var(--ink); text-decoration: none; margin-bottom: 4px;
+  transition: background 0.1s ease;
+}
+.sm-item:hover { background: var(--accent-soft); text-decoration: none; }
+.sm-item-t { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+.sm-item:hover .sm-item-t { color: var(--accent); }
+.sm-item-s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.sm-empty { padding: 26px; text-align: center; color: var(--muted); font-size: 14px; }
+
+/* ================================================================
+   5-TIER RESPONSIVE BREAKPOINTS (4K -> Desktop -> Laptop -> Tablet -> Mobile)
+   ================================================================ */
+
+/* 1. Large / Ultrawide Monitors (>= 1600px) */
+@media (min-width: 1600px) {
+  :root { --sidebar-w: 292px; --toc-w: 256px; }
+  .article { max-width: 920px; padding: 44px 52px 112px; }
+}
+
+/* 2. Small Laptop / Windows 125%-150% Scaling (961px - 1220px) */
+@media (max-width: 1220px) {
+  :root { --sidebar-w: 248px; }
+  .layout { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+  .toc { display: none; }
+  .mobile-toc { display: block; }
+  .article { padding: 32px 32px 88px; }
+  .header-right a { padding: 6px 11px; font-size: 13.5px; }
+}
+
+/* 3. Tablet & Narrow Split-Screen (641px - 960px) */
+@media (max-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .menu-btn { display: inline-flex; }
+  .header-right a { display: none; }
   .sidebar {
-    transform: translateX(-100%); transition: transform 0.2s ease; z-index: 75;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    position: fixed; top: var(--header-h); bottom: 0; left: 0;
+    width: min(300px, 84vw); height: calc(100vh - var(--header-h));
+    z-index: 85;
+    transform: translateX(-104%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+    border-right: 1px solid var(--border);
   }
   .sidebar.open { transform: translateX(0); }
-  .main-wrap { margin-left: 0; }
-  .article { padding: 28px 20px 72px; }
+  .article { padding: 26px 24px 80px; }
   .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .metric-cell { border-bottom: 1px solid var(--border); }
-  .card-grid { grid-template-columns: 1fr; }
+  .cb-list, .card-grid, .ba-grid, .tri-grid { grid-template-columns: 1fr; }
+}
+
+/* 4. Mobile Phones (<= 640px: iPhone SE 375px / iPhone Pro 390px / Android 360px) */
+@media (max-width: 640px) {
+  :root { --header-h: 58px; }
+  html { font-size: 15px; }
+  .header-inner { padding: 0 12px; gap: 8px; width: 100%; }
+  .brand { font-size: 15px; gap: 7px; }
+  .brand-atom { width: 26px; height: 26px; }
+  .brand-ver { display: none; }
+  .search-trigger {
+    min-width: 0; flex: 0 0 40px; width: 40px; height: 40px;
+    padding: 0; justify-content: center; margin-left: auto;
+  }
+  .search-trigger .st-text, .search-trigger .st-keys { display: none; }
+  .article { padding: 18px 16px calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .chapter-box { padding: 16px 16px; }
+  .note { padding: 16px 16px; }
+  .meta-bar { padding: 12px 14px; font-size: 12.8px; gap: 6px 14px; }
+  .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .metric-cell { padding: 13px; }
+  .metric-value { font-size: 16.5px; }
+  .diagram { padding: 12px; }
+  table { min-width: 480px; font-size: 12.8px; }
+  .bug-card > summary {
+    padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 10px;
+  }
+  .bc-chev { align-self: flex-start; }
+  .bc-body { padding: 16px; }
+  .log-head, .code-head { padding: 9px 12px; }
+  pre.log-pre, pre.code-pre { padding: 13px 14px; font-size: 11.4px; }
+  .pager { grid-template-columns: 1fr; gap: 12px; }
+  .pager-card.is-next { text-align: left; }
 }
 </style>
 </head>
 <body>
 <header class="site-header">
-  <div style="display:flex;align-items:center;gap:12px;">
-    <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">目录</button>
-    <a class="brand" href="../">
-      <span class="brand-mark">KV</span>
-      <span>Ascend KV Engineering Docs</span>
-    </a>
+  <div class="header-inner">
+    <div class="header-left">
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="打开导航菜单">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <a class="brand" href="../">
+        <svg class="brand-atom" viewBox="-12 -12 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <circle cx="0" cy="0" r="2.2" fill="currentColor"/>
+  <g stroke="currentColor" stroke-width="1.25" fill="none">
+    <ellipse rx="10" ry="4.2"/>
+    <ellipse rx="10" ry="4.2" transform="rotate(60)"/>
+    <ellipse rx="10" ry="4.2" transform="rotate(120)"/>
+  </g>
+</svg>
+        <span>Ascend KV</span>
+      </a>
+      <span class="brand-ver">v3.3</span>
+    </div>
+
+    <button class="search-trigger" id="openSearchBtn" type="button" aria-label="搜索文档">
+      <span class="st-left">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="st-text">搜索需求、Bug、日志字段...</span>
+      </span>
+      <span class="st-keys"><span class="kbd">⌘</span><span class="kbd">K</span></span>
+    </button>
+
+    <nav class="header-right">
+      <a href="../">总览</a>
+      <a href="../req-01-l2-affinity/" class="is-current">L2 亲和</a>
+      <a href="../req-02-kv-migration/">KV 迁移</a>
+      <a href="../optional-fixes/">公共池</a>
+      <a href="../glossary/">术语</a>
+      <button class="icon-btn" id="themeToggle" type="button" title="切换浅色/深色主题" aria-label="切换浅色/深色主题">
+        <svg id="themeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </nav>
   </div>
-  <nav class="header-right">
-    <a href="../req-01-l2-affinity/">L2 亲和调度</a>
-    <a href="../req-02-kv-migration/">KV 迁移与缩容</a>
-    <a href="../optional-fixes/">上游已知问题</a>
-    <a href="../glossary/">术语表</a>
-    <a href="https://studioaower.github.io/pr-reviewer/" target="_blank">历史归档 ↗</a>
-  </nav>
 </header>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="nav-group"><div class="nav-group-title">概览</div><a class="nav-item" href="../">项目概览与架构</a><a class="nav-item" href="../glossary/">核心术语与指标表</a></div><div class="nav-group"><div class="nav-group-title">生产主线特性</div><a class="nav-item active" href="../req-01-l2-affinity/">L2 KV 亲和调度</a><a class="nav-item" href="../req-02-kv-migration/">KV 缓存迁移与缩容</a></div><div class="nav-group"><div class="nav-group-title">跨特性公共知识库</div><a class="nav-item" href="../optional-fixes/">上游已知问题与可选修复</a></div><div class="nav-group"><div class="nav-group-title">进阶性能优化（实验性）</div><a class="nav-item" href="../req-03-d11-virtual-clock/">高并发虚拟时钟调度</a><a class="nav-item" href="../l2-affinity/bug-d11-overload-thrash/">案例分析：过载抖动排查</a><a class="nav-item" href="../req-04-e08-d02-hot-shield/">热前缀防惊群与热保护</a><a class="nav-item" href="../req-05-d01-d05-queue-gate/">短请求分流与队列门控</a><a class="nav-item" href="../req-06-v41-smallblock-turbo/">V4.1 超小块传输加速</a><a class="nav-item" href="../req-07-tiered-l2-topo/">超节点分级拓扑选宿</a><a class="nav-item" href="../req-08-e07-zmq-events/">ZMQ 因果事件与批合并</a><a class="nav-item" href="../req-09-pool-guard-suite/">存储池准入与坏块防护</a><a class="nav-item" href="../req-10-r01-agent-hint/">Agent 软锁高并发优化</a><a class="nav-item" href="../req-11-vllm-ascend-g7/">vllm-ascend 协议适配</a><a class="nav-item" href="../req-12-3gen-stress-redlines/">三代昇腾压测基准与红线</a></div>
+    <div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-item" href="../"><span class="nav-item-l"><span class="nav-num">01</span><span>项目概览与架构</span></span></a><a class="nav-item" href="../glossary/"><span class="nav-item-l"><span class="nav-num">02</span><span>核心术语与指标表</span></span></a></div><div class="nav-group"><div class="nav-group-title">生产主线特性</div><a class="nav-item active" href="../req-01-l2-affinity/"><span class="nav-item-l"><span class="nav-num">03</span><span>L2 KV 亲和调度</span></span></a><a class="nav-item" href="../req-02-kv-migration/"><span class="nav-item-l"><span class="nav-num">04</span><span>KV 缓存迁移与缩容</span></span></a></div><div class="nav-group"><div class="nav-group-title">跨特性公共知识库</div><a class="nav-item" href="../optional-fixes/"><span class="nav-item-l"><span class="nav-num">05</span><span>上游已知问题与可选修复</span></span></a></div><div class="nav-group"><div class="nav-group-title">进阶性能优化（实验性）</div><a class="nav-item" href="../req-03-d11-virtual-clock/"><span class="nav-item-l"><span class="nav-num">06</span><span>高并发虚拟时钟调度</span></span></a><a class="nav-item" href="../l2-affinity/bug-d11-overload-thrash/"><span class="nav-item-l"><span class="nav-num">07</span><span>案例分析：过载抖动排查</span></span></a><a class="nav-item" href="../req-04-e08-d02-hot-shield/"><span class="nav-item-l"><span class="nav-num">08</span><span>热前缀防惊群与热保护</span></span></a><a class="nav-item" href="../req-05-d01-d05-queue-gate/"><span class="nav-item-l"><span class="nav-num">09</span><span>短请求分流与队列门控</span></span></a><a class="nav-item" href="../req-06-v41-smallblock-turbo/"><span class="nav-item-l"><span class="nav-num">10</span><span>V4.1 超小块传输加速</span></span></a><a class="nav-item" href="../req-07-tiered-l2-topo/"><span class="nav-item-l"><span class="nav-num">11</span><span>超节点分级拓扑选宿</span></span></a><a class="nav-item" href="../req-08-e07-zmq-events/"><span class="nav-item-l"><span class="nav-num">12</span><span>ZMQ 因果事件与批合并</span></span></a><a class="nav-item" href="../req-09-pool-guard-suite/"><span class="nav-item-l"><span class="nav-num">13</span><span>存储池准入与坏块防护</span></span></a><a class="nav-item" href="../req-10-r01-agent-hint/"><span class="nav-item-l"><span class="nav-num">14</span><span>Agent 软锁高并发优化</span></span></a><a class="nav-item" href="../req-11-vllm-ascend-g7/"><span class="nav-item-l"><span class="nav-num">15</span><span>vllm-ascend 协议适配</span></span></a><a class="nav-item" href="../req-12-3gen-stress-redlines/"><span class="nav-item-l"><span class="nav-num">16</span><span>三代昇腾压测基准与红线</span></span></a></div>
   </aside>
 
   <div class="main-wrap">
     <main class="article">
+      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#merged-prs">2. 已合入的 5 笔 PR</a></li><li><a href="#key-logs">3. 全链路 5 阶段关键日志</a></li><li><a href="#code-core">4. PR #2148 核心代码</a></li><li><a href="#external-bugs">5. 关联上游外部问题</a></li></ul></details>
       
-    <div class="eyebrow">生产主线特性 · MindIE-Motor</div>
+    <div class="eyebrow">Chapter 03 · 生产主线特性 · MindIE-Motor</div>
     <h1>L2 KV 亲和调度</h1>
     <p class="lead">
-      L2 KV 亲和调度使 MindIE-Motor 能够在 PD 分离与 MemCache 共享内存池架构下，准确追踪全集群 L1（HBM）与 L2（主机 DRAM）的缓存分布，并将多轮长对话请求路由至本地命中收益最高的健康推理节点。本特性的核心修复与增强已通过 5 笔官方 PR 合入 <code>v3.3.0</code> 主干（对应 <code>master</code> 分支评审中）。
+      L2 KV 亲和调度使 MindIE-Motor 能够在 PD 分离与 MemCache 共享内存池架构下，实时追踪全集群 L1（HBM）与 L2（主机 DRAM）缓存块分布，在共享池 <code>global_hit</code> 模式下精确区分本地命中与远端拉取收益，并将长上下文多轮请求路由至最优推理节点。本特性 5 笔核心 PR 已合入 <code>v3.3.0</code>（对应 <code>master</code> 分支评审中）。
     </p>
+
+    <div class="chapter-box">
+      <div class="cb-head"><span class="cb-dot"></span>本章导读 · 阅读完成后将掌握</div>
+      <ul class="cb-list">
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>共享池 <code>global_hit</code> 下本地 <code>cpu_blocks</code> 与远端 <code>cpu_remote</code> 的非重叠统计原理</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>已合入 <code>v3.3.0</code> 的 5 笔官方 PR（<code>#2145–#2149</code>）各自修复的链路环节</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>如何对照真实 128K 调度日志逐字段校验命中率、钳制逻辑与源码行</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>实测关联的 4 项上游外部问题边界及防回归分级合入策略</span></li>
+      </ul>
+    </div>
 
     <div class="meta-bar">
       <span><strong>代码仓库：</strong>Ascend/MindIE-Motor</span>
-      <span><strong>已合入（v3.3.0）：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2145" target="_blank">#2145</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2146" target="_blank">#2146</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2147" target="_blank">#2147</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2148" target="_blank">#2148</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2149" target="_blank">#2149</a></span>
-      <span><strong>待合入（master）：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2140" target="_blank">#2140</a>–<a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2144" target="_blank">#2144</a></span>
+      <span><strong>v3.3.0 已合入：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2145" target="_blank">#2145</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2146" target="_blank">#2146</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2147" target="_blank">#2147</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2148" target="_blank">#2148</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2149" target="_blank">#2149</a></span>
+      <span><strong>master 待合：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2140" target="_blank">#2140</a>–<a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2144" target="_blank">#2144</a></span>
     </div>
 
-    <h2 id="mechanism">1. 工作原理与核心链路</h2>
+    <h2 id="mechanism">1. 核心机制与共享池 <code>global_hit</code> 统计原理</h2>
     <p>
-      在启用 MemCache L2 共享池后，推理集群由 <strong>Coordinator（调度网关）</strong>、<strong>KV Conductor（Rust 全局缓存账本）</strong>、<strong>推理引擎节点（P/D/U）</strong> 以及 <strong>L2 MemCache 内存池</strong> 四个模块协同工作。单条长对话请求进入系统后按以下四步完成亲和调度：
+      在 MemCache 共享内存池架构下，一条 128K 长对话的 1,000 个 KV 块可能分布在多台物理机的 DRAM 中。Coordinator 调度时必须同时回答两个问题：<strong>① 这条前缀在共享池里全局连续命中了多少块（<code>cpu_global_hit</code>）？② 在这段有效全局前缀内，每台候选节点本机真实持有了多少块（<code>cpu_blocks</code> / <code>disk_blocks</code>），又有多少需要跨机拉取（<code>cpu_remote</code>）？</strong>
     </p>
 
     <figure class="diagram">
       
-<svg viewBox="0 0 740 168" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, PingFang SC, sans-serif">
+<svg viewBox="0 0 760 318" xmlns="http://www.w3.org/2000/svg" font-family="Plus Jakarta Sans, Noto Sans SC, sans-serif">
   <defs>
-    <marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 8 5 L 0 9 z" fill="#1D4ED8"/>
-    </marker>
+    <filter id="ds2" x="-5%" y="-5%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#23272F" flood-opacity="0.06"/>
+    </filter>
   </defs>
 
-  <rect x="8" y="20" width="164" height="118" rx="6" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
-  <text x="22" y="42" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 1</text>
-  <text x="22" y="61" font-size="13" font-weight="650" fill="#111827">分词计算前缀哈希</text>
-  <text x="22" y="82" font-size="11" fill="#4B5563">Coordinator 调用分词器</text>
-  <text x="22" y="99" font-size="11" fill="#4B5563">将对话前缀切块并生成</text>
-  <text x="22" y="116" font-size="11" fill="#4B5563">Block Hash 序列。</text>
+  <!-- Header Strip -->
+  <text x="16" y="24" font-size="13" font-weight="700" fill="#191918">场景：128K 长对话（1,000 个 KV 块）跨机随机分布在 2 台节点，全局连续命中 cpu_global_hit = 1,000</text>
+  <text x="16" y="43" font-size="11.4" fill="#6B6860">赤陶橙 = 本机 Node A 实际持有的 DRAM 块（共 504 块） ｜ 暖灰 = 远端 Node B 持有的 DRAM 块（共 496 块）</text>
 
-  <line x1="172" y1="79" x2="194" y2="79" stroke="#1D4ED8" stroke-width="1.4" marker-end="url(#fa)"/>
+  <!-- Visual 1000-block tape -->
+  <rect x="16" y="58" width="728" height="66" rx="12" fill="#FAF9F5" stroke="#D5CFC2" stroke-width="1.1"/>
+  <!-- Blocks [0, 2) local contiguous -->
+  <rect x="28" y="72" width="54" height="36" rx="6" fill="#B85636"/>
+  <text x="55" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">0..1</text>
+  <!-- Remote gap [2, 3) -->
+  <rect x="86" y="72" width="44" height="36" rx="6" fill="#DDD7CB"/>
+  <text x="108" y="94" text-anchor="middle" font-size="10.5" font-weight="600" fill="#3D3C38">断层</text>
+  <!-- Scattered alternating local + remote across [3..999] -->
+  <rect x="134" y="72" width="68" height="36" rx="6" fill="#D47452"/>
+  <text x="168" y="94" text-anchor="middle" font-size="10.5" font-weight="600" fill="#FFFFFF">本机块</text>
+  <rect x="206" y="72" width="62" height="36" rx="6" fill="#DDD7CB"/>
+  <text x="237" y="94" text-anchor="middle" font-size="10.5" fill="#3D3C38">远端块</text>
+  <rect x="272" y="72" width="84" height="36" rx="6" fill="#D47452"/>
+  <text x="314" y="94" text-anchor="middle" font-size="10.5" font-weight="600" fill="#FFFFFF">本机散块</text>
+  <rect x="360" y="72" width="74" height="36" rx="6" fill="#DDD7CB"/>
+  <text x="397" y="94" text-anchor="middle" font-size="10.5" fill="#3D3C38">远端块</text>
+  <rect x="438" y="72" width="96" height="36" rx="6" fill="#D47452"/>
+  <text x="486" y="94" text-anchor="middle" font-size="10.5" font-weight="600" fill="#FFFFFF">本机散块…</text>
+  <rect x="538" y="72" width="86" height="36" rx="6" fill="#DDD7CB"/>
+  <text x="581" y="94" text-anchor="middle" font-size="10.5" fill="#3D3C38">远端块…</text>
+  <rect x="628" y="72" width="104" height="36" rx="6" fill="#D47452"/>
+  <text x="680" y="94" text-anchor="middle" font-size="10.5" font-weight="600" fill="#FFFFFF">本机块..999</text>
 
-  <rect x="197" y="20" width="164" height="118" rx="6" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
-  <text x="211" y="42" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 2</text>
-  <text x="211" y="61" font-size="13" font-weight="650" fill="#111827">查询全局缓存账本</text>
-  <text x="211" y="82" font-size="11" fill="#4B5563">向 KV Conductor 查询</text>
-  <text x="211" y="99" font-size="11" fill="#4B5563">各节点持有的 NPU /</text>
-  <text x="211" y="116" font-size="11" fill="#4B5563">CPU / Disk 命中块数。</text>
+  <!-- Annotations below tape -->
+  <text x="55" y="140" text-anchor="middle" font-size="11" font-weight="700" fill="#B85636">cpu_end = 2</text>
+  <text x="55" y="154" text-anchor="middle" font-size="10.2" fill="#6B6860">本地连续覆盖</text>
+  <text x="430" y="140" text-anchor="middle" font-size="11" font-weight="700" fill="#191918">PR #2148 精确统计：cpu_blocks = 504（本机真实持有） · cpu_remote = 496（远端拉取） · cpu_global_hit = 1,000</text>
+  <text x="430" y="154" text-anchor="middle" font-size="10.2" fill="#6B6860">旧版只看 cpu_end=2，丢失了后面 502 块真实本地缓存的亲和权重</text>
 
-  <line x1="361" y1="79" x2="383" y2="79" stroke="#1D4ED8" stroke-width="1.4" marker-end="url(#fa)"/>
+  <!-- Two Mode Cards -->
+  <!-- Mode A -->
+  <rect x="16" y="176" width="354" height="126" rx="12" fill="#FCF4E6" stroke="#F0D6A8" stroke-width="1.2" filter="url(#ds2)"/>
+  <text x="32" y="200" font-size="12.2" font-weight="700" fill="#9E5B13">Mode A · 未开启远端权重（w_cpu_remote = 0.0）</text>
+  <text x="32" y="226" font-size="11.6" fill="#3D3C38">• 即使开启 global_hit 仅作观测，Coordinator 也</text>
+  <text x="42" y="244" font-size="11.6" font-weight="700" fill="#9E5B13">自动将 cpu_blocks 钳制回 cpu_end = 2（256 tok）</text>
+  <text x="32" y="264" font-size="11.6" fill="#3D3C38">• 若全部 *_end = 0（纯散块），平滑回退 load_balance</text>
+  <text x="32" y="286" font-size="11" fill="#8C887E">源码：kv_cache_affinity.py:L626 &amp; L492</text>
 
-  <rect x="386" y="20" width="164" height="118" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.3"/>
-  <text x="400" y="42" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 3</text>
-  <text x="400" y="61" font-size="13" font-weight="650" fill="#1E3A8A">亲和与负载综合打分</text>
-  <text x="400" y="82" font-size="11" fill="#374151">按分级权重计算有效</text>
-  <text x="400" y="99" font-size="11" fill="#374151">命中收益，平衡当前</text>
-  <text x="400" y="116" font-size="11" fill="#374151">节点排队与显存水位。</text>
-
-  <line x1="550" y1="79" x2="572" y2="79" stroke="#1D4ED8" stroke-width="1.4" marker-end="url(#fa)"/>
-
-  <rect x="575" y="20" width="157" height="118" rx="6" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
-  <text x="589" y="42" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 4</text>
-  <text x="589" y="61" font-size="13" font-weight="650" fill="#111827">命中复用与回写记账</text>
-  <text x="589" y="82" font-size="11" fill="#4B5563">引擎从 HBM 或 L2 池</text>
-  <text x="589" y="99" font-size="11" fill="#4B5563">直接读取历史 KV，并</text>
-  <text x="589" y="116" font-size="11" fill="#4B5563">经 ZMQ 更新账本。</text>
+  <!-- Mode B -->
+  <rect x="390" y="176" width="354" height="126" rx="12" fill="#EEF6F1" stroke="#C7E2D4" stroke-width="1.3" filter="url(#ds2)"/>
+  <text x="406" y="200" font-size="12.2" font-weight="700" fill="#2F6F55">Mode B · 开启共享池远端权重（w_cpu_remote = 0.5）</text>
+  <text x="406" y="226" font-size="11.6" fill="#2F6F55">• 本地 504 块按 1.0 计分 + 远端 496 块按 0.5 计分</text>
+  <text x="416" y="244" font-size="11.6" font-weight="700" fill="#246A49">有效命中 = (504×1.0 + 496×0.5)×128 = 96,256 tok</text>
+  <text x="406" y="264" font-size="11.6" fill="#2F6F55">• 纯 L2 跨机（npu=0, cpu_global=1001）准确报出 128,128</text>
+  <text x="406" y="286" font-size="11" fill="#2F6F55">源码：indexer/mod.rs:L598 &amp; kv_cache_affinity.py:L480</text>
 </svg>
 
-      <figcaption><strong>图 1 · L2 KV 亲和调度请求路径：</strong>调度准确性依赖三个前提——分词哈希稳定、ZMQ 引擎与内存池双通道事件不丢不错、节点标识 <code>backend_id</code> 与 <code>hbm_ip_index</code> 精确对齐。</figcaption>
+      <figcaption><strong>图 1 · PR #2148 共享池 <code>global_hit</code> 精确本地块统计与双模式钳制机制：</strong>开启远端权重时区分本地 504 块（1.0×）与远端 496 块（0.5×）；关闭远端权重时自动钳制回本地连续覆盖 <code>cpu_end=2</code>，避免误计不可达的跨机散块。</figcaption>
     </figure>
 
+    <h2 id="merged-prs">2. 已合入的 5 笔官方 PR（#2145–#2149）</h2>
     <p>
-      其中，KV Conductor 内部同时消费两路 ZMQ 广播：引擎侧（<code>zmq_engine</code>）上报块在 HBM 显存中的写入、卸载与淘汰状态；内存池侧（<code>zmq_pool</code>）上报块在主机 DRAM 中的物理归属（标识字段为 <code>backend_id</code>）。收到内存池事件后，账本通过 <code>hbm_ip_index</code> 映射表将 <code>backend_id</code> 解析为对应的推理实例与 DP Rank，供 Coordinator 在路由打分时计算各节点的有效本地命中块数（<code>npu_blocks</code>、<code>cpu_blocks</code>、<code>disk_blocks</code>）。
+      围绕 PD 分离叠加共享内存池的全链路记账与打分精度，全部改动拆分为 5 笔正交 PR 合入 <code>v3.3.0</code>：
     </p>
-
-    <h2 id="merged-prs">2. 已合入的核心改动（PR #2145–#2149）</h2>
-    <p>
-      在原生代码中，PD 分离叠加共享内存池部署存在四类账本与生命周期缺陷：Decode 实例未纳入注册表导致部分池事件丢失、大集群高并发下 ZMQ 订阅器丢消息、NPU 显存淘汰误删在途下刷元数据，以及开启共享池全局命中（<code>global_hit</code>）后本地块数统计失真。上述问题已拆分为 5 笔边界清晰、互相解耦的官方 PR 合入 <code>v3.3.0</code>：
-    </p>
-
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th style="width:16%">PR 编号</th>
-            <th style="width:28%">修改范围</th>
-            <th style="width:56%">解决的问题与核心改动</th>
+            <th style="width:17%">PR 编号</th>
+            <th style="width:27%">修改范围</th>
+            <th style="width:56%">核心改动与解决的问题</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2145" target="_blank"><strong>#2145</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2140" target="_blank">#2140</a> (master)</td>
             <td><code>conductor_api_client.py</code><br/><code>instance_manager.py</code><br/><code>register.py</code></td>
-            <td>将 P、D、U 角色统一纳入 KV Conductor 注册表，补齐缩容/集合变更时的实例注销，增加并发状态锁与同 IP 端口冲突防护（<code>_active_pu_npu_urls</code>）。</td>
+            <td>统一注册 P / D / U 角色至 KV Conductor，补齐缩容/集合变更时的实例注销，增加并发锁与同 IP 端口冲突防护（<code>_active_pu_npu_urls</code>）。</td>
           </tr>
           <tr>
             <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2146" target="_blank"><strong>#2146</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2141" target="_blank">#2141</a> (master)</td>
             <td><code>kv_conductor/src/registry.rs</code><br/><code>zmq_subscriber.rs</code><br/><code>events/vllm.rs</code></td>
-            <td>加固大集群高并发下的 ZMQ 订阅器与注册表锁机制，消除连接 Linger 阻塞，并实现多 DP 场景下按 DP 独立触发启动回放。</td>
+            <td>加固大集群高并发下 ZMQ 订阅器与注册表并发安全，消除 Linger 阻塞，并实现多 DP 按 DP 独立启动回放。</td>
           </tr>
           <tr>
             <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2147" target="_blank"><strong>#2147</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2142" target="_blank">#2142</a> (master)</td>
             <td><code>kv_conductor/src/indexer/mod.rs</code><br/><code>events/tests.rs</code></td>
-            <td>修复 NPU 显存淘汰事件误删正在向 L2 卸载的在途元数据问题，同时消除多 DP 重复卸载后再淘汰导致的“幽灵缓存块”残留。</td>
+            <td>修复 NPU 显存淘汰误删在途下刷元数据问题，并消除多 DP 重复 offload 后再淘汰遗留的幽灵缓存块。</td>
           </tr>
           <tr>
             <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2148" target="_blank"><strong>#2148</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2143" target="_blank">#2143</a> (master)</td>
             <td><code>kv_cache_affinity.py</code> (L445–L813)<br/><code>indexer/mod.rs</code> · <code>lower_tier.rs</code><br/><code>protocols.rs</code></td>
-            <td>在共享池 <code>global_hit</code> 模式下精确统计有效全局前缀内的真实本地 <code>cpu_blocks</code> 与 <code>disk_blocks</code>；未开启远程权重时自动钳制回本地连续覆盖，避免误计跨机散块。</td>
+            <td>在共享池 <code>global_hit</code> 下精确统计有效全局前缀内真实本地 <code>cpu_blocks</code> / <code>disk_blocks</code>；未开启远程权重时自动钳制回本地连续覆盖；修正调度日志 <code>_tier_hit_tokens()</code> 跨机 L2 展示。</td>
           </tr>
           <tr>
             <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2149" target="_blank"><strong>#2149</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2144" target="_blank">#2144</a> (master)</td>
-            <td>设计文档、配置清单与排障指南（12 份文档，无业务代码变更）</td>
-            <td>补充 PD 分离与 MemCache 共享池的完整配置规范、ZMQ 双通道排查清单与 KV Conductor 架构文档。</td>
+            <td>设计文档、配置清单与排障指南（12 份 Markdown）</td>
+            <td>完善 PD 分离 + MemCache 共享池配置清单、ZMQ 绑定规范与 KV Conductor 架构文档。</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <h2 id="verification">3. 真机验证与关键日志解读</h2>
+    <h2 id="key-logs">3. 多层级互相佐证：全链路 5 阶段关键日志与源码解读</h2>
     <p>
-      在真实 A3 双实例集群（Qwen3-8B + 真实 MemCache ZMQ 链路）与 A3 8-Die DeepSeek-V4.1-Flash 环境上，对调度器与账本全链路进行了端到端实测。下方为关键观测日志原文及逐字段源码定位：
+      在分布式缓存调度系统中，单看某一层日志很容易出现“控制面假成功”或“口径错觉”。因此，验证 PR <code>#2145–#2148</code> 必须采用<strong>四层证据链互相佐证</strong>——从 MemCache 物理内存字节增量、到 KV Conductor 双通道事件计数、再到账本查询响应，最后落到 Coordinator 调度日志，四层数值逐 token 严格闭合：
     </p>
 
-    <div class="log-block">
-      <div class="log-head">
-        <span>A3 双实例 ZMQ 端到端观测与 DeepSeek-V4.1 现场抓虫日志</span>
-        <span>关联工单：<a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41 ↗</a></span>
+    <div class="metrics-row">
+      <div class="metric-cell">
+        <div class="metric-label">证据层 1 · 物理存储层</div>
+        <div class="metric-value">0 → 18.87 GiB</div>
+        <div class="metric-sub">双节点 DRAM 实占 9.51 + 9.36 GiB，铁证 128K 真实落池</div>
       </div>
-<pre class="log-pre"># 1. 双通道事件接收与同机双实例 L2 索引对比（A3 配对实验）
-[上游主干基线]  zmq_engine=<span class="hl-key">received=37</span> | zmq_pool=<span class="hl-key">received=34</span> | <span class="hl-err">kv_conductor_index_blocks{tier="cpu"} = 34</span>  (仅锁胜者 P0=34，同机兄弟 P1=0)
-[叠加 P0-3 修复] zmq_engine=<span class="hl-ok">received=37</span> | zmq_pool=<span class="hl-ok">received=34</span> | <span class="hl-ok">kv_conductor_index_blocks{tier="cpu"} = 68</span>  (P0=34 + P1=34 精准翻倍)
+      <div class="metric-cell">
+        <div class="metric-label">证据层 2 · ZMQ 事件层</div>
+        <div class="metric-value">2,001 / 0 丢包</div>
+        <div class="metric-sub">引擎与池双通道配对，dropped=0 · pending_expired=0</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">证据层 3 · 索引账本层</div>
+        <div class="metric-value">1,000 / 1,000</div>
+        <div class="metric-sub">HBM 归零后纯 L2 留存 100%，精确区分 cpu_end 与 cpu_blocks</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">证据层 4 · 调度决策层</div>
+        <div class="metric-value">128,149 − 64,064</div>
+        <div class="metric-sub">committed = 64,085 逐 token 咬合，cpu(dram)=128,128</div>
+      </div>
+    </div>
 
-# 2. DeepSeek-V4.1 分词器遇到 OpenAI 常见参数时的异常日志
-<span class="hl-err">ERROR kv_affinity dsv4 tokenize failed; returning []: ValueError: DeepSeek V4.1 reasoning_effort must be low, high, xhigh, max, or an integer within [1, 100]</span>
-<span class="hl-ok">[叠加分词器入参清洗补丁后] medium/minimal -> "low", none -> enable_thinking=False -> 前缀哈希恢复 100% 匹配</span></pre>
+    <div class="tabs" id="log-stage-tabs">
+      <button class="tab-btn active" onclick="filterLogStage('ALL', this)">全部 5 阶段</button>
+      <button class="tab-btn" onclick="filterLogStage('s1', this)">1. 存储物理 + 注册 (#2145)</button>
+      <button class="tab-btn" onclick="filterLogStage('s2', this)">2. ZMQ 双通道 (#2146)</button>
+      <button class="tab-btn" onclick="filterLogStage('s3', this)">3. 淘汰与 L2 留存 (#2147)</button>
+      <button class="tab-btn" onclick="filterLogStage('s4', this)">4. global_hit 查询 (#2148)</button>
+      <button class="tab-btn" onclick="filterLogStage('s5', this)">5. 最终调度决策 (#2148)</button>
+    </div>
+
+    <div class="log-stage" data-stage="s1">
+      <h3>阶段 1 · 物理存储层字节佐证 + 实例与共享池注册日志（PR #2145）</h3>
+      <div class="log-block">
+        <div class="log-head">
+          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>MemCache /api/v1/capacity/usage + conductor_api_client.py:236 + registry.rs:65</span>
+          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/api_client/conductor_api_client.py#L236" target="_blank">注册源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+        </div>
+<pre class="log-pre"># 0) 物理存储层佐证：128K (1,000 块) 跨机随机落盘后，两台物理机 DRAM 净增 18.87 GiB
+[capacity_before] rank-0-dram: used_bytes=0 (100% free)
+                  rank-1-dram: used_bytes=0 (100% free)
+[capacity_after ] <span class="hl-ok">rank-0-dram: used_bytes=9,512,681,472 (9.51 GiB)</span>
+                  <span class="hl-ok">rank-1-dram: used_bytes=9,361,686,528 (9.36 GiB)</span>
+
+# 1) 共享内存池全局注册成功（Coordinator 启动期）
+INFO [conductor_api_client.py:236] <span class="hl-ok">Pool registered: backend=memcache endpoint=tcp://&lt;POOL_META&gt;:50088</span>
+
+# 2) PR #2145 补齐 Decode 角色入表，与 Prefill 一同写入 hbm_ip_index（原版漏注册 Decode）
+INFO [registry.rs:65] <span class="hl-ok">HBM IP indexed for pool auto-attach</span> instance_id=<span class="hl-key">vllm-prefill-0</span> dp_rank=0
+INFO [registry.rs:65] <span class="hl-ok">HBM IP indexed for pool auto-attach</span> instance_id=<span class="hl-key">vllm-decode-1</span>  dp_rank=0
+
+# 3) 缩容 / SET 集合变更时同步清理，杜绝幽灵实例残留
+INFO [instance_manager.py:880] SET: removing 1 instance(s), adding 0
+INFO [registry.rs:92] <span class="hl-warn">HBM IP removed from index</span> instance_id=vllm-decode-1 dp_rank=0</pre>
+      </div>
+    </div>
+
+    <div class="log-stage" data-stage="s2">
+      <h3>阶段 2 · ZMQ 双通道订阅与多 DP 事件配对日志（PR #2146）</h3>
+      <div class="log-block">
+        <div class="log-head">
+          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>zmq_subscriber.rs:334 &amp; kv-conductor · 确认引擎事件与内存池事件零丢包配对</span>
+          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank">订阅器源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+        </div>
+<pre class="log-pre"># 1) 按 DP 独立建连与回放，大集群并发不再阻塞或丢失消息
+INFO [zmq_subscriber.rs:334] <span class="hl-ok">ZMQ subscriber connected</span> endpoint=tcp://&lt;NODE&gt;:5608 dp_rank=0
+INFO kv_event matched backend=vllm model=qwen3-4b-128k <span class="hl-ok">num_blocks=8 num_workers=8 medium=cpu</span>
+
+# 2) 128K 实测完整统计汇总（0 丢弃、0 超时、0 block_size 失配）
+kvc_log_summary: <span class="hl-ok">kv_event matched=2001</span> | <span class="hl-ok">dropped=0</span> | <span class="hl-ok">pending_expired=0</span>
+                 <span class="hl-ok">no_target_worker=0</span> | <span class="hl-ok">block_size_mismatch=0</span></pre>
+      </div>
+    </div>
+
+    <div class="log-stage" data-stage="s3">
+      <h3>阶段 3 · HBM 淘汰防误杀与纯 L2 留存核验日志（PR #2147）</h3>
+      <div class="log-block">
+        <div class="log-head">
+          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>indexer/mod.rs:926 (evict_pending_blocks) · HBM 全量淘汰后 L2 元数据 100% 留存</span>
+          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/indexer/mod.rs#L926" target="_blank">索引器源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+        </div>
+<pre class="log-pre"># 显存满载触发 HBM 淘汰后，PR #2147 保证 NPU 淘汰绝不误删在途下刷到 L2 的 offload 元数据
+[after_all_hbm_evict] <span class="hl-key">max_npu_end=0</span> (<span class="hl-ok">hbm_zero_confirmed=True</span>) | <span class="hl-ok">max_cpu_global_hit=1000/1000 (L2 留存率 100.0%)</span>
+# 异常对照（PR #2147 修复前）：NPU 淘汰事件误清 offload_pool_state -&gt; L2 块退化为幽灵残留或被误删归零</pre>
+      </div>
+    </div>
+
+    <div class="log-stage" data-stage="s4">
+      <h3>阶段 4 · 共享池 <code>global_hit</code> 查询与远端权重钳制日志（PR #2148 核心）</h3>
+      <div class="log-block">
+        <div class="log-head">
+          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>conductor_api_client.py:915 · Mode A (关闭远端权重) vs Mode B (开启共享池 global_hit)</span>
+          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L619" target="_blank">钳制与打分源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+        </div>
+<pre class="log-pre"># [Mode A · global_hit=false, w_cpu_remote=0.0] 跨机随机分布下仅计本地连续覆盖 cpu_end=2 (256 tok)
+INFO [api_client][conductor_api_client.py:915] conductor query response:
+  'vllm-prefill-0': {
+    'longest_matched': 128000, <span class="hl-key">'cpu_global_hit': 0</span>, 'disk_global_hit': 0,
+    'DP': {'0': {<span class="hl-warn">'matched_tokens': 256</span>, 'npu_blocks': 0, <span class="hl-warn">'cpu_blocks': 2</span>, <span class="hl-warn">'cpu_end': 2</span>}}
+  }
+
+# [Mode B · global_hit=true, w_cpu_remote=0.5] 精确返回 1,000 块全局前缀命中 + 各 DP 本地块数
+INFO [api_client][conductor_api_client.py:915] conductor query response:
+  'vllm-prefill-0': {
+    'longest_matched': 128000, <span class="hl-ok">'cpu_global_hit': 1000</span>, 'disk_global_hit': 0,
+    'DP': {
+      '0': {'matched_tokens': 256,    'npu_blocks': 0,    <span class="hl-key">'cpu_blocks': 2</span>, <span class="hl-ok">'cpu_global_hit': 1000</span>},
+      '4': {'matched_tokens': 128000, <span class="hl-ok">'npu_blocks': 1000</span>, 'cpu_blocks': 0, <span class="hl-ok">'npu_end': 1000</span>}
+    }
+  }
+
+# [PR #2148 散块统计与自动钳制对照 · indexer/mod.rs:L598 &amp; kv_cache_affinity.py:L626]
+# 场景：本机在全局 1,000 块内真实持有 504 块散块 (cpu_end=2, cpu_blocks=504, cpu_global_hit=1000)
+  w_cpu_remote=0.5 -&gt; <span class="hl-ok">cpu_remote=496 | weighted = (504×1.0 + 496×0.5)×128 = 96,256 tok</span>
+  w_cpu_remote=0.0 -&gt; <span class="hl-warn">钳制 cpu_val = min(504, cpu_end=2) = 2 | weighted = 256 tok (防误计散块)</span>
+  全 *_end=0 (观测) -&gt; <span class="hl-warn">_has_non_scattered_dp_entry() = False -&gt; 平滑回退 load_balance</span></pre>
+      </div>
+    </div>
+
+    <div class="log-stage" data-stage="s5">
+      <h3>阶段 5 · Coordinator 最终调度落地日志（HBM 命中 vs 纯 L2 跨机命中 · PR #2148）</h3>
+      <div class="log-block">
+        <div class="log-head">
+          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>scheduler_client.py:2097 · 核验 matched / npu(hbm) / cpu(dram) / committed / hit_rate</span>
+          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L645" target="_blank">_tier_hit_tokens 源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+        </div>
+<pre class="log-pre"># [场景 A · 本地 HBM 全命中] 128,125 tokens 输入，本地 HBM 命中 128,000，仅剩 125 tokens 待算
+INFO [scheduler][scheduler_client.py:2097] scheduled role=prefill input_tokens=<span class="hl-key">128125</span> endpoint=4
+  policy=kv_cache_affinity <span class="hl-ok">matched=128000 npu(hbm)=128000</span> cpu(dram)=256 disk=0 load=0.0
+  <span class="hl-ok">committed=125.0</span> score=0.0 fast_path=True repicked=False <span class="hl-ok">hit_rate=0.9990</span>
+
+# [场景 B · 纯 L2 跨机命中 (HBM 已归零)] Decode 写 1,001 块后，Prefill 本地 HBM=0，L2 命中 128,128
+INFO [scheduler][scheduler_client.py:2097] scheduled role=prefill input_tokens=<span class="hl-key">128149</span> endpoint=5
+  policy=kv_cache_affinity <span class="hl-ok">matched=64064</span> <span class="hl-key">npu(hbm)=0</span> <span class="hl-ok">cpu(dram)=128128</span> disk=0 load=0.0
+  <span class="hl-key">committed=64085.0</span> score=0.0 fast_path=True repicked=False <span class="hl-ok">hit_rate=0.4999</span></pre>
+      </div>
     </div>
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th style="width:24%">日志字段</th>
-            <th style="width:18%">实测观测值</th>
-            <th style="width:34%">字段含义与正常判据</th>
-            <th style="width:24%">代码位置</th>
+            <th style="width:22%">日志字段</th>
+            <th style="width:17%">实测数值</th>
+            <th style="width:37%">含义与数值校验逻辑</th>
+            <th style="width:24%">源码位置</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><code>zmq_engine / zmq_pool received</code></td>
-            <td><code>37 / 34</code></td>
-            <td>引擎与内存池两条 ZMQ 通道收到的事件计数。二者均应大于 0；若引擎侧长期为 0，通常由 ZMQ 双端 connect 或 <code>use_layerwise=true</code> 导致。</td>
-            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L1" target="_blank"><code>zmq_subscriber.rs</code> ↗</a></td>
+            <td><code>cpu_global_hit</code></td>
+            <td><code>0</code> → <code>1000 / 1001</code></td>
+            <td>整个共享内存池在 NPU 覆盖之后的全局连续 L2 命中块数；开启 <code>global_hit=true</code> 后非零。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/indexer/mod.rs#L595" target="_blank"><code>indexer/mod.rs:L595</code> ↗</a></td>
           </tr>
           <tr>
-            <td><code>kv_conductor_index_blocks&#123;tier="cpu"&#125;</code></td>
-            <td><code>34 → 68</code></td>
-            <td>账本中生效的本地 L2 DRAM 块数。同机双实例下由 34 翻倍至 68，表明宿主机共享缓存已同时映射到所有同机兄弟 Pod。</td>
-            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>common.sh:L293</code> ↗</a><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/registry.rs#L1" target="_blank"><code>registry.rs</code> ↗</a></td>
+            <td><code>cpu_blocks</code> vs <code>cpu_end</code></td>
+            <td><code>504</code> vs <code>2</code></td>
+            <td><code>cpu_end</code> 仅代表本机连续前缀截止点；<code>cpu_blocks</code> 在 PR <code>#2148</code> 后精确统计有效全局前缀 <code>[npu, cpu_global_end)</code> 内本机真实持有的全部块数。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/indexer/mod.rs#L598" target="_blank"><code>indexer/mod.rs:L598</code> ↗</a></td>
           </tr>
           <tr>
-            <td><code>dsv4 tokenize failed; returning []</code></td>
-            <td>异常返 <code>[]</code> → 修复后正常</td>
-            <td>Coordinator 对 DeepSeek-V4.1 分词失败后静默返回空 token 列表。此时推理请求不会报错，但前缀哈希为空，L2 亲和路由静默退化。</td>
-            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>kv_cache_affinity.py:L1170</code> ↗</a></td>
+            <td><code>w_cpu_remote = 0</code> 钳制</td>
+            <td><code>504 → 2</code> (256 tok)</td>
+            <td>未开启远端权重时，调度打分强制执行 <code>min(cpu_val, max(0, cpu_end - npu_end))</code>，确保绝不把跨机断层后的散块误计为本地连续命中；全 0 时由 <code>_has_non_scattered_dp_entry()</code> 回退负载均衡。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L626" target="_blank"><code>kv_cache_affinity.py:L626</code> ↗</a><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L492" target="_blank"><code>L492</code> ↗</a></td>
+          </tr>
+          <tr>
+            <td><code>cpu_remote</code></td>
+            <td><code>496</code> 块</td>
+            <td>需跨机从共享池拉取的块数，按非重叠公式扣除本地已持有块与低层已覆盖块，避免重复计分。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L480" target="_blank"><code>kv_cache_affinity.py:L480</code> ↗</a></td>
+          </tr>
+          <tr>
+            <td><code>npu(hbm)=0</code> · <code>cpu(dram)=128128</code></td>
+            <td><code>1001 × 128</code></td>
+            <td>本地显存命中为 0 时，PR <code>#2148</code> 的 <code>_tier_hit_tokens()</code> 准确反映跨机共享池 L2 覆盖 128,128 tokens（修复旧版日志误报 <code>cpu(dram)=0</code> 的盲区）。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L669" target="_blank"><code>kv_cache_affinity.py:L669</code> ↗</a></td>
+          </tr>
+          <tr>
+            <td><code>matched=64064</code> · <code>committed=64085</code></td>
+            <td><code>1001×0.5×128</code></td>
+            <td>按远端权重 <code>0.5</code> 折算的有效命中为 <code>64,064</code>，剩余预填充成本 <code>128,149 − 64,064 = 64,085</code>，折算命中率 <code>0.4999</code>，逐 token 精确吻合。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L630" target="_blank"><code>kv_cache_affinity.py:L630</code> ↗</a></td>
+          </tr>
+          <tr>
+            <td><code>kv_event matched</code></td>
+            <td><code>2001</code> 次 · <code>dropped=0</code></td>
+            <td>KV Conductor ZMQ 双通道成功将引擎卸载事件与内存池位置事件配对确认（<code>pending_expired=0</code>）。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>zmq_subscriber.rs:L334</code> ↗</a></td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <h2 id="boundaries">4. 代码边界核查与关联上游已知问题</h2>
+    <h2 id="code-core">4. PR #2148 核心代码实现</h2>
+    <div class="code-block">
+      <div class="code-head">
+        <span>motor/coordinator/scheduler/policy/kv_cache_affinity.py · 远端权重关闭自动钳制与共享池非重叠计分</span>
+        <span class="code-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L615" target="_blank">查看源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+      </div>
+<pre class="code-pre"><span class="d-cmt"># 1. 未开启远程权重时，将可能包含散块的 cpu_blocks / disk_blocks 钳制回严格本地连续覆盖</span>
+<span class="d-add">+ if npu_end is not None and cpu_end is not None and disk_end is not None:</span>
+<span class="d-add">+     if w_cpu_remote &lt;= 0:</span>
+<span class="d-add">+         cpu_val = min(cpu_val, max(0, int(cpu_end) - int(npu_end)))</span>
+<span class="d-add">+     if w_disk_remote &lt;= 0:</span>
+<span class="d-add">+         disk_val = min(disk_val, max(0, int(disk_end) - max(int(npu_end), int(cpu_end))))</span>
+
+<span class="d-cmt"># 2. 开启远程权重时，仅累加扣除本地已持有块后的非重叠远端块，杜绝双重计分</span>
+<span class="d-add">+ if w_cpu_remote &gt; 0 or w_disk_remote &gt; 0:</span>
+<span class="d-add">+     cpu_remote, disk_remote = KvCacheAffinityPolicy._remote_matched_blocks(matched_raw)</span>
+<span class="d-add">+     effective += float(cpu_remote) * w_cpu_remote + float(disk_remote) * w_disk_remote</span></pre>
+    </div>
+
+    <h2 id="external-bugs">5. 实测关联的上游外部问题（分层拆解）</h2>
     <p>
-      在 A3 与 A5 真机联调期间，共定位到 4 项影响 L2 亲和效果或 A5 独立池启动的外部依赖问题，以及 1 项超节点拓扑增强需求。经对 <code>#2145–#2149</code> 全部修改文件执行逐行 <code>git blame</code> 交叉核对，<strong>这 4 项问题均源自上游既有历史代码或部署配置，与 <code>#2145–#2149</code> 修改行无任何重叠</strong>——即便未合入该组 PR，这些问题也同样存在。
-    </p>
-    <p>
-      由于其中多项问题会同时影响 KV 迁移、高并发调度等其他特性，本站已将其统一收敛至 <a href="../optional-fixes/"><strong>上游已知问题与可选修复库</strong></a> 进行单点维护。下表给出本特性涉及条目的简要概览，点击编号可查看完整根因与跨特性影响范围：
+      在 A3 / A5 真机端到端验证过程中，除上述 5 笔 PR 已解决的调度与账本问题外，还定位到 4 项源自上游既有代码或部署配置的外围问题。经逐行 <code>git blame</code> 核对，这 4 项均不在 <code>#2145–#2149</code> 的改动范围内（重叠行数为 0），且跨特性重叠条目已收口至 <a href="../optional-fixes/">上游已知问题与可选修复库</a>。点击任意卡片展开逐层详情：
     </p>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:11%">公共编号</th>
-            <th style="width:29%">问题简述</th>
-            <th style="width:22%">源头提交与代码行</th>
-            <th style="width:22%">严重级别与触发条件</th>
-            <th style="width:16%">参考链接</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><a href="../optional-fixes/#opt-03"><strong>OPT-03</strong></a></td>
-            <td>DeepSeek-V4.1 分词器遇到 <code>reasoning_effort=medium/none</code> 抛错并静默返回 <code>[]</code>。</td>
-            <td><code>70c57001</code> / <code>38677422</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>kv_cache_affinity.py:L1170</code> ↗</a></td>
-            <td><span class="status"><span class="dot dot-amber"></span>性能退化（不崩溃）</span><br/>仅 DeepSeek-V4.1 传非法值</td>
-            <td><a href="../optional-fixes/#opt-03">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41 ↗</a></td>
-          </tr>
-          <tr>
-            <td><a href="../optional-fixes/#opt-01"><strong>OPT-01</strong></a></td>
-            <td>A5 独立池启动 4 项缺陷：强覆协议、锁死 2GB、拒 <code>64GiB</code>/`#` 注释、<code>worker.py</code> <code>False==0</code> 僵尸占锁。</td>
-            <td>PR <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/1847" target="_blank">#1847</a> (<code>d9183c8f</code>)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>worker.py:L37</code> ↗</a></td>
-            <td><span class="status"><span class="dot dot-red"></span>阻塞不可用</span><br/>仅 A5 Standalone 独立池</td>
-            <td><a href="../optional-fixes/#opt-01">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">Issue #11 ↗</a></td>
-          </tr>
-          <tr>
-            <td><a href="../optional-fixes/#opt-02"><strong>OPT-02</strong></a></td>
-            <td>A5 单机多 Pod 抢锁启动唯一 Provider，但 <code>backend_id</code> 写死单 Pod IP，导致同机兄弟 Pod 查不到本机 L2 缓存。</td>
-            <td><code>f37dd716</code> + <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/1847" target="_blank">#1847</a><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>common.sh:L293</code> ↗</a></td>
-            <td><span class="status"><span class="dot dot-amber"></span>性能退化（不崩溃）</span><br/>仅 A5 独立池 + 单机多 Pod</td>
-            <td><a href="../optional-fixes/#opt-02">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a></td>
-          </tr>
-          <tr>
-            <td><a href="../optional-fixes/#opt-04"><strong>OPT-04</strong></a></td>
-            <td>引擎 ZMQ 地址未配通配符导致双端 connect，或 <code>vllm-ascend</code> 开启 <code>use_layerwise=true</code> 漏发 CPU 卸载事件。</td>
-            <td>部署配置与下游 <code>vllm-ascend 0.34.0</code></td>
-            <td><span class="status"><span class="dot dot-green"></span>配置问题（免改代码）</span><br/>按规范修改参数即可恢复</td>
-            <td><a href="../optional-fixes/#opt-04">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">Issue #34 ↗</a></td>
-          </tr>
-          <tr>
-            <td><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a></td>
-            <td>多超节点三级拓扑加权路由（内部代号 P1-7）：非缺陷，属于面向大规模跨超节点集群的增量优化。</td>
-            <td>本地扩展分支 <code>c91013e4</code>（16 文件，未提上游）</td>
-            <td><span class="status"><span class="dot dot-blue"></span>非缺陷 · 可选增强</span><br/>不合入不影响任何现有功能</td>
-            <td><a href="../optional-fixes/#opt-10">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    
+    <details class="bug-card sev-amber" id="ext-1" open>
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXT-01</span>
+            <span class="status"><span class="dot dot-amber"></span>性能退化（不崩溃 · 仅 DeepSeek-V4.1）</span>
+            <span>档位 1 · 极小风险优先建议</span>
+          </div>
+          <h3 class="bc-title">DeepSeek-V4.1 分词器遇到 reasoning_effort=medium/none 抛错并静默返回空列表</h3>
+        </div>
+        <span class="bc-chev">详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="bc-links"><span><strong>归属：</strong>上游既有代码（commits 70c57001 / 38677422，与 #2145–#2149 重叠 0 行）</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-03">OPT-03 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</code> ↗</a></span><span><strong>工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41 ↗</a></span></div>
+        <div class="ba-grid">
+          <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>ERROR kv_affinity dsv4 tokenize failed; returning []: ValueError: DeepSeek V4.1 reasoning_effort must be low, high, xhigh, max...</div>
+          <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>MOTOR-V41TOK (6b43dbb4): medium/minimal -&gt; &#x27;low&#x27;, none -&gt; enable_thinking=False -&gt; 100% 恢复前缀哈希与 L2 亲和匹配（853 回归全绿）</div>
+        </div>
+        <div class="tri-grid">
+          <div class="tri-box"><strong>产生原理</strong>OpenAI 客户端常默认传 reasoning_effort=&#x27;medium&#x27; 或 &#x27;none&#x27;，但 V4.1 分词器只认 low/high/xhigh/max；原代码捕获 ValueError 后静默 return []。</div>
+          <div class="tri-box"><strong>业务影响</strong>推理请求照常返回不报错，但无法生成前缀块哈希，L2 亲和调度静默退化为随机轮询。</div>
+          <div class="tri-box"><strong>修复与隔离方案</strong>仅在 _apply_chat_template_dsv4 入口清洗非法值（单文件修改），对其他模型与原有路径零触碰。</div>
+        </div>
+        <details class="sub-anatomy">
+          <summary>展开日志关键字段与源码定位</summary>
+          <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码触发位置：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</code> ↗</a></p>
+          <ul><li><code>kv_affinity dsv4 tokenize failed; returning []</code>：出现在 kv_cache_affinity.py:L1177，返回空 token 列表导致后续跳过 KV Conductor 查询。</li><li><code>reasoning_effort 合法集</code>：V4.1 仅允许 low / high / xhigh / max 或 [1, 100] 整数；PR #2148 只修改了同文件 L445–L813 打分段，未涉及 L1170。</li></ul>
+        </details>
+      </div>
+    </details>
+    <details class="bug-card sev-red" id="ext-2">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXT-02</span>
+            <span class="status"><span class="dot dot-red"></span>阻塞不可用（仅限 A5 独立池模式）</span>
+            <span>档位 2 · 仅部署 A5 独立池时按需合入</span>
+          </div>
+          <h3 class="bc-title">A5 独立池启动 4 项遗留缺陷（强覆协议 / 锁死 2GB / 拒 64GiB 与 # 注释 / False==0 僵尸占锁）</h3>
+        </div>
+        <span class="bc-chev">详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="bc-links"><span><strong>归属：</strong>上游 PR #1847 (d9183c8f, 2026-12-10) 与 ac70d9db (2025-12-22)，与 #2145–#2149 重叠 0 行</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-01">OPT-01 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:L37</code> ↗</a></span><span><strong>工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">Issue #11 ↗</a></span></div>
+        <div class="ba-grid">
+          <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>common.sh 强覆 protocol=device_urma &amp; dram=2GB | standalone.py 遇 &#x27;64GiB&#x27;/&#x27;#&#x27; 抛 ValueError | worker.py init(0)=False 误判成功变僵尸锁死整机</div>
+          <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>MOTOR-P04 (94b6dd1d): 保留用户协议 + 自适应 2~64GB 容量 + 支持 GiB/注释 + 拦截 isinstance(status, bool) 立即释放锁</div>
+        </div>
+        <div class="tri-grid">
+          <div class="tri-box"><strong>产生原理</strong>PR #1847 在 shell 模板覆写、正则单位校验与 Python bool==int（False==0）判断上遗留边界缺陷；MultiConnector 渲染原地 pop 污染共享字典。</div>
+          <div class="tri-box"><strong>业务影响</strong>仅影响 A5 Standalone 独立池模式：配标准 64GiB 或注释即启动崩退，初始化返回 False 时霸占宿主机文件锁。</div>
+          <div class="tri-box"><strong>修复与隔离方案</strong>通过 MOTOR-P04 统一收口（同时修复 REQ-02 中的 BUG-09~12），严格隔离在 standalone 路径内。</div>
+        </div>
+        <details class="sub-anatomy">
+          <summary>展开日志关键字段与源码定位</summary>
+          <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码触发位置：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:L37</code> ↗</a></p>
+          <ul><li><code>worker.py:L39 status != 0</code>：Python 中 False == 0 为 True，导致底层初始化失败返回 False 时绕过报错检查。</li><li><code>standalone.py:L108 _size()</code>：正则未包含可选 &#x27;i&#x27; 导致拒收 IEC 单位 64GiB；且未剥离行内 &#x27;#&#x27; 注释。</li></ul>
+        </details>
+      </div>
+    </details>
+    <details class="bug-card sev-amber" id="ext-3">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXT-03</span>
+            <span class="status"><span class="dot dot-amber"></span>性能退化（不崩溃 · 仅 A5 独立池多 Pod）</span>
+            <span>档位 2 · 仅部署 A5 独立池多 Pod 时按需合入</span>
+          </div>
+          <h3 class="bc-title">A5 单机多 Pod 抢锁，common.sh 写死 backend_id=POD_IP 导致同机兄弟 Pod 查不到 L2 缓存</h3>
+        </div>
+        <span class="bc-chev">详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="bc-links"><span><strong>归属：</strong>上游 commit f37dd716 (2026-08-24) + PR #1847 (2026-12-10)，与 #2145–#2149 重叠 0 行</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-02">OPT-02 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>examples/deployer/startup/common.sh:L293</code> ↗</a></span><span><strong>工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a></span></div>
+        <div class="ba-grid">
+          <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 34 (全机 DRAM 缓存全记在抢锁赢家 P0 名下，同机兄弟 P1 = 0)</div>
+          <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>MOTOR-P03 (85b9c449): 改用宿主机 NODE_IP + host_ip 别名扇出 -&gt; kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 68 (精准翻倍 2.0x)</div>
+        </div>
+        <div class="tri-grid">
+          <div class="tri-box"><strong>产生原理</strong>A5 独立池整机仅拉起 1 个 MemCache 进程，但 common.sh 将其 backend_id 填为抢锁赢家的单 Pod IP，导致同机其他 Pod 查 hbm_ip_index 失配。</div>
+          <div class="tri-box"><strong>业务影响</strong>服务正常运行不崩溃，但同机兄弟节点 L2 亲和失效；若 Decode 抢到锁，同机 Prefill 均查不到本地 L2 缓存。</div>
+          <div class="tri-box"><strong>修复与隔离方案</strong>仅在 a5_mode == &#x27;standalone&#x27; 下使用宿主机 IP 并透传可选 host_ip 建别名索引，A2/A3 与普通模式零触碰。</div>
+        </div>
+        <details class="sub-anatomy">
+          <summary>展开日志关键字段与源码定位</summary>
+          <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码触发位置：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>examples/deployer/startup/common.sh:L293</code> ↗</a></p>
+          <ul><li><code>common.sh:L293 _backend_id</code>：原版写死 POD_IP；仅在 A5 独立池模式改为 NODE_IP/HOST_IP 回退 POD_IP。</li><li><code>hbm_ip_index (registry.rs)</code>：KV Conductor 将事件 backend_id 解析为对应实例与 DP 的索引表。</li></ul>
+        </details>
+      </div>
+    </details>
+    <details class="bug-card sev-green" id="ext-4">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXT-04</span>
+            <span class="status"><span class="dot dot-green"></span>配置项（免改 Motor 代码）</span>
+            <span>档位 0 · 按部署清单配置即可</span>
+          </div>
+          <h3 class="bc-title">ZMQ 双端 Connect 静默失联与 vllm-ascend 开启 use_layerwise=true 丢 CPU 卸载事件</h3>
+        </div>
+        <span class="bc-chev">详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="bc-links"><span><strong>归属：</strong>部署参数写法与下游 vllm-ascend 0.34.0 镜像行为（非 Motor 代码缺陷）</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-04">OPT-04 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs:L334</code> ↗</a></span><span><strong>工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">Issue #34 ↗</a></span></div>
+        <div class="ba-grid">
+          <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>zmq_engine received=0 | zmq_pool received=34 -&gt; 块全部滞留在 pending_pool，L2 索引为 0</div>
+          <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>配置 endpoint=&quot;tcp://*:&lt;port&gt;&quot; + &quot;use_layerwise&quot;: false -&gt; 双通道计数均 &gt; 0，L2 亲和立即生效</div>
+        </div>
+        <div class="tri-grid">
+          <div class="tri-box"><strong>产生原理</strong>引擎配具体 IP 时 ZMQ 走 connect() 而非 bind()，与账本双端 connect 失联；下游镜像在 use_layerwise=true 时漏发 medium=cpu 事件。</div>
+          <div class="tri-box"><strong>业务影响</strong>不报错也不崩溃，但账本无法确认引擎侧卸载，L2 亲和命中归零。</div>
+          <div class="tri-box"><strong>修复与隔离方案</strong>无需改代码，在部署配置中强制 tcp://*:&lt;port&gt; 与 use_layerwise=false（已收录至 PR #2149 排障文档）。</div>
+        </div>
+        <details class="sub-anatomy">
+          <summary>展开日志关键字段与源码定位</summary>
+          <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码触发位置：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs:L334</code> ↗</a></p>
+          <ul><li><code>zmq_engine received = 0</code>：若只有 zmq_pool 收到消息而引擎侧为 0，优先排查 endpoint 通配符与 use_layerwise 开关。</li></ul>
+        </details>
+      </div>
+    </details>
 
     <div class="note is-ok">
-      <div class="note-title">关于二阶交互的补充说明</div>
-      PR <code>#2145</code> 将 Decode 节点统一纳入了注册表（原版仅注册 Prefill）。因此，在 A5 独立池单机多 Pod 环境下，若恰好由 Decode Pod 抢到宿主机 <code>provider.lock</code>，原本被丢弃的缓存事件会转而挂在 Decode 名下，从而使 <code>common.sh:L293</code> 的既有归属缺陷（<code>OPT-02</code>）在真机上更易被直接观测到。该现象并非 <code>#2145</code> 引入的新缺陷。
-    </div>
-
-    <h2 id="rollout">5. 防回归分级合入建议与核心修复 Diff</h2>
-    <p>
-      在大型代码仓中，修复外部依赖问题应严格控制改动爆炸半径，避免因过度重构引入回归。针对上述关联问题，建议按以下三档策略决策：
-    </p>
-    <ol>
-      <li><strong>优先合入（极低风险）：</strong><code>OPT-03</code>（DeepSeek-V4.1 分词器入参清洗）。仅修改单个业务文件的分词入口，且只针对 V4.1 非法 <code>reasoning_effort</code> 值生效，对其他模型与原有路径零触碰，853 项调度器回归用例全部通过。</li>
-      <li><strong>按需合入（仅当部署 A5 独立池时）：</strong><code>OPT-01</code> 与 <code>OPT-02</code>。代码变更均通过 <code>a5_mode == "standalone"</code> 与可选字段 <code>host_ip: str | None = None</code> 严格隔离，不影响 A2/A3 与普通部署模式。</li>
-      <li><strong>暂缓评估（保留本地备选）：</strong>多超节点三级拓扑加权（<code>P1-7</code>）。该项非缺陷修复，涉及 Rust 索引器与 Python 调度器共 16 个文件，在稳定性优先阶段建议暂不合入主干。</li>
-    </ol>
-
-    <div class="code-block">
-      <div class="code-head">
-        <span>可选修复示例（OPT-03）：motor/coordinator/scheduler/policy/kv_cache_affinity.py</span>
-        <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank">查看上游源码 ↗</a>
-      </div>
-<pre class="code-pre"><span class="d-cmt"># 仅作用于 DeepSeek-V4.1 的 _apply_chat_template_dsv4 入口，其他模型零触碰</span>
-<span class="d-add">+ _DSV41_VALID_REASONING_EFFORTS = frozenset({"low", "high", "xhigh", "max"})</span>
-<span class="d-add">+ _DSV41_REASONING_EFFORT_ALIASES = {"minimal": "low", "medium": "low"}</span>
-<span class="d-add">+ def _sanitize_dsv41_reasoning_effort(kwargs: dict) -&gt; None:</span>
-<span class="d-add">+     # "none" -&gt; 保留 enable_thinking=False 并剔除非法键；"medium"/"minimal" -&gt; 映射为 "low"</span></pre>
-    </div>
-
-    <div class="code-block">
-      <div class="code-head">
-        <span>可选修复示例（OPT-02）：examples/deployer/startup/common.sh</span>
-        <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank">查看上游源码 ↗</a>
-      </div>
-<pre class="code-pre"><span class="d-cmt"># 仅在 A5 独立池模式下将 backend_id 切换为宿主机 IP，普通部署维持 POD_IP 不变</span>
-<span class="d-del">- local _backend_id="${POD_IP:-}"</span>
-<span class="d-add">+ local _backend_id="${POD_IP:-}"</span>
-<span class="d-add">+ if [ "$a5_mode" = "standalone" ]; then</span>
-<span class="d-add">+     _backend_id="${NODE_IP:-${HOST_IP:-${POD_IP:-}}}"</span>
-<span class="d-add">+ fi</span></pre>
+      <div class="note-title">防回归分级合入策略</div>
+      <strong>档位 1（极低风险 · 优先建议）：</strong>仅合入 <code>OPT-03</code>（DeepSeek-V4.1 分词器单文件清洗，853 回归全绿）。<br/>
+      <strong>档位 2（按需合入）：</strong>仅当实际部署 A5 Standalone 独立池时，再按需合入 <code>OPT-01</code> 与 <code>OPT-02</code>（严格隔离于 <code>a5_mode == "standalone"</code>）。<br/>
+      <strong>档位 3（暂缓保留）：</strong>多超节点三级拓扑加权（<code>P1-7</code>，跨 16 文件）属于非缺陷增量优化，大仓稳定优先阶段暂留本地备选。
     </div>
     
       <nav class="pager">
-        <a href="../glossary/"><span class="pager-dir">上一篇</span>← 核心术语与指标表</a>
-        <a href="../req-02-kv-migration/" style="text-align:right;"><span class="pager-dir">下一篇</span>KV 缓存迁移与缩容 →</a>
+        <a class="pager-card" href="../glossary/"><span class="pager-dir">上一章</span><span class="pager-lbl">← 核心术语与指标表</span></a>
+        <a class="pager-card is-next" href="../req-02-kv-migration/"><span class="pager-dir">下一章</span><span class="pager-lbl">KV 缓存迁移与缩容 →</span></a>
       </nav>
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#mechanism">1. 工作原理与核心链路</a></li><li><a href="#merged-prs">2. 已合入的核心改动</a></li><li><a href="#verification">3. 真机验证与日志解读</a></li><li><a href="#boundaries">4. 代码边界与上游已知问题</a></li><li><a href="#rollout">5. 分级合入建议与 Diff</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#merged-prs">2. 已合入的 5 笔 PR</a></li><li><a href="#key-logs">3. 全链路 5 阶段关键日志</a></li><li><a href="#code-core">4. PR #2148 核心代码</a></li><li><a href="#external-bugs">5. 关联上游外部问题</a></li></ul></aside>
+</div>
+
+<div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">
+  <div class="sm-dialog">
+    <div class="sm-head">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="sm-input" id="searchInput" type="text" placeholder="输入关键词，例如 global_hit、BUG-08、URMA、OPT-01、Tokenizer..." autocomplete="off" />
+      <span class="kbd" style="cursor:pointer" id="closeSearchBtn">ESC</span>
+    </div>
+    <div class="sm-results" id="searchResults"></div>
+  </div>
 </div>
 
 <script>
-// Highlight active section in right TOC on scroll
+// Mobile drawer sidebar + backdrop
+(function() {
+  const sb = document.getElementById('sidebar');
+  const bd = document.getElementById('sidebarBackdrop');
+  const btn = document.getElementById('menuBtn');
+  function toggle(force) {
+    const open = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+    sb.classList.toggle('open', open);
+    bd.classList.toggle('open', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  if (btn) btn.addEventListener('click', () => toggle());
+  if (bd) bd.addEventListener('click', () => toggle(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+  if (sb) sb.querySelectorAll('a').forEach(a => a.addEventListener('click', () => toggle(false)));
+})();
+
+// Theme toggle (react.dev Light #FFFFFF <-> Dark #23272F)
+(function() {
+  const btn = document.getElementById('themeToggle');
+  const ico = document.getElementById('themeIcon');
+  const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+  const MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  function syncIcon() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (ico) ico.innerHTML = isDark ? SUN : MOON;
+  }
+  syncIcon();
+  if (btn) btn.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+      document.documentElement.removeAttribute('data-theme');
+      try { localStorage.setItem('ascend-kv-theme', 'light'); } catch (e) {}
+    } else {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      try { localStorage.setItem('ascend-kv-theme', 'dark'); } catch (e) {}
+    }
+    syncIcon();
+  });
+})();
+
+// Instant ⌘K / Ctrl+K full-site search
+(function() {
+  const PREFIX = "../";
+  const ITEMS = [{"t": "项目概览与架构", "s": "总览 · 三级缓存 L1 HBM / L2 DRAM / 12 项特性地图", "u": ""}, {"t": "核心术语与指标表", "s": "术语 · TTFT / Prefill / Decode / KV Conductor / MemCache / URMA / global_hit", "u": "glossary/"}, {"t": "L2 KV 亲和调度（REQ-01）", "s": "PR #2145-#2149 · 4 层互相佐证日志 · cpu_global_hit / cpu_blocks / 远端权重钳制", "u": "req-01-l2-affinity/"}, {"t": "PR #2148 核心逻辑：global_hit 与本地块统计", "s": "REQ-01 · cpu_blocks vs cpu_end · w_cpu_remote=0 自动钳制 · _tier_hit_tokens", "u": "req-01-l2-affinity/#key-logs"}, {"t": "L2 亲和上游边界与外部缺陷清单", "s": "REQ-01 · 0 行代码重叠 · OPT-01 / OPT-02 / OPT-03 / OPT-04", "u": "req-01-l2-affinity/#external-bugs"}, {"t": "KV 缓存迁移与节点缩容排空（REQ-02）", "s": "PR #1622 / #1847 · 三套演进架构 · A5 14 卡 URMA vs TCP · 19 项缺陷拆解", "u": "req-02-kv-migration/"}, {"t": "A5 14 卡与 A2 16 卡跨物理机实测日志", "s": "REQ-02 · Issue #71 / #64 · 0.754s 无损搬迁 · 0.996ms URMA", "u": "req-02-kv-migration/#cross-node"}, {"t": "19 项 KV 迁移上游缺陷分层拆解", "s": "REQ-02 · BUG-01~16 & XNODE-01~03 · 源码定位与修复前后对照", "u": "req-02-kv-migration/#bug-list"}, {"t": "上游已知问题与可选修复公共池（OPT-01 ~ OPT-10）", "s": "跨特性去重维护 · 单点追踪影响范围、blame 归属与修复建议", "u": "optional-fixes/"}, {"t": "OPT-01 · A5 独立池环境变量覆盖与配置冲突", "s": "common.sh:L293 · P0-3 / BUG-09~12 · 影响 REQ-01/02/06/11", "u": "optional-fixes/#opt-01"}, {"t": "OPT-02 · 1P1D 分离池模式配置与启动超时", "s": "deployer/render.py · P0-4 · 影响 REQ-01/02/07", "u": "optional-fixes/#opt-02"}, {"t": "OPT-03 · 新模型 Tokenizer 返回 BatchEncoding 导致匹配报错", "s": "kv_cache_affinity.py:L1170 · DeepSeek-V4.1 · 影响 REQ-01/06", "u": "optional-fixes/#opt-03"}, {"t": "OPT-04 · ZMQ 事件通道与 layerwise 引擎协同配置", "s": "vllm-ascend 0.34.0 · 影响 REQ-01/08/11", "u": "optional-fixes/#opt-04"}, {"t": "OPT-08 · 跨机并发 Drain 6.9s 断连与非 UB 域 URMA 隔离缺失", "s": "XNODE-01 / XNODE-02 / XNODE-03 · Issue #71", "u": "optional-fixes/#opt-08"}, {"t": "高并发虚拟时钟调度（REQ-03 / D11 v5）", "s": "长尾 TTFT 优化 · 虚拟时间窗 + 过载保护", "u": "req-03-d11-virtual-clock/"}, {"t": "案例分析：高并发过载抖动深度排查（D11 v4 → v5）", "s": "真实压测复盘 · 队列堆积抖动成因与虚拟时钟收敛验证", "u": "l2-affinity/bug-d11-overload-thrash/"}, {"t": "热前缀防惊群与热保护（REQ-04）", "s": "热门前缀热点打散与并发限流", "u": "req-04-e08-d02-hot-shield/"}, {"t": "短请求分流与队列门控（REQ-05）", "s": "短查询免受长上下文队头阻塞", "u": "req-05-d01-d05-queue-gate/"}, {"t": "DeepSeek-V4.1 超小块传输加速（REQ-06）", "s": "超小 KV 块高并发聚合与 URMA 批量传输", "u": "req-06-v41-smallblock-turbo/"}, {"t": "超节点分级拓扑选宿（REQ-07）", "s": "本机 DRAM / 同域 UB / 跨机三级延迟感知", "u": "req-07-tiered-l2-topo/"}, {"t": "ZMQ 因果事件与批合并（REQ-08）", "s": "KV Conductor 高吞吐事件管线优化", "u": "req-08-e07-zmq-events/"}, {"t": "存储池准入与坏块防护（REQ-09）", "s": "水位准入控制、CRC 校验与异常降级护盾", "u": "req-09-pool-guard-suite/"}, {"t": "Agent 软锁高并发优化（REQ-10）", "s": "多轮 Agent 工具调用场景 KV 缓存保活与提示路由", "u": "req-10-r01-agent-hint/"}, {"t": "vllm-ascend 协议适配（REQ-11）", "s": "引擎层 connector 与异步卸载协议兼容", "u": "req-11-vllm-ascend-g7/"}, {"t": "三代昇腾硬件压测基准与红线（REQ-12）", "s": "A5 / A3 / A2 三代实测吞吐、延迟与容量红线", "u": "req-12-3gen-stress-redlines/"}];
+  const modal = document.getElementById('searchModal');
+  const input = document.getElementById('searchInput');
+  const box = document.getElementById('searchResults');
+  const openBtn = document.getElementById('openSearchBtn');
+  const closeBtn = document.getElementById('closeSearchBtn');
+
+  function render(q) {
+    const kw = (q || '').trim().toLowerCase();
+    const hits = kw
+      ? ITEMS.filter(x => (x.t + ' ' + x.s).toLowerCase().includes(kw))
+      : ITEMS.slice(0, 8);
+    if (!hits.length) {
+      box.innerHTML = '<div class="sm-empty">未找到匹配内容，可尝试搜索 global_hit、URMA、OPT-01、PR #2148 或术语名称</div>';
+      return;
+    }
+    box.innerHTML = hits.map(x =>
+      '<a class="sm-item" href="' + PREFIX + x.u + '">' +
+        '<div class="sm-item-t">' + x.t + '</div>' +
+        '<div class="sm-item-s">' + x.s + '</div>' +
+      '</a>'
+    ).join('');
+  }
+  function openModal() {
+    modal.classList.add('open');
+    render(input.value);
+    setTimeout(() => input.focus(), 20);
+  }
+  function closeModal() { modal.classList.remove('open'); }
+
+  if (openBtn) openBtn.addEventListener('click', openModal);
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  input.addEventListener('input', () => render(input.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openModal(); }
+    if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+  });
+})();
+
+// Scroll-spy for right TOC
 (function() {
   const links = Array.from(document.querySelectorAll('.toc-list a'));
   if (!links.length) return;
   const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
   function update() {
     let cur = targets[0];
-    const y = window.scrollY + 110;
+    const y = window.scrollY + 120;
     for (const el of targets) {
       if (el.offsetTop <= y) cur = el;
     }
@@ -724,6 +1574,40 @@ details.clean-fold[open] summary { margin-bottom: 10px; }
   window.addEventListener('scroll', update, { passive: true });
   update();
 })();
+
+// Auto-open a bug-card if navigated via URL hash (#bug-03, #opt-01, etc.)
+(function() {
+  function openHash() {
+    if (!location.hash) return;
+    const el = document.querySelector(location.hash);
+    if (el && el.tagName === 'DETAILS') {
+      el.open = true;
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  window.addEventListener('hashchange', openHash);
+  openHash();
+})();
+
+// Copy code/log button helper
+function copyBlock(btn) {
+  const box = btn.closest('.log-block, .code-block');
+  const pre = box ? box.querySelector('pre') : null;
+  if (!pre) return;
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(() => btn.textContent = old, 1400);
+  });
+}
+
+function filterLogStage(stage, btn) {
+  document.querySelectorAll('#log-stage-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.log-stage').forEach(el => {
+    el.style.display = (stage === 'ALL' || el.dataset.stage === stage) ? '' : 'none';
+  });
+}
 
 </script>
 </body>
