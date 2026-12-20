@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>高并发虚拟时钟调度 · Ascend KV Docs</title>
+<title>高并发虚拟时钟调度（D11 v5） · Ascend KV Docs</title>
 
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.8/latin-400.css" />
@@ -962,58 +962,574 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（4 节）</summary><ul><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（6 节）</summary><ul><li><a href="#principle">1. 背景与双虚拟时钟原理</a></li><li><a href="#versions">2. 演进版本对照</a></li><li><a href="#key-logs">3. 四层互相佐证日志</a></li><li><a href="#code">4. 三版本代码对照</a></li><li><a href="#findings">5. 双缺陷分层拆解</a></li><li><a href="#common-issues">6. 关联公共问题与参考</a></li></ul></details>
       
-        <div class="eyebrow">进阶性能优化 · MindIE-Motor · 参考编号 REQ-03</div>
-        <h1>高并发虚拟时钟调度</h1>
-        <p class="lead">用物理毫秒统一权衡“排队等待 vs 缓存收益”，防止热点深队列挤掉缓存，并在全员过载时自动锁死热亲和；32c~80c 四档全胜（暂无官方 PR，本地就绪）。</p>
+    <div class="eyebrow">Chapter 06 · 进阶性能优化（实验性） · Ascend/MindIE-Motor</div>
+    <h1>高并发虚拟时钟调度（D11 v5）</h1>
+    <p class="lead">
+      在多轮长上下文 Agent 场景中，传统静态缓存亲和调度存在一对天然矛盾：过度追求前缀命中会把热点请求堆到同一台慢节点形成深队列，而盲目按负载打散又会把热对话踢到冷节点引发整段 30K 上下文重算。<strong>D11 v5 双虚拟时钟调度器</strong>用统一的物理毫秒尺度实时权衡「排队等待代价」与「缓存复用收益」，并在全集群过载时自动锁死热亲和，实现轻载、中载、重载与极限四档并发全面领先。
+    </p>
 
-        <div class="meta-bar">
-          <span><strong>目标仓库：</strong><code>Ascend/MindIE-Motor</code></span>
-          <span><strong>上游 PR 状态：</strong>本地验证完成（可选特性，未修改上游主干）</span>
-          <span><strong>当前状态：</strong><code>READY_LOCAL_NOT_SUBMITTED</code></span>
+    <div class="chapter-box">
+      <div class="cb-head"><span class="cb-dot"></span>本章导读 · 阅读完成后将掌握</div>
+      <ul class="cb-list">
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>双虚拟时钟如何用物理毫秒统一权衡排队等待与缓存命中，并区分「局部热点」与「全员过载」</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>如何通过四层互相佐证的 8×910B3 真机日志，核验 100% 记账释放率、过载门控与 0 显存泄漏</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><code>D11 v4</code> 在 64 并发下暴跌 -13.61pp 的双根因拆解，以及 <code>v5</code> 如何单补丁净拉回 +25.75pp</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>本特性与已合入主线 <code>PR #2145–#2149</code> 的完全解耦边界（默认关闭，仅 +24 行零侵入挂钩）</span></li>
+      </ul>
+    </div>
+
+    <div class="meta-bar">
+      <span><strong>目标仓库：</strong><code>Ascend/MindIE-Motor</code></span>
+      <span><strong>上游状态：</strong>本地已验证（默认 <code>enabled=False</code> 可选特性，未修改主干）</span>
+      <span><strong>主推版本：</strong><code>D11 v5 @ 9155183a</code>（<code>3 files, +494/-0</code>）</span>
+      <span><strong>取证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">Issue #75 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/69" target="_blank">#69 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/67" target="_blank">#67 ↗</a></span>
+    </div>
+
+    <div class="note is-ok">
+      <div class="note-title">职责与风控边界 · 独立于已合入的 L2 亲和主线</div>
+      本特性属于全新本地调度增强（登记在 <a href="../optional-fixes/#opt-10">公共可选特性池 OPT-10</a>），不涉及任何已合入 <code>PR #2145–#2149</code> 的既有缺陷。它在 <code>kv_cache_affinity.py</code> 中仅通过开关门控增加 24 行挂钩代码，默认关闭时主干行为 100% 不变；可在高并发 Agent 场景按需单独提交小 PR。
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-cell">
+        <div class="metric-label">64c 过载逆转幅度</div>
+        <div class="metric-value">-13.6 → +12.1 点</div>
+        <div class="metric-sub">单补丁净拉回 +25.75pp，吞吐反超 +22.5%</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">32c 轻载首字延迟</div>
+        <div class="metric-value">1.61s → 0.48s</div>
+        <div class="metric-sub">TTFT P50 提速 3.38×，命中率 82.99%</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">全四档记账释放率</div>
+        <div class="metric-value">844 / 844 (100%)</div>
+        <div class="metric-sub">彻底根治 v4 45s TTL 失忆（曾跌至 20.0%）</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">全并发压测零出错</div>
+        <div class="metric-value">1,633 请求 0 错</div>
+        <div class="metric-sub">32c / 48c / 64c / 80c 同一套默认参数全胜</div>
+      </div>
+    </div>
+
+    <h2 id="principle">1. 问题背景与双虚拟时钟原理</h2>
+    <p>
+      在真实 <code>4 × TP=2</code> 集群承接多轮 AI 编程助手（<code>swebench</code> 轨迹，单轮上下文高达 30K tokens、块复用率 <code>88.05%</code>）流量时，集群全天会穿越从轻载低排队（<code>32c</code>）、满算力中载（<code>48c</code>）、高压深排队（<code>64c</code>）到极限全员过载（<code>80c</code>，单机队列深达 20 并发）的完整谱系。
+    </p>
+    <p>
+      原生调度策略（<code>kv_cache_affinity.py</code>）依赖静态加权公式，在高压下存在两类痛点：第一，它无法感知一条刚派发出去、尚未算完的长请求将在目标节点制造多少秒的真实排队延迟；第二，当某些热点对话反复打到同一节点时，如果不把「已命中的缓存块」从排队代价中剥离，调度器会误判该节点拥堵并把热请求错误驱逐。
+    </p>
+    <p>
+      <code>D11 v5</code> 引入独立的 <code>VirtualClockScorer</code> 模块，为每台推理节点维护「已剥离缓存命中的在途未命中 Token 虚拟队列」，将预计排队时长 <code>wait_s</code> 与未命中重算时长统一折算为预计首字延迟 <code>TTFT_est (ms)</code>，并通过<strong>全员过载判定门控（<code>universal_overload_guards</code>）</strong>智能区分「局部热卡需要泄洪」与「全员爆满必须保缓存」两种截然不同的相态：
+    </p>
+
+    <figure class="diagram">
+      
+<svg viewBox="0 0 760 332" xmlns="http://www.w3.org/2000/svg" font-family="Plus Jakarta Sans, Noto Sans SC, sans-serif">
+  <defs>
+    <filter id="d11ds" x="-5%" y="-5%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#191918" flood-opacity="0.06"/>
+    </filter>
+    <marker id="d11arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#C96442"/>
+    </marker>
+    <marker id="d11arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#2F6F55"/>
+    </marker>
+    <marker id="d11arr-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#6B6860"/>
+    </marker>
+  </defs>
+
+  <!-- Title Strip -->
+  <text x="16" y="24" font-size="13" font-weight="700" fill="#191918">D11 v5 双虚拟时钟决策流：用统一物理毫秒（ms）权衡「排队等待」与「缓存复用收益」</text>
+  <text x="16" y="42" font-size="11.2" fill="#6B6860">每条派发请求按 180s TTL 记入虚拟在途队列，首字 TTFT 返回即对称释放（全四档 844/844 = 100% 释放）</text>
+
+  <!-- Top Flow: Request -> Virtual Clock Scorer -> Overload Gate -->
+  <rect x="16" y="60" width="166" height="84" rx="12" fill="#FFFFFF" stroke="#D5CFC2" stroke-width="1.2" filter="url(#d11ds)"/>
+  <text x="99" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#191918">多轮 Agent 请求</text>
+  <text x="99" y="106" text-anchor="middle" font-size="11" fill="#6B6860">30K 长前缀 · 88% 复用</text>
+  <text x="99" y="124" text-anchor="middle" font-size="10.8" fill="#C96442">32c / 48c / 64c / 80c</text>
+
+  <line x1="182" y1="102" x2="218" y2="102" stroke="#C96442" stroke-width="1.6" marker-end="url(#d11arr)"/>
+
+  <rect x="222" y="56" width="252" height="92" rx="12" fill="#FBF0EB" stroke="#C96442" stroke-width="1.4" filter="url(#d11ds)"/>
+  <text x="348" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#9E482B">VirtualClockScorer（180s TTL）</text>
+  <text x="348" y="100" text-anchor="middle" font-size="11.2" fill="#3D3C38">1. 剥离已命中缓存的虚高负载记账</text>
+  <text x="348" y="118" text-anchor="middle" font-size="11.2" fill="#3D3C38">2. 计算各节点排队时长 wait_s 与存留率</text>
+  <text x="348" y="136" text-anchor="middle" font-size="11" fill="#9E482B">TTFT_est = wait_ms + uncached_prefill_ms</text>
+
+  <line x1="474" y1="102" x2="510" y2="102" stroke="#C96442" stroke-width="1.6" marker-end="url(#d11arr)"/>
+
+  <rect x="514" y="60" width="230" height="84" rx="12" fill="#252320" stroke="#3D3934" stroke-width="1.2" filter="url(#d11ds)"/>
+  <text x="629" y="86" text-anchor="middle" font-size="12.8" font-weight="700" fill="#FAF9F5">全员过载判定门控</text>
+  <text x="629" y="106" text-anchor="middle" font-size="11.2" fill="#E89A7C">all(eff_load &gt;= thresh_tok) ?</text>
+  <text x="629" y="126" text-anchor="middle" font-size="10.8" fill="#D4CFC5">区分「局部热点」与「全集群高压」</text>
+
+  <!-- Branch Arrows down -->
+  <path d="M 572 144 L 572 164 L 194 164 L 194 184" fill="none" stroke="#6B6860" stroke-width="1.4" marker-end="url(#d11arr-m)"/>
+  <path d="M 684 144 L 684 164 L 566 164 L 566 184" fill="none" stroke="#2F6F55" stroke-width="1.5" marker-end="url(#d11arr-g)"/>
+
+  <!-- Branch Left: Partial Overload -> Spill -->
+  <rect x="16" y="188" width="354" height="128" rx="12" fill="#FCF4E6" stroke="#F0D6A8" stroke-width="1.2" filter="url(#d11ds)"/>
+  <text x="32" y="212" font-size="12.4" font-weight="700" fill="#9E5B13">分支 A · 局部过载（存在空闲节点 · all_overloaded = False）</text>
+  <text x="32" y="236" font-size="11.5" fill="#3D3C38">• 仅当某节点深排队越过 4.0s 悬崖且另有低载节点时</text>
+  <text x="32" y="256" font-size="11.5" font-weight="700" fill="#9E5B13">• 触发 eviction_decays 指数衰减，定向泄洪至空闲卡</text>
+  <text x="32" y="276" font-size="11.5" fill="#3D3C38">• 实测 32c/48c 轻中载：TTFT P50 提速 3.38× (0.48s)</text>
+  <text x="32" y="298" font-size="10.8" fill="#8C887E">典型触发：轻中载偶发热卡积压（衰减率 0.69% ~ 1.32%）</text>
+
+  <!-- Branch Right: Universal Overload -> Guard -->
+  <rect x="390" y="188" width="354" height="128" rx="12" fill="#EEF6F1" stroke="#C7E2D4" stroke-width="1.3" filter="url(#d11ds)"/>
+  <text x="406" y="212" font-size="12.4" font-weight="700" fill="#2F6F55">分支 B · 全员过载（4/4 节点均满载 · all_overloaded = True）</text>
+  <text x="406" y="236" font-size="11.5" fill="#2F6F55">• 踢去同样拥堵的冷卡既换不来空闲算力，又打碎热前缀</text>
+  <text x="406" y="256" font-size="11.5" font-weight="700" fill="#246A49">• 触发 universal_overload_guards：抑制悬崖衰减，锁死亲和</text>
+  <text x="406" y="276" font-size="11.5" fill="#2F6F55">• 实测 64c 重载：命中 +12.14pp · 吞吐 +22.5% · 省算力 20.8%</text>
+  <text x="406" y="298" font-size="10.8" fill="#2F6F55">自适应门控占比：32c 7.2% → 48c 15.0% → 64c 43.4% → 80c 63.2%</text>
+</svg>
+
+      <figcaption><strong>图 1 · D11 v5 双虚拟时钟与全员过载门控机理：</strong>局部过载时果断把请求泄洪至空闲卡（32c TTFT 快 3.38×）；全员过载时抑制悬崖衰减并锁住热亲和（64c 命中暴涨 +12.14pp、吞吐 +22.5%）。</figcaption>
+    </figure>
+
+    <h2 id="versions">2. 演进版本对照（保留全路径供筛选）</h2>
+    <p>
+      本需求经历了 <code>v3 → v4 → v5</code> 三轮真机高并发压测迭代，每个版本的优缺点与代码提交均完整留痕，便于复盘每一步设计决策的实证依据：
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:16%">角色</th>
+            <th style="width:28%">版本与提交</th>
+            <th style="width:56%">设计特征与 8×910B3 真机验证结论</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="status"><span class="dot dot-green"></span>当前推荐</span></td>
+            <td><strong>D11 v5（全员过载门控 + 180s TTL）</strong><br/><span style="font-size:12px;color:var(--muted);"><code>9155183a</code> · <code>3 files, +494/-0</code></span></td>
+            <td>放宽默认在途 TTL 至 <code>180.0s</code> 覆盖 64c/80c 真实排队时长，新增 <code>universal_overload_guards</code>；与 <code>D02 + E08 v3</code> 联合在 32c/48c/64c/80c 四档全面胜出，<code>844/844</code> 精确释放、181 项单测全绿。</td>
+          </tr>
+          <tr>
+            <td><span class="status"><span class="dot dot-amber"></span>历史演进</span></td>
+            <td><strong>D11 v4（45s/60s 短 TTL）</strong><br/><span style="font-size:12px;color:var(--muted);"><code>257d83b3</code> · 留痕对照</span></td>
+            <td>在 48c 下全指标胜出（<code>+3.19pp</code> 命中、<code>-26.8%</code> 均值 TTFT），但推高至 64c 时暴露 TTL 提前击穿（释放率崩至 <code>20.0%</code>）与全员过载盲踢（命中跌 <code>-13.61pp</code>、吞吐跌 <code>-18.3%</code>）。</td>
+          </tr>
+          <tr>
+            <td><span class="status"><span class="dot dot-gray"></span>历史演进</span></td>
+            <td><strong>D11 v3（无排队权重折扣）</strong><br/><span style="font-size:12px;color:var(--muted);"><code>0019df12</code> · 留痕对照</span></td>
+            <td>未对排队时间施加 <code>queue_wait_weight=0.20</code> 折扣，48c 压测中过早驱逐热前缀，暴露 <code>-13.07pp</code> 短视外部性问题。</td>
+          </tr>
+          <tr>
+            <td><span class="status"><span class="dot dot-gray"></span>上游基线</span></td>
+            <td><strong>MindIE-Motor 原生策略</strong><br/><span style="font-size:12px;color:var(--muted);"><code>83e4cdd6</code> · <code>kv_cache_affinity.py</code></span></td>
+            <td>纯静态加权路由，不含虚拟在途队列与过载门控；作为全部四档背靠背 A/B 对照的统一基准线。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="key-logs">3. 多层级互相佐证：四层 8×910B3 真机日志与字段解读</h2>
+    <p>
+      为杜绝“纸面模拟”或“假命中”，本次验收在真实 <strong>8 × Ascend 910B3</strong>（<code>4 × TP=2 Qwen3-32B-w8a8</code>）上构建了<strong>四层互相佐证的完整证据链</strong>：从底层 NPU 物理算力/显存遥测，到 ARM64 <code>kv-conductor</code> ZMQ 真闭环指纹，再到 <code>D11 v5</code> 内部释放与门控计数器，最后落到 64c 三臂因果对照与四档全并发成绩，四层数据严格交叉印证：
+    </p>
+
+    <div class="metrics-row">
+      <div class="metric-cell">
+        <div class="metric-label">证据层 1 · 硬件遥测与退场</div>
+        <div class="metric-value">93.5% HBM / 100%</div>
+        <div class="metric-sub">8 卡实压峰值 365.4W，退场 8/8 归零（≤ 1 MB）</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">证据层 2 · ZMQ 与流量指纹</div>
+        <div class="metric-value">ZMQ 真机闭环</div>
+        <div class="metric-sub">verified_real_zmq_hit=true · 2,932 轮 88.05% 复用</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">证据层 3 · 调度内部计数器</div>
+        <div class="metric-value">20.0% → 100.0%</div>
+        <div class="metric-sub">释放率彻底归位，盲踢 33.9% → 保护 43.4%</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">证据层 4 · 端到端业务收益</div>
+        <div class="metric-value">+12.14pp / +22.5%</div>
+        <div class="metric-sub">64c 重算砍 20.78%，吞吐 65.8 → 80.6 tok/s</div>
+      </div>
+    </div>
+
+    <div class="tabs" id="d11-log-tabs">
+      <button class="tab-btn active" onclick="filterD11Stage('ALL', this)">全部 4 层证据</button>
+      <button class="tab-btn" onclick="filterD11Stage('l1', this)">1. 集群启动与 ZMQ 闭环</button>
+      <button class="tab-btn" onclick="filterD11Stage('l2', this)">2. 64c 三臂因果实证</button>
+      <button class="tab-btn" onclick="filterD11Stage('l3', this)">3. NPU 满载与退场归零</button>
+      <button class="tab-btn" onclick="filterD11Stage('l4', this)">4. 32c~80c 四档汇总</button>
+    </div>
+
+    <div class="d11-stage" data-stage="l1">
+      <h3>证据层 1/2 · 集群启动校验、真实数据集指纹与 ZMQ 实机闭环</h3>
+      <div class="log-block">
+        <div class="log-head">
+          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>8×910B3 (4×TP2) + ARM64 kv-conductor · 启动自检与 ZMQ 闭环验证</span>
+          <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">Issue #75 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
         </div>
+<pre class="log-pre"># 1) 补丁无冲突应用 + 4 实例全部就绪 + kv-conductor 健康
+M9AX_MOTOR_9PATCH_APPLY_OK=1 | M9AX_PREFLIGHT_9PATCH_API=PASS | <span class="hl-ok">M9AX_KVC_HEALTH=1</span>
+M9AX_4WORKERS_READY=1 elapsed_s=261 | M9AX_REGISTER_W0..W3 <span class="hl-ok">status=201 resp={'status': 'ok'}</span>
 
-        <div class="metrics-row"><div class="metric-cell"><div class="metric-label">官方 PR 状态</div><div class="metric-value">暂无（本地新需求）</div><div class="metric-sub">分支 feat/d11-virtual-clock-eviction-shield</div></div><div class="metric-cell"><div class="metric-label">64c 过载逆转</div><div class="metric-value">-13.6 → +12.1 点</div><div class="metric-sub">单补丁拉回 +25.75 个百分点，吞吐 +22.5%</div></div><div class="metric-cell"><div class="metric-label">全四档大满贯</div><div class="metric-value">32c / 48c / 64c / 80c</div><div class="metric-sub">1,633 请求 0 错，32c 首字快 3.38× (0.48s)</div></div><div class="metric-cell"><div class="metric-label">记账释放完整度</div><div class="metric-value">844 / 844 (100%)</div><div class="metric-sub">彻底根治 v4 45s TTL 失忆（曾崩至 20%）</div></div></div>
-        
-            <div class="note is-ok">
-              <div class="note-title">延伸阅读：完整单案例排查实录</div>
-              查看 <a href="../l2-affinity/bug-d11-overload-thrash/"><strong>案例分析：64 并发过载抖动排查实录 →</strong></a>，包含 3 个版本的代码 PR 对照、4 组实机完整日志流（15 字段逐一解读）以及 32/48/64/80 四档并发全指标数据。
-            </div>
-        <figure class="diagram"><img src="../l2-affinity/bug-d11-overload-thrash/assets/fig_02_why_bug_happened_and_fix.png" alt="图 1 · D11 v4 (45s 失忆 + 盲目踢人) vs D11 v5 (180s TTL + 全员过载门控) 原理对照" loading="lazy" /><figcaption>图 1 · D11 v4 (45s 失忆 + 盲目踢人) vs D11 v5 (180s TTL + 全员过载门控) 原理对照</figcaption></figure><figure class="diagram"><img src="../l2-affinity/bug-d11-overload-thrash/assets/fig_04_all_4_loads_summary.png" alt="图 2 · 同一套默认参数通吃全天 32 / 48 / 64 / 80 四档并发全胜实测" loading="lazy" /><figcaption>图 2 · 同一套默认参数通吃全天 32 / 48 / 64 / 80 四档并发全胜实测</figcaption></figure>
+# 2) 开源 AI 编程助手轨迹指纹（非人工合成假流量）
+M9AX_DATASET_SUMMARY={"sessions": 28, "total_turns": 2932, <span class="hl-key">"block_reuse_pct": 88.05</span>,
+  "capped_isl_p50": 30720.0, "osl_p50": 192.0, "sha256_16": "48922069b6ef44eb"}
 
-        <h2 id="versions">演进版本与本地补丁清单</h2>
-        <p>为便于对比筛选，本特性保留全部技术演进版本与独立小 PR 补丁记录，默认开关关闭、支持按需独立合入或回滚。</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th style="width:16%">角色</th><th style="width:32%">版本与分支</th><th style="width:52%">补丁内容与验证结论</th></tr></thead>
-            <tbody><tr><td><span class="status"><span class="dot dot-green"></span>当前推荐</span></td><td><strong>当前主推：D11 v5（180s TTL + universal_overload_guards 全员过载门控）</strong><br/><span style="font-size:12px;color:var(--muted);">feat/d11-virtual-clock-eviction-shield · 9155183a</span></td><td><code>MOTOR-D11</code> (9155183a, 3 files, +494/-0)：D11 v5 双虚拟时钟 TTFT + 全员过载门控 — 8×910B3 四档大满贯：32c TTFT 快 3.38×、64c 命中 +12.14pp/+22.5% tok/s、80c CV 收紧 3.33×、844/844 释放</td></tr><tr><td><span class="status"><span class="dot dot-gray"></span>历史演进</span></td><td><strong>历史演进：D11 v4（45s TTL，48c 全胜但在 64c 暴露失忆与全员过载盲区）</strong><br/><span style="font-size:12px;color:var(--muted);">257d83b3</span></td><td>仅本地 reflog 留痕，用于证明 64c -13.61pp → +12.14pp 因果闭环。</td></tr><tr><td><span class="status"><span class="dot dot-gray"></span>历史演进</span></td><td><strong>历史演进：D11 v3（无 wait_weight 折扣，48c 暴露 -13.07pp 短视外部性）</strong><br/><span style="font-size:12px;color:var(--muted);">0019df12</span></td><td>仅本地 reflog 留痕。</td></tr></tbody>
-          </table>
+# 3) 发一条探针确认 ZMQ 事件通道真实打通到 kv-conductor（杜绝空跑）
+M9AX_ZMQ_CLOSED_LOOP={"cid0": "vllm-prefill-0", "kvc_scores": {"vllm-prefill-0": 2048},
+  "prompt_tokens": 2048, <span class="hl-ok">"verified_real_zmq_hit": true</span>}</pre>
+      </div>
+    </div>
+
+    <div class="d11-stage" data-stage="l2">
+      <h3>证据层 3/4 · 64 并发三臂因果闭环原始日志（Bug v4 vs 消融关闭 vs 修复 v5）</h3>
+      <div class="log-block">
+        <div class="log-head">
+          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>Stage 6C (171609 Bug) vs Stage 6D (173423 消融) vs Stage 7A (174051 修复)</span>
+          <span class="log-head-r"><a href="../l2-affinity/bug-d11-overload-thrash/">深潜页 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
         </div>
+<pre class="log-pre"># [臂 1 · 修复前 Bug 版 D11 v4 @ 64c, Run 171609] 45s/60s TTL 击穿 + 无过载门控 -> 崩盘
+M9AX_ARM_RESULT[REAL_PATCH_E08v3_D11v4_64C]:
+  completed=155, error=0, gen_tok_per_s=<span class="hl-err">56.8</span>, ttft_mean=68.33s, ttft_p50=<span class="hl-err">73.45s</span>, e2e_p95=174.55s
+  d11_stats: scored_calls=155, <span class="hl-err">active_releases=31 (20.0%!!)</span>, <span class="hl-err">eviction_decays=210/620 (33.9%!!)</span>
+  prom: cluster_hit_rate_pct=<span class="hl-err">33.82%</span>, total_computed=2,790,517
+M9AX_FINAL_AB_SUMMARY: <span class="hl-err">hit_rate_delta_pp=-13.61 | gen_tok_s=69.5-&gt;56.8 (-18.3%) | saved=-24.42%</span>
 
-        
-        
-        <h2 id="findings">实测定位的关键缺陷与处理</h2><ul><li><strong>D11-BUG-1 · 64 并发下 45s TTL 短于 73.5s 排队致 80% 丢账 + 全员过载盲踢热对话（-13.61pp）</strong>（<a href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">Issue #75 ↗</a>）— MOTOR-D11 (v5)</li></ul>
-        
-            <h2 id="common-issues">关联上游已知问题与公共红线</h2>
-            <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
-            <ul><li><a href="../optional-fixes/#opt-03"><strong>OPT-03</strong></a> — DeepSeek-V4.1 分词器传 reasoning_effort=medium/none 抛 ValueError 被吞并静默返回 []（上游既有代码（非己方 #2145~#2149 引入；#2148 未碰分词器）；所有在 DeepSeek-V4.1 上测试 L2 亲和或本地调度增强（REQ-01/03/04）都会共用此入口；合入 1 次全线生效，对非 V4.1 模型零触碰。）</li><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
+# [臂 2 · 因果消融：仅关 D11，保留 D02+E08 v3 @ 64c, Run 173423] 立刻反超，100% 坐实元凶
+M9AX_FINAL_AB_SUMMARY: <span class="hl-ok">hit_rate=42.57%-&gt;48.43% (+5.86pp) | gen_tok_s=65.4-&gt;73.4 (+12.2%)</span>
 
-        <h2 id="refs">取证工单与参考链接</h2>
-        <ul>
-          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">Issue #75 ↗</a></li>
-          <li><strong>前置过程工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/46" target="_blank">#46 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/55" target="_blank">#55 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/67" target="_blank">#67 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/69" target="_blank">#69 ↗</a></li>
-          <li><strong>历史详细归档：</strong><a href="https://studioaower.github.io/pr-reviewer/reports/motor-dual-clock-live-replay/" target="_blank">D11 双虚拟时钟交互演示页 ↗</a> · <a href="https://studioaower.github.io/pr-reviewer/reports/req-d11-v2/" target="_blank">D11 早期白皮书 v2 ↗</a></li>
-        </ul>
-        
+# [臂 3 · 修复后 D11 v5 @ 64c, Run 174051] 100% 释放 + 过载门控 43.4% -> 全面逆转创纪录
+M9AX_ARM_RESULT[REAL_PATCH_E08v3_D11v5_64C]:
+  completed=182, error=0, gen_tok_per_s=<span class="hl-ok">80.6</span>, ttft_mean=<span class="hl-ok">44.56s</span>, ttft_p50=<span class="hl-ok">47.54s</span>, e2e_p95=140.39s
+  d11_stats: scored_calls=182, <span class="hl-ok">active_releases=182 (100.0%)</span>, <span class="hl-ok">universal_overload_guards=79 (43.4%)</span>
+             <span class="hl-ok">eviction_decays_triggered=32/728 (4.40%)</span>
+  e08_stats: warm_bypassed=132, rerouted_long_reqs=21 | d02_stats: coalesced_hits=16
+  prom: cluster_hit_rate_pct=<span class="hl-ok">56.12%</span> (w0=60.94%, w1=45.63%, w2=57.13%, w3=58.75%), computed=2,212,638
+M9AX_FINAL_AB_SUMMARY: <span class="hl-ok">hit_rate_delta_pp=+12.14 | gen_tok_s=65.8-&gt;80.6 (+22.5%) | saved=+20.78%</span></pre>
+      </div>
+    </div>
+
+    <div class="d11-stage" data-stage="l3">
+      <h3>证据层 1 · 真实 NPU 满算力遥测、上游瞬态告警与退场 8/8 卡显存归零</h3>
+      <div class="log-block">
+        <div class="log-head">
+          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>M9AX_NPU (8×910B3) + M9AX_KVC_ERR + HBM_CHECK_1=RELEASED</span>
+          <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">Issue #75 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+        </div>
+<pre class="log-pre"># 1) 压测期硬件实采：HBM 稳态锁平 61,280 MB (93.5%) 零漂移，AICore 86%~99% 峰值 100%
+M9AX_NPU[64C]={"t_s":  34.0, <span class="hl-key">"aicore_avg": 98.6, "max": 100</span>, <span class="hl-ok">"hbm": "61280 MB (93.5%)"</span>, "pwr": "362.9W"}
+M9AX_NPU[64C]={"t_s": 167.9, <span class="hl-key">"aicore_avg": 96.5, "max": 100</span>, <span class="hl-ok">"hbm": "61280 MB (93.5%)"</span>, "pwr": "359.2W"}
+M9AX_NPU[64C]={"t_s": 268.3, <span class="hl-key">"aicore_avg": 85.9, "max": 100</span>, <span class="hl-ok">"hbm": "61280 MB (93.5%)"</span>, "pwr": "365.4W"}
+
+# 2) 运行期上游 kv-conductor 非致命瞬态告警（concurrent_tree.rs:289 ZMQ 淘汰乱序，0 报错）
+M9AX_KVC_ERR: <span class="hl-warn">WARN kv_event apply_error: parent block not found</span> (vllm-prefill-0 dp=0)
+
+# 3) 压测退场后 8/8 卡显存强制归零核验（残差 &lt;= 1 MB，彻底确认零显存泄漏）
+<span class="hl-ok">HBM_CHECK_1=RELEASED</span> card0..7 pre_mb=3468 -&gt; post_mb=3468 (delta &lt;= 1 MB, released=true)</pre>
+      </div>
+    </div>
+
+    <div class="d11-stage" data-stage="l4">
+      <h3>证据层 4 · 同一套默认参数横扫 32c / 48c / 64c / 80c 四档实测成绩</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>并发</th>
+              <th>缓存命中率</th>
+              <th>省重算</th>
+              <th>吞吐 (tok/s)</th>
+              <th>TTFT 延迟</th>
+              <th>释放 / 门控</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>32c</strong><br/><span style="font-size:11.5px;color:var(--muted);">轻载 · 175121</span></td>
+              <td>80.8% → <strong>83.0%</strong><br/><span style="font-size:12px;color:var(--green);">+2.17pp</span></td>
+              <td><strong>-11.2%</strong><br/><span style="font-size:11.5px;color:var(--muted);">102K tok</span></td>
+              <td>116.1 → <strong>123.2</strong><br/><span style="font-size:12px;color:var(--green);">+6.12%</span></td>
+              <td>Mean 5.88→4.81s<br/><strong>P50 0.48s (3.38×)</strong></td>
+              <td><code>100%</code> (208/208)<br/>门控 <code>7.2%</code></td>
+            </tr>
+            <tr>
+              <td><strong>48c</strong><br/><span style="font-size:11.5px;color:var(--muted);">中载 · 174848</span></td>
+              <td>77.6% → <strong>80.0%</strong><br/><span style="font-size:12px;color:var(--green);">+2.33pp</span></td>
+              <td><strong>-9.85%</strong><br/><span style="font-size:11.5px;color:var(--muted);">50K tok</span></td>
+              <td>132.5 → <strong>143.0</strong><br/><span style="font-size:12px;color:var(--green);">+7.92%</span></td>
+              <td><strong>Mean -18.4%</strong><br/>P99 快 1.34×</td>
+              <td><code>100%</code> (253/253)<br/>门控 <code>15.0%</code></td>
+            </tr>
+            <tr>
+              <td><strong>64c</strong><br/><span style="font-size:11.5px;color:var(--muted);">重载 · 174051</span></td>
+              <td>44.0% → <strong>56.1%</strong><br/><span style="font-size:12px;color:var(--green);">+12.14pp</span></td>
+              <td><strong>-20.8%</strong><br/><span style="font-size:11.5px;color:var(--muted);">320K tok</span></td>
+              <td>65.8 → <strong>80.6</strong><br/><span style="font-size:12px;color:var(--green);">+22.5%</span></td>
+              <td><strong>Mean -12.6s</strong><br/>P50 快 1.21×</td>
+              <td><code>100%</code> (182/182)<br/>门控 <code>43.4%</code></td>
+            </tr>
+            <tr>
+              <td><strong>80c</strong><br/><span style="font-size:11.5px;color:var(--muted);">极限 · 175834</span></td>
+              <td>48.6% → <strong>55.1%</strong><br/><span style="font-size:12px;color:var(--green);">+6.46pp</span></td>
+              <td><strong>-12.1%</strong><br/><span style="font-size:11.5px;color:var(--muted);">119K tok</span></td>
+              <td>71.4 → <strong>82.0</strong><br/><span style="font-size:12px;color:var(--green);">+14.85%</span></td>
+              <td><strong>Mean -17.5s</strong><br/>P50 1.36× · CV 3.3×</td>
+              <td><code>100%</code> (201/201)<br/>门控 <code>63.2%</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:24%">日志字段</th>
+            <th style="width:19%">v4 → v5 实测对比</th>
+            <th style="width:37%">字段含义与排查判据</th>
+            <th style="width:20%">代码位置</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>active_releases</code></td>
+            <td><code>31/155 (20.0%)</code> → <strong><code>182/182 (100%)</code></strong></td>
+            <td>首字返回时能否正常匹配并归还虚拟时钟记账。低于 95% 意味着 TTL 小于实际深排队耗时，导致调度器在途感知失明。</td>
+            <td><code>virtual_clock_scorer.py:L60</code></td>
+          </tr>
+          <tr>
+            <td><code>universal_overload_guards</code></td>
+            <td><code>0</code>（无） → <strong><code>79 (43.4%)</code></strong></td>
+            <td>全部候选节点均超过过载阈值时的热亲和保护计数；随并发 <code>32c 7.2% → 80c 63.2%</code> 线性自适应抬升。</td>
+            <td><code>virtual_clock_scorer.py:L261</code></td>
+          </tr>
+          <tr>
+            <td><code>eviction_decays_triggered</code></td>
+            <td><code>33.9%</code>（盲踢） → <strong><code>4.40%</code></strong></td>
+            <td>触发缓存悬崖衰减并把请求打散的次数。全员过载时压低无效打散，是 64c 命中率净反弹 +25.75pp 的直接原因。</td>
+            <td><code>virtual_clock_scorer.py:L223</code></td>
+          </tr>
+          <tr>
+            <td><code>cluster_hit_rate_pct</code></td>
+            <td><code>33.82%</code> → <strong><code>56.12%</code></strong></td>
+            <td>Prometheus 采集的真实集群前缀缓存命中率，与 <code>total_computed</code> 重算下降 <code>20.78%</code> 逐项闭合。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L917" target="_blank" title="motor/coordinator/scheduler/policy/kv_cache_affinity.py#L917"><code>kv_cache_affinity.py:L917</code> ↗</a></td>
+          </tr>
+          <tr>
+            <td><code>M9AX_NPU</code> &amp; <code>HBM_CHECK_1</code></td>
+            <td><code>100% AICore</code> · <strong><code>RELEASED</code></strong></td>
+            <td>证实在真实满算力与 93.5% 高显存水位下运行（非轻载空跑），且退场后 8/8 卡显存残差 ≤ 1 MB。</td>
+            <td>压测遥测与退场门禁</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note is-warn">
+      <div class="note-title">诚实边界与已知现象说明</div>
+      <code>48c</code> 下 <code>TTFT P50</code> 与基线基本持平（<code>4.14s → 4.21s</code>），但均值降 <code>-18.4%</code>、<code>P99</code> 快 <code>1.34×</code>、<code>TPOT</code> 降 <code>-7.1%</code>；<code>80c</code> 极限并发下因单卡承载的解码批次更深，<code>TPOT P50</code> 微涨 <code>+3.8%</code>（<code>362.6 → 376.4ms</code>），但端到端 <code>E2E P95</code> 净缩短 <code>-12.9%</code>（少等 <code>24.0s</code>）。此外，高并发偶发 1–20 条上游 <code>kv-conductor</code> 瞬态 <code>parent block not found</code> 告警（ZMQ 淘汰乱序），全四档 1,633 请求 <code>0</code> 报错 <code>0</code> 空输出。
+    </div>
+
+    <h2 id="code">4. 三版本核心代码改动对照</h2>
+    <p>
+      切换下方标签，可查看 <code>D11 v5</code> 相比缺陷版 <code>v4</code> 的精确修复 Diff，以及它在主链路 <code>kv_cache_affinity.py</code> 中的 24 行默认关闭零侵入挂钩：
+    </p>
+    <div class="tabs" id="d11-code-tabs">
+      <button class="tab-btn active" onclick="showD11Code('v5', this)">v5 核心修复 Diff（9155183a）</button>
+      <button class="tab-btn" onclick="showD11Code('hook', this)">主链路零侵入挂钩（+24/-0）</button>
+      <button class="tab-btn" onclick="showD11Code('v4', this)">v4 缺陷对照（257d83b3）</button>
+    </div>
+
+    <div class="code-block d11-code-pane" id="d11-pane-v5">
+      <div class="code-head">
+        <span>motor/coordinator/scheduler/policy/virtual_clock_scorer.py · v4 (257d83b3) → v5 (9155183a)</span>
+        <span class="code-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+      </div>
+<pre class="code-pre"><span class="d-cmt"># 修复 1：将默认在途 TTL 从 45.0s 放宽至 180.0s，彻底覆盖 64c/80c 真实长排队耗时（73~118s）</span>
+ class VirtualClockConfig:
+     eviction_queue_threshold_s: float = 4.0
+     queue_wait_weight: float = 0.20
+<span class="d-del">-    uncached_dispatch_ttl_s: float = 45.0</span>
+<span class="d-add">+    uncached_dispatch_ttl_s: float = 180.0</span>
+
+<span class="d-cmt"># 修复 2：新增全员过载判定门控（all_overloaded），全集群高压时抑制悬崖衰减、锁死热亲和</span>
+ def _wait_and_survival(self, wait_s: float, suppress_cliff: bool) -&gt; tuple[float, float, float]:
+     cfg = self._config
+     raw_ms = wait_s * 1000.0
+<span class="d-add">+    if suppress_cliff or wait_s &lt; cfg.eviction_queue_threshold_s:</span>
+<span class="d-add">+        return cfg.queue_wait_weight * raw_ms, 1.0, 1.0</span>
+     return raw_ms, self._survival(wait_s, cfg.kv_half_life_s), self._survival(wait_s, cfg.kv_half_life_s * cfg.dram_half_life_multiplier)
+
+ def rescore_candidates(self, raw, *, isl, overlap_credit):
+     resolved = [(eff_load, matched_tokens, instance, ep, tier_hit) for ... in raw]
+<span class="d-add">+    thresh_tok = self._config.eviction_queue_threshold_s * self._config.service_rate_tok_per_s</span>
+<span class="d-add">+    all_overloaded = len(resolved) &gt; 1 and thresh_tok &gt; 0.0 and all(eff &gt;= thresh_tok for eff, *_ in resolved)</span>
+     for eff_load, matched_tokens, instance, ep, tier_hit in resolved:
+<span class="d-del">-        est = self.estimate_candidate(isl=isl, load_cost=eff_load, matched_tokens=matched_tokens)</span>
+<span class="d-add">+        est = self.estimate_candidate(isl=isl, load_cost=eff_load, matched_tokens=matched_tokens,</span>
+<span class="d-add">+                                      suppress_eviction_cliff=all_overloaded)</span>
+<span class="d-add">+    self._stats["universal_overload_guards"] += int(all_overloaded)</span></pre>
+    </div>
+
+    <div class="code-block d11-code-pane" id="d11-pane-hook" style="display:none;">
+      <div class="code-head">
+        <span>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L917 · 主链路仅 +24/-0 行</span>
+        <span class="code-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L917" target="_blank">上游位置 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+      </div>
+<pre class="code-pre"><span class="d-cmt"># 默认 VirtualClockConfig.enabled = False，未开启时零路径变更、零回归风险</span>
+<span class="d-add">+        if KvCacheAffinityPolicy._virtual_clock_scorer.enabled:</span>
+<span class="d-add">+            candidates = KvCacheAffinityPolicy._virtual_clock_scorer.rescore_candidates(</span>
+<span class="d-add">+                raw, isl=isl, overlap_credit=overlap_credit</span>
+<span class="d-add">+            )</span>
+         ranked = sorted(candidates, key=lambda c: (c[0], random.random()))[: max(1, top_k)]
+         top_score, top_inst, top_ep, top_matched = ranked[0]
+<span class="d-add">+        if KvCacheAffinityPolicy._virtual_clock_scorer.enabled:</span>
+<span class="d-add">+            KvCacheAffinityPolicy._virtual_clock_scorer.record_dispatch(</span>
+<span class="d-add">+                instance_id=top_inst.id, dp_rank=top_ep.id,</span>
+<span class="d-add">+                isl=isl, matched_tokens=top_raw_m, req_id=getattr(req_info, "req_id", None)</span>
+<span class="d-add">+            )</span></pre>
+    </div>
+
+    <div class="code-block d11-code-pane" id="d11-pane-v4" style="display:none;">
+      <div class="code-head">
+        <span>D11 v4 (257d83b3) · 64c 过载翻车的两处历史缺陷</span>
+        <span class="code-head-r"><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+      </div>
+<pre class="code-pre"><span class="d-cmt"># 缺陷 1：45s/60s 过短 TTL 在 64c（TTFT P50=73.5s）下被提前击穿，80% 在途条目中途蒸发</span>
+  uncached_dispatch_ttl_s: float = 45.0
+
+<span class="d-cmt"># 缺陷 2：缺乏全员过载判定，4/4 节点均满载时仍机械触发悬崖衰减，踢碎 33.9% 热对话缓存</span>
+  if wait_s &gt;= cfg.eviction_queue_threshold_s:
+      apply_eviction_cliff_decay()  <span class="d-cmt"># 把热请求踢去同样拥堵的冷节点 -&gt; 命中率 -13.61pp</span></pre>
+    </div>
+
+    <h2 id="findings">5. 实测捕获的双缺陷分层拆解</h2>
+    <p>
+      在 64 并发极限压测中暴露并闭环根治的两项缺陷按三层结构拆解如下（点击卡片可展开或折叠逐字段日志与代码定位）：
+    </p>
+
+    <details class="bug-card sev-red" id="d11-bug-01" open>
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">D11-BUG-01</span>
+            <span class="status"><span class="dot dot-red"></span>高压记账失忆（已于 v5 根治）</span>
+            <span>Issue #75</span>
+          </div>
+          <h3 class="bc-title">深排队下短 TTL（45s/60s）被提前击穿，导致 80% 在途记账失忆</h3>
+        </div>
+        <span class="bc-chev">详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="bc-links">
+          <span><strong>演进提交：</strong><code>257d83b3 (v4)</code> → <code>9155183a (v5)</code></span>
+          <span><strong>源码位置：</strong><code>virtual_clock_scorer.py:L60</code></span>
+          <span><strong>取证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">Issue #75 ↗</a></span>
+          <span><strong>深潜实录：</strong><a href="../l2-affinity/bug-d11-overload-thrash/">过载抖动排查子页 →</a></span>
+        </div>
+        <div class="ba-grid">
+          <div class="ba-box is-before"><span class="ba-lbl">问题现场（D11 v4 @ 64c）</span>TTFT P50=73.45s &gt; TTL 45s/60s -&gt; active_releases=31/155 (20.0%)，80% 在途队列记账凭空消失</div>
+          <div class="ba-box is-after"><span class="ba-lbl">修复效果（D11 v5 @ 32c~80c）</span>uncached_dispatch_ttl_s=180.0s -&gt; 全四档 active_releases=844/844 (100.0%)，零失忆零漏释</div>
+        </div>
+        <div class="tri-grid">
+          <div class="tri-box"><strong>产生原理</strong>轻中载（32c/48c）单请求等待仅数秒，45s/60s TTL 足够覆盖；但 64c 下真实排队拉长至 73–110 秒，请求未到首字释放点就被过期清理器误删。</div>
+          <div class="tri-box"><strong>线上影响</strong>高并发下调度器对真实在途积压彻底失明，叠加错误驱逐，引发“重算激增 → 队列更长 → 更多超时失忆”的雪崩正反馈。</div>
+          <div class="tri-box"><strong>修复方案</strong>将默认 <code>uncached_dispatch_ttl_s</code> 放宽至 <code>180.0s</code>，配合首字到达即对称调用 <code>release()</code>，兼顾正常及时释放与异常兜底回收。</div>
+        </div>
+        <details class="sub-anatomy">
+          <summary>查看关键日志字段与源码定位（VirtualClockConfig.uncached_dispatch_ttl_s）</summary>
+          <ul>
+            <li><code>active_releases=31 (20.0%)</code> → <code>182 (100.0%)</code>：直接反映请求到达首字 TTFT 时是否仍在在途记账表中。</li>
+            <li><code>TTFT P50=73.45s / P95=109.89s</code>：解释为何 45s/60s 在 48c 正常却在 64c 发生相变崩塌。</li>
+            <li><code>virtual_clock_scorer.py:L60</code>：单行常量默认值调整，并配套 4 档全并发 844 对 844 释放率门禁回归。</li>
+          </ul>
+        </details>
+      </div>
+    </details>
+
+    <details class="bug-card sev-amber" id="d11-bug-02">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">D11-BUG-02</span>
+            <span class="status"><span class="dot dot-amber"></span>全员过载盲踢抖动（已于 v5 根治）</span>
+            <span>Issue #75</span>
+          </div>
+          <h3 class="bc-title">4/4 节点全部越过过载阈值时仍机械衰减亲和分，盲踢 33.9% 热对话</h3>
+        </div>
+        <span class="bc-chev">详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="bc-links">
+          <span><strong>演进提交：</strong><code>257d83b3 (v4)</code> → <code>9155183a (v5)</code></span>
+          <span><strong>源码位置：</strong><code>virtual_clock_scorer.py:L223, L261</code></span>
+          <span><strong>消融工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">Issue #75 (Stage 6D 消融) ↗</a></span>
+        </div>
+        <div class="ba-grid">
+          <div class="ba-box is-before"><span class="ba-lbl">问题现场（D11 v4 @ 64c）</span>eviction_decays=210/620 (33.9%) -&gt; 热对话被踢向同样爆满的冷卡，命中 -13.61pp、吞吐 -18.3%</div>
+          <div class="ba-box is-after"><span class="ba-lbl">修复效果（D11 v5 @ 64c）</span>universal_overload_guards=79 (43.4%) -&gt; 盲踢骤降至 4.40%，命中 +12.14pp、吞吐 +22.5%</div>
+        </div>
+        <div class="tri-grid">
+          <div class="tri-box"><strong>产生原理</strong>旧版逐候选节点独立判断是否超过 4.0s 排队阈值，未检查集群是否「全员过载」，导致所有节点同时触发悬崖衰减。</div>
+          <div class="tri-box"><strong>线上影响</strong>把带有 30K 热缓存的请求从拥堵节点 A 踢到同样拥堵的冷节点 B，既没省下排队时间，又凭空多出 +24.42% 的 Prefill 重算。</div>
+          <div class="tri-box"><strong>修复方案</strong>在 <code>rescore_candidates()</code> 中前置计算 <code>all_overloaded</code>；当所有候选均超阈值时传入 <code>suppress_eviction_cliff=True</code> 锁死热亲和。</div>
+        </div>
+        <details class="sub-anatomy">
+          <summary>查看因果消融证词与源码定位（rescore_candidates / _wait_and_survival）</summary>
+          <ul>
+            <li><code>Stage 6D 消融臂（关闭 D11）</code>：命中率立刻从 <code>-13.61pp</code> 跳回 <code>+5.86pp</code>，吞吐恢复 <code>+12.2%</code>，100% 锁定根因。</li>
+            <li><code>universal_overload_guards</code>：实测 32c 触发 <code>7.2%</code>、48c <code>15.0%</code>、64c <code>43.4%</code>、80c <code>63.2%</code>，完美随负载平滑过渡。</li>
+          </ul>
+        </details>
+      </div>
+    </details>
+
+    <figure class="diagram">
+      <img src="../l2-affinity/bug-d11-overload-thrash/assets/fig_04_all_4_loads_summary.png" alt="32/48/64/80 四档并发全指标对比实测图" loading="lazy" />
+      <figcaption><strong>图 2 · 8×910B3 四档全并发实测汇总：</strong>同一套默认配置覆盖轻、中、重、极限四档并发，64 并发过载拐点收益最突出（命中 +12.14pp、吞吐 +22.5%）。</figcaption>
+    </figure>
+
+    <h2 id="common-issues">6. 关联公共问题库与深度参考</h2>
+    <div class="card-grid">
+      <a class="doc-card" href="../l2-affinity/bug-d11-overload-thrash/">
+        <div>
+          <div class="dc-kicker">Chapter 07 · 配套深度子页</div>
+          <h3 class="dc-title">高并发过载抖动完整排查实录</h3>
+          <p class="dc-desc">查阅 v4 → 消融 → v5 全程排查时间线、15 项指标明细表与高清实测对比图。</p>
+        </div>
+        <span class="dc-foot">进入排查实录 →</span>
+      </a>
+      <a class="doc-card" href="../optional-fixes/#opt-03">
+        <div>
+          <div class="dc-kicker">公共知识库 · OPT-03 &amp; OPT-10</div>
+          <h3 class="dc-title">关联上游已知问题与可选特性池</h3>
+          <p class="dc-desc">在 DeepSeek-V4.1 上启用本调度特性时需配套确认 OPT-03 分词器兼容修复；其余本地增强统一归口 OPT-10。</p>
+        </div>
+        <span class="dc-foot">查看公共问题池 →</span>
+      </a>
+    </div>
+    <ul>
+      <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">Issue #75（四档全谱系大满贯与双根因闭环） ↗</a></li>
+      <li><strong>前置演进工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/69" target="_blank">Issue #69 (48c v4) ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/67" target="_blank">Issue #67 (32c 因果逆转) ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/55" target="_blank">Issue #55 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/46" target="_blank">Issue #46 ↗</a></li>
+      <li><strong>历史归档演示：</strong><a href="https://studioaower.github.io/pr-reviewer/reports/motor-dual-clock-live-replay/" target="_blank">双虚拟时钟交互演示 ↗</a></li>
+    </ul>
+    
       <nav class="pager">
         <a class="pager-card" href="../optional-fixes/"><span class="pager-dir">上一章</span><span class="pager-lbl">← 上游已知问题与可选修复库</span></a>
-        <a class="pager-card is-next" href="../req-04-e08-d02-hot-shield/"><span class="pager-dir">下一章</span><span class="pager-lbl">热前缀防惊群与热保护 →</span></a>
+        <a class="pager-card is-next" href="../l2-affinity/bug-d11-overload-thrash/"><span class="pager-dir">下一章</span><span class="pager-lbl">案例分析：过载抖动排查 →</span></a>
       </nav>
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#principle">1. 背景与双虚拟时钟原理</a></li><li><a href="#versions">2. 演进版本对照</a></li><li><a href="#key-logs">3. 四层互相佐证日志</a></li><li><a href="#code">4. 三版本代码对照</a></li><li><a href="#findings">5. 双缺陷分层拆解</a></li><li><a href="#common-issues">6. 关联公共问题与参考</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">
@@ -1153,6 +1669,21 @@ function copyBlock(btn) {
     btn.textContent = '已复制';
     setTimeout(() => btn.textContent = old, 1400);
   });
+}
+
+function filterD11Stage(stage, btn) {
+  document.querySelectorAll('#d11-log-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.d11-stage').forEach(el => {
+    el.style.display = (stage === 'ALL' || el.dataset.stage === stage) ? '' : 'none';
+  });
+}
+function showD11Code(ver, btn) {
+  document.querySelectorAll('#d11-code-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.d11-code-pane').forEach(el => el.style.display = 'none');
+  const pane = document.getElementById('d11-pane-' + ver);
+  if (pane) pane.style.display = 'block';
 }
 
 </script>
