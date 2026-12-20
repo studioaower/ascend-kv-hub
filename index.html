@@ -647,6 +647,37 @@ pre.log-pre {
 .hl-warn { color: #F2C572; font-weight: 600; }
 .hl-key  { color: #E89A7C; font-weight: 600; }
 
+/* Paired Before (Problem) vs After (Fixed) Log Evidence Cards */
+.log-pair { display: flex; flex-direction: column; gap: 14px; margin: 14px 0 28px; }
+.log-case {
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--card-bg);
+  box-shadow: var(--shadow-xs);
+}
+.log-case.is-bad  { border-color: var(--red-bd); }
+.log-case.is-good { border-color: var(--green-bd); }
+.log-case .log-block {
+  margin: 0; border: none; border-radius: 0; box-shadow: none;
+}
+.lc-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--sans); font-size: 11px; font-weight: 700;
+  padding: 2px 9px; border-radius: 9999px; margin-right: 10px; flex-shrink: 0;
+}
+.log-case.is-bad  .lc-pill { background: var(--red); color: #FFFFFF; }
+.log-case.is-good .lc-pill { background: var(--green); color: #FFFFFF; }
+.lc-explain {
+  padding: 13px 18px; font-size: 13.5px; line-height: 1.66; color: var(--ink-2);
+  border-top: 1px solid var(--border);
+}
+.log-case.is-bad  .lc-explain { background: var(--red-bg); border-top-color: var(--red-bd); }
+.log-case.is-good .lc-explain { background: var(--green-bg); border-top-color: var(--green-bd); }
+.lc-explain-row { margin-bottom: 5px; }
+.lc-explain-row:last-child { margin-bottom: 0; }
+.lc-explain strong { color: var(--ink); font-weight: 700; }
+.log-case.is-bad  .lc-explain strong { color: var(--red); }
+.log-case.is-good .lc-explain strong { color: var(--green); }
+
 /* Elevated Diagram Card */
 .diagram {
   margin: 26px 0 30px; padding: 24px;
@@ -957,7 +988,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-item active" href="./"><span class="nav-item-l"><span class="nav-num">01</span><span>项目概览与架构</span></span></a><a class="nav-item" href="./glossary/"><span class="nav-item-l"><span class="nav-num">02</span><span>核心术语与指标表</span></span></a></div><div class="nav-group"><div class="nav-group-title">生产主线特性</div><a class="nav-item" href="./req-01-l2-affinity/"><span class="nav-item-l"><span class="nav-num">03</span><span>L2 KV 亲和调度</span></span></a><a class="nav-item" href="./req-02-kv-migration/"><span class="nav-item-l"><span class="nav-num">04</span><span>KV 缓存迁移与缩容</span></span></a></div><div class="nav-group"><div class="nav-group-title">跨特性公共知识库</div><a class="nav-item" href="./optional-fixes/"><span class="nav-item-l"><span class="nav-num">05</span><span>上游已知问题与可选修复</span></span></a></div><div class="nav-group"><div class="nav-group-title">进阶性能优化（实验性）</div><a class="nav-item" href="./req-03-d11-virtual-clock/"><span class="nav-item-l"><span class="nav-num">06</span><span>高并发虚拟时钟调度</span></span></a><a class="nav-item" href="./l2-affinity/bug-d11-overload-thrash/"><span class="nav-item-l"><span class="nav-num">07</span><span>案例分析：过载抖动排查</span></span></a><a class="nav-item" href="./req-04-e08-d02-hot-shield/"><span class="nav-item-l"><span class="nav-num">08</span><span>热前缀防惊群与热保护</span></span></a><a class="nav-item" href="./req-05-d01-d05-queue-gate/"><span class="nav-item-l"><span class="nav-num">09</span><span>短请求分流与队列门控</span></span></a><a class="nav-item" href="./req-06-v41-smallblock-turbo/"><span class="nav-item-l"><span class="nav-num">10</span><span>V4.1 超小块传输加速</span></span></a><a class="nav-item" href="./req-07-tiered-l2-topo/"><span class="nav-item-l"><span class="nav-num">11</span><span>超节点分级拓扑选宿</span></span></a><a class="nav-item" href="./req-08-e07-zmq-events/"><span class="nav-item-l"><span class="nav-num">12</span><span>ZMQ 因果事件与批合并</span></span></a><a class="nav-item" href="./req-09-pool-guard-suite/"><span class="nav-item-l"><span class="nav-num">13</span><span>存储池准入与坏块防护</span></span></a><a class="nav-item" href="./req-10-r01-agent-hint/"><span class="nav-item-l"><span class="nav-num">14</span><span>Agent 软锁高并发优化</span></span></a><a class="nav-item" href="./req-11-vllm-ascend-g7/"><span class="nav-item-l"><span class="nav-num">15</span><span>vllm-ascend 协议适配</span></span></a><a class="nav-item" href="./req-12-3gen-stress-redlines/"><span class="nav-item-l"><span class="nav-num">16</span><span>三代昇腾压测基准与红线</span></span></a></div>
+    <div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-item active" href="./"><span class="nav-item-l"><span class="nav-num">01</span><span>项目概览与架构</span></span></a><a class="nav-item" href="./glossary/"><span class="nav-item-l"><span class="nav-num">02</span><span>核心术语与指标表</span></span></a></div><div class="nav-group"><div class="nav-group-title">一、已合入 PR 验证与 Bug 修复</div><a class="nav-item" href="./req-01-l2-affinity/"><span class="nav-item-l"><span class="nav-num">03</span><span>L2 KV 亲和调度</span></span></a></div><div class="nav-group"><div class="nav-group-title">二、既有方案跟踪与重构新方案</div><a class="nav-item" href="./req-02-kv-migration/"><span class="nav-item-l"><span class="nav-num">04</span><span>KV 缓存迁移与缩容</span></span></a></div><div class="nav-group"><div class="nav-group-title">跨特性公共问题库</div><a class="nav-item" href="./optional-fixes/"><span class="nav-item-l"><span class="nav-num">05</span><span>上游已知问题与可选修复</span></span></a></div><div class="nav-group"><div class="nav-group-title">三、未合入的新需求与新方案</div><a class="nav-item" href="./req-03-d11-virtual-clock/"><span class="nav-item-l"><span class="nav-num">06</span><span>高并发虚拟时钟调度</span></span></a><a class="nav-item" href="./l2-affinity/bug-d11-overload-thrash/"><span class="nav-item-l"><span class="nav-num">07</span><span>案例分析：过载抖动排查</span></span></a><a class="nav-item" href="./req-04-e08-d02-hot-shield/"><span class="nav-item-l"><span class="nav-num">08</span><span>热前缀防惊群与热保护</span></span></a><a class="nav-item" href="./req-05-d01-d05-queue-gate/"><span class="nav-item-l"><span class="nav-num">09</span><span>短请求分流与队列门控</span></span></a><a class="nav-item" href="./req-06-v41-smallblock-turbo/"><span class="nav-item-l"><span class="nav-num">10</span><span>V4.1 超小块传输加速</span></span></a><a class="nav-item" href="./req-07-tiered-l2-topo/"><span class="nav-item-l"><span class="nav-num">11</span><span>超节点分级拓扑选宿</span></span></a><a class="nav-item" href="./req-08-e07-zmq-events/"><span class="nav-item-l"><span class="nav-num">12</span><span>ZMQ 因果事件与批合并</span></span></a><a class="nav-item" href="./req-09-pool-guard-suite/"><span class="nav-item-l"><span class="nav-num">13</span><span>存储池准入与坏块防护</span></span></a><a class="nav-item" href="./req-10-r01-agent-hint/"><span class="nav-item-l"><span class="nav-num">14</span><span>Agent 软锁高并发优化</span></span></a><a class="nav-item" href="./req-11-vllm-ascend-g7/"><span class="nav-item-l"><span class="nav-num">15</span><span>vllm-ascend 协议适配</span></span></a><a class="nav-item" href="./req-12-3gen-stress-redlines/"><span class="nav-item-l"><span class="nav-num">16</span><span>三代昇腾压测基准与红线</span></span></a></div>
   </aside>
 
   <div class="main-wrap">
@@ -971,12 +1002,12 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </p>
 
     <div class="chapter-box">
-      <div class="cb-head"><span class="cb-dot"></span>文档阅读路径 · 从零理解全链路</div>
+      <div class="cb-head"><span class="cb-dot"></span>文档阅读路径 · 按三类工程工作清晰组织</div>
       <ul class="cb-list">
-        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><strong>Ch 01–02 基础概览：</strong>理解 L1 HBM / L2 DRAM 池架构、核心组件与性能指标定义</span></li>
-        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><strong>Ch 03–04 生产主线：</strong>掌握 L2 亲和调度（<code>#2145–#2149</code>）与缩容迁移（<code>#1622</code>）</span></li>
-        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><strong>Ch 05 公共问题库：</strong>按源码归属与严重等级查阅跨特性共享的 10 项上游问题</span></li>
-        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><strong>Ch 06–16 进阶优化：</strong>按需评估高并发调度、小块加速与三代昇腾压测红线</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><strong>第一类 · 已合入 PR 验证与 Bug 修复（Ch 03）：</strong>L2 亲和（<code>#2145–#2149</code>）四层实证与 <code>5.1 / 5.2 / 5.3</code> Bug 分层归属</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><strong>第二类 · 既有方案跟踪修复与重构新方案（Ch 04）：</strong>KV 迁移（<code>#1622/#1847</code>）19 项缺陷归属 + 推倒提出三套演进路线</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><strong>第三类 · 未合入的新需求与自研新方案（Ch 06–16）：</strong>10 项全新调度/存储池优化方案，本地真机验证就绪供筛选提 PR</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><strong>跨特性公共问题库（Ch 05）：</strong>去重维护多需求共同命中的 10 项上游既有缺陷与底层红线</span></li>
       </ul>
     </div>
 
@@ -1104,69 +1135,72 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
       <figcaption><strong>图 1 · 端到端系统架构：</strong>Coordinator 结合 KV Conductor 全局账本进行亲和派单；推理节点将溢出显存的 KV 卸载至 L2 MemCache 内存池，引擎与内存池分别通过 ZMQ 向账本实时上报缓存变更。</figcaption>
     </figure>
 
-    <h2 id="roadmap">2. 文档结构与阅读路径</h2>
+    <h2 id="roadmap">2. 文档结构与三类工程工作模式</h2>
+    <p>
+      整个项目按工程形态清晰划分为<strong>三类独立工作</strong>与<strong>一个跨特性公共问题底座</strong>，避免“已合入修复”、“既有方案重构”与“尚未合入的新方案提案”相互混淆：
+    </p>
     <div class="card-grid">
       <a class="doc-card" href="./req-01-l2-affinity/">
         <div>
-          <div class="dc-kicker">生产主线 · 已合入 v3.3.0 (#2145–#2149)</div>
+          <div class="dc-kicker">第一类 · 已合入 PR 验证与 Bug 修复 (#2145–#2149)</div>
           <div class="dc-title">L2 KV 亲和调度</div>
-          <div class="dc-desc">深入解析 PD 分离与共享内存池的全局记账、<code>global_hit</code> 本地块精确统计与钳制机制、真实 128K 调度日志逐字段解读，以及关联上游问题核查。</div>
+          <p class="dc-desc">针对已合入 <code>v3.3.0</code> 的 5 笔官方 PR，提供四层互相佐证 128K 真机日志闭环，并按 <code>5.1</code> PR 自身 / <code>5.2</code> 原有功能回归 / <code>5.3</code> 未合入也有的既有 Bug 严格分层归属。</p>
         </div>
-        <div class="dc-foot">阅读文档 →</div>
+        <span class="dc-foot">阅读 Chapter 03 →</span>
       </a>
 
       <a class="doc-card" href="./req-02-kv-migration/">
         <div>
-          <div class="dc-kicker">生产主线 · 对应 PR #1622 / #1847</div>
+          <div class="dc-kicker">第二类 · 他人方案跟踪修复与推倒提出新方案 (#1622 / #1847)</div>
           <div class="dc-title">KV 缓存迁移与节点缩容排空</div>
-          <div class="dc-desc">对比 K8s 30 秒缩容窗口下的三种演进架构路线、A5 14 卡与 A2 16 卡跨机实测日志，以及分层组织的 19 项上游缺陷拆解。</div>
+          <p class="dc-desc">深度跟踪审计上游 <code>PR #1622</code> 与 <code>#1847</code> 及 <code>Ascend/memcache</code> 暴露的 19 项真实缺陷归属，并在原版基础上推倒提出三套演进架构路线（方案一 / 方案二++ / DaemonSet）对比选型。</p>
         </div>
-        <div class="dc-foot">阅读文档 →</div>
+        <span class="dc-foot">阅读 Chapter 04 →</span>
+      </a>
+
+      <a class="doc-card" href="./req-03-d11-virtual-clock/">
+        <div>
+          <div class="dc-kicker">第三类 · 未合入主干的新需求与自研新方案 (Ch 06–16)</div>
+          <div class="dc-title">高并发调度、超小块加速与三代昇腾压测红线</div>
+          <p class="dc-desc">面向高并发 Agent、DeepSeek-V4.1 超小块与跨超节点拓扑主动提出的 10 项全新方案（均未合入主干、默认开关关闭、本地真机验证就绪），供后续逐项评审筛选是否提上游 PR。</p>
+        </div>
+        <span class="dc-foot">查看新方案列表 →</span>
       </a>
 
       <a class="doc-card" href="./optional-fixes/">
         <div>
-          <div class="dc-kicker">跨特性公共知识库 · 单一维护源</div>
-          <div class="dc-title">上游已知问题与可选修复库</div>
-          <div class="dc-desc">跨特性去重维护 10 项上游既有缺陷、部署红线与可选增强。每条均采用分层折叠卡片展示现象对比、源码行定位与分级合入建议。</div>
+          <div class="dc-kicker">跨特性公共底座 · 单一维护源 (Ch 05)</div>
+          <div class="dc-title">上游已知问题与可选修复公共池</div>
+          <p class="dc-desc">将在多类需求实测中共同暴露的 10 项上游既有缺陷、底层库红线与配置门禁统一去重收口，按源码提交归属与爆炸半径分级管理。</p>
         </div>
-        <div class="dc-foot">查看公共问题库 →</div>
-      </a>
-
-      <a class="doc-card" href="./req-12-3gen-stress-redlines/">
-        <div>
-          <div class="dc-kicker">进阶优化与压测基准 · 本地验证</div>
-          <div class="dc-title">进阶性能优化与三代昇腾压测红线</div>
-          <div class="dc-desc">覆盖高并发虚拟时钟调度、热前缀防惊群、V4.1 超小块传输加速、存储池护盾，以及 110 芯三代昇腾满载基准与 4 条生产红线。</div>
-        </div>
-        <div class="dc-foot">查看基准与红线 →</div>
+        <span class="dc-foot">查看公共问题库 →</span>
       </a>
     </div>
 
-    <h2 id="quick-ref">3. 全项目特性成熟度一览</h2>
+    <h2 id="quick-ref">3. 全项目 12 项特性分类一览</h2>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>特性名称</th>
-            <th>所属仓库</th>
+            <th>工作类型</th>
             <th>上游状态</th>
             <th>核心解决的问题</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td><a href="./req-01-l2-affinity/"><strong>L2 KV 亲和调度</strong></a></td><td><code>MindIE-Motor</code></td><td><span class="status"><span class="dot dot-green"></span>v3.3.0 已合入</span></td><td>补齐 PD 分离与共享内存池注册、ZMQ 并发、淘汰一致性与 <code>global_hit</code> 本地块统计。</td></tr>
-          <tr><td><a href="./req-02-kv-migration/"><strong>KV 缓存迁移与缩容</strong></a></td><td><code>MindIE-Motor</code> + <code>memcache</code></td><td><span class="status"><span class="dot dot-blue"></span>原版已合 · 优化在审</span></td><td>保障 K8s 30s 宽限期内无损排空热 KV，提供三路线对比与 19 项缺陷修复。</td></tr>
-          <tr><td><a href="./req-03-d11-virtual-clock/"><strong>高并发虚拟时钟调度</strong></a></td><td><code>MindIE-Motor</code></td><td><span class="status"><span class="dot dot-gray"></span>本地验证（可选）</span></td><td>消除 64–80 高并发下盲目驱逐热对话导致的命中率骤降与吞吐回撤。</td></tr>
-          <tr><td><a href="./req-04-e08-d02-hot-shield/"><strong>热前缀防惊群与热保护</strong></a></td><td><code>MindIE-Motor</code></td><td><span class="status"><span class="dot dot-gray"></span>本地验证（可选）</span></td><td>合并并发冷长前缀计算，保护高命中多轮续写不被误判拥塞而驱逐。</td></tr>
-          <tr><td><a href="./req-05-d01-d05-queue-gate/"><strong>短请求分流与队列门控</strong></a></td><td><code>MindIE-Motor</code></td><td><span class="status"><span class="dot dot-gray"></span>本地验证（可选）</span></td><td>隔离短请求与 128K 长任务排队，消除队头阻塞。</td></tr>
-          <tr><td><a href="./req-06-v41-smallblock-turbo/"><strong>V4.1 超小块传输加速</strong></a></td><td><code>memcache</code></td><td><span class="status"><span class="dot dot-gray"></span>本地验证（可选）</span></td><td>优化 O(1) 小块分配、URMA 批量拷贝与租约条件变量唤醒。</td></tr>
-          <tr><td><a href="./req-07-tiered-l2-topo/"><strong>超节点分级拓扑选宿</strong></a></td><td><code>memcache</code></td><td><span class="status"><span class="dot dot-gray"></span>本地验证（可选）</span></td><td>三级拓扑感知降低跨超节点溢流，放行 A5 UnifiedBus 协议与 1GB 对齐。</td></tr>
-          <tr><td><a href="./req-08-e07-zmq-events/"><strong>ZMQ 因果事件与批合并</strong></a></td><td><code>memcache</code></td><td><span class="status"><span class="dot dot-gray"></span>本地验证（可选）</span></td><td>高优抢占发送驱逐事件、批合并压缩流量并支持多模型动态标签。</td></tr>
-          <tr><td><a href="./req-09-pool-guard-suite/"><strong>存储池准入与坏块防护</strong></a></td><td><code>memcache</code></td><td><span class="status"><span class="dot dot-gray"></span>本地验证（可选）</span></td><td>TinyLFU 防冷刷 SSD、多租户配额隔离、热点多副本与 ARMv8 CRC32C 校验。</td></tr>
-          <tr><td><a href="./req-10-r01-agent-hint/"><strong>Agent 软锁高并发优化</strong></a></td><td><code>memcache</code></td><td><span class="status"><span class="dot dot-gray"></span>本地验证（可选）</span></td><td>消除 256 核下全局锁遍历瓶颈，16 线程吞吐提升 153 倍。</td></tr>
-          <tr><td><a href="./req-11-vllm-ascend-g7/"><strong>vllm-ascend 协议适配</strong></a></td><td><code>vllm-ascend</code></td><td><span class="status"><span class="dot dot-gray"></span>本地验证（可选）</span></td><td>解除复合协议硬编码限制，并对 V4.1 大量小块拉取自动切分防超时。</td></tr>
-          <tr><td><a href="./req-12-3gen-stress-redlines/"><strong>三代昇腾压测基准与红线</strong></a></td><td>跨仓实测基准</td><td><span class="status"><span class="dot dot-green"></span>实机压测完结</span></td><td>汇总 A5/A3/A2 110 芯满载成绩与 4 条生产必防红线。</td></tr>
+          <tr><td><a href="./req-01-l2-affinity/"><strong>L2 KV 亲和调度</strong></a></td><td>一、已合 PR 验证与修复</td><td><span class="status"><span class="dot dot-green"></span>v3.3.0 已合入</span></td><td>补齐 PD 分离与共享池注册、ZMQ 并发、淘汰一致性与 <code>global_hit</code> 本地块统计。</td></tr>
+          <tr><td><a href="./req-02-kv-migration/"><strong>KV 缓存迁移与缩容</strong></a></td><td>二、既有方案跟踪与重构</td><td><span class="status"><span class="dot dot-blue"></span>跟踪 #1622/#1847 · 提出三路线</span></td><td>解剖原版 19 项缺陷归属，并提出方案二++ / 方案一 / DaemonSet 三套缩容排空方案。</td></tr>
+          <tr><td><a href="./req-03-d11-virtual-clock/"><strong>高并发虚拟时钟调度</strong></a></td><td>三、未合入新需求/新方案</td><td><span class="status"><span class="dot dot-gray"></span>未合主干（待筛选）</span></td><td>消除 64–80 高并发下盲目驱逐热对话导致的命中率骤降与吞吐回撤。</td></tr>
+          <tr><td><a href="./req-04-e08-d02-hot-shield/"><strong>热前缀防惊群与热保护</strong></a></td><td>三、未合入新需求/新方案</td><td><span class="status"><span class="dot dot-gray"></span>未合主干（待筛选）</span></td><td>合并并发冷长前缀计算，保护高命中多轮续写不被误判拥塞而驱逐。</td></tr>
+          <tr><td><a href="./req-05-d01-d05-queue-gate/"><strong>短请求分流与队列门控</strong></a></td><td>三、未合入新需求/新方案</td><td><span class="status"><span class="dot dot-gray"></span>未合主干（待筛选）</span></td><td>隔离短请求与 128K 长任务排队，消除队头阻塞。</td></tr>
+          <tr><td><a href="./req-06-v41-smallblock-turbo/"><strong>V4.1 超小块传输加速</strong></a></td><td>三、未合入新需求/新方案</td><td><span class="status"><span class="dot dot-gray"></span>未合主干（待筛选）</span></td><td>优化 O(1) 小块分配、URMA 批量拷贝与租约条件变量唤醒。</td></tr>
+          <tr><td><a href="./req-07-tiered-l2-topo/"><strong>超节点分级拓扑选宿</strong></a></td><td>三、未合入新需求/新方案</td><td><span class="status"><span class="dot dot-gray"></span>未合主干（待筛选）</span></td><td>三级拓扑感知降低跨超节点溢流，放行 A5 UnifiedBus 协议与 1GB 对齐。</td></tr>
+          <tr><td><a href="./req-08-e07-zmq-events/"><strong>ZMQ 因果事件与批合并</strong></a></td><td>三、未合入新需求/新方案</td><td><span class="status"><span class="dot dot-gray"></span>未合主干（待筛选）</span></td><td>高优抢占发送驱逐事件、批合并压缩流量并支持多模型动态标签。</td></tr>
+          <tr><td><a href="./req-09-pool-guard-suite/"><strong>存储池准入与坏块防护</strong></a></td><td>三、未合入新需求/新方案</td><td><span class="status"><span class="dot dot-gray"></span>未合主干（待筛选）</span></td><td>TinyLFU 防冷刷 SSD、多租户配额隔离、热点多副本与 ARMv8 CRC32C 校验。</td></tr>
+          <tr><td><a href="./req-10-r01-agent-hint/"><strong>Agent 软锁高并发优化</strong></a></td><td>三、未合入新需求/新方案</td><td><span class="status"><span class="dot dot-gray"></span>未合主干（待筛选）</span></td><td>消除 256 核下全局锁遍历瓶颈，16 线程吞吐提升 153 倍。</td></tr>
+          <tr><td><a href="./req-11-vllm-ascend-g7/"><strong>vllm-ascend 协议适配</strong></a></td><td>三、未合入新需求/新方案</td><td><span class="status"><span class="dot dot-gray"></span>未合主干（待筛选）</span></td><td>解除复合协议硬编码限制，并对 V4.1 大量小块拉取自动切分防超时。</td></tr>
+          <tr><td><a href="./req-12-3gen-stress-redlines/"><strong>三代昇腾压测基准与红线</strong></a></td><td>三、压测基准与运维红线</td><td><span class="status"><span class="dot dot-green"></span>实机压测完结</span></td><td>汇总 A5/A3/A2 110 芯满载成绩与 4 条生产必防红线。</td></tr>
         </tbody>
       </table>
     </div>

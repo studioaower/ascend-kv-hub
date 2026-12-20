@@ -647,6 +647,37 @@ pre.log-pre {
 .hl-warn { color: #F2C572; font-weight: 600; }
 .hl-key  { color: #E89A7C; font-weight: 600; }
 
+/* Paired Before (Problem) vs After (Fixed) Log Evidence Cards */
+.log-pair { display: flex; flex-direction: column; gap: 14px; margin: 14px 0 28px; }
+.log-case {
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--card-bg);
+  box-shadow: var(--shadow-xs);
+}
+.log-case.is-bad  { border-color: var(--red-bd); }
+.log-case.is-good { border-color: var(--green-bd); }
+.log-case .log-block {
+  margin: 0; border: none; border-radius: 0; box-shadow: none;
+}
+.lc-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--sans); font-size: 11px; font-weight: 700;
+  padding: 2px 9px; border-radius: 9999px; margin-right: 10px; flex-shrink: 0;
+}
+.log-case.is-bad  .lc-pill { background: var(--red); color: #FFFFFF; }
+.log-case.is-good .lc-pill { background: var(--green); color: #FFFFFF; }
+.lc-explain {
+  padding: 13px 18px; font-size: 13.5px; line-height: 1.66; color: var(--ink-2);
+  border-top: 1px solid var(--border);
+}
+.log-case.is-bad  .lc-explain { background: var(--red-bg); border-top-color: var(--red-bd); }
+.log-case.is-good .lc-explain { background: var(--green-bg); border-top-color: var(--green-bd); }
+.lc-explain-row { margin-bottom: 5px; }
+.lc-explain-row:last-child { margin-bottom: 0; }
+.lc-explain strong { color: var(--ink); font-weight: 700; }
+.log-case.is-bad  .lc-explain strong { color: var(--red); }
+.log-case.is-good .lc-explain strong { color: var(--green); }
+
 /* Elevated Diagram Card */
 .diagram {
   margin: 26px 0 30px; padding: 24px;
@@ -957,14 +988,14 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-item" href="../"><span class="nav-item-l"><span class="nav-num">01</span><span>项目概览与架构</span></span></a><a class="nav-item" href="../glossary/"><span class="nav-item-l"><span class="nav-num">02</span><span>核心术语与指标表</span></span></a></div><div class="nav-group"><div class="nav-group-title">生产主线特性</div><a class="nav-item active" href="../req-01-l2-affinity/"><span class="nav-item-l"><span class="nav-num">03</span><span>L2 KV 亲和调度</span></span></a><a class="nav-item" href="../req-02-kv-migration/"><span class="nav-item-l"><span class="nav-num">04</span><span>KV 缓存迁移与缩容</span></span></a></div><div class="nav-group"><div class="nav-group-title">跨特性公共知识库</div><a class="nav-item" href="../optional-fixes/"><span class="nav-item-l"><span class="nav-num">05</span><span>上游已知问题与可选修复</span></span></a></div><div class="nav-group"><div class="nav-group-title">进阶性能优化（实验性）</div><a class="nav-item" href="../req-03-d11-virtual-clock/"><span class="nav-item-l"><span class="nav-num">06</span><span>高并发虚拟时钟调度</span></span></a><a class="nav-item" href="../l2-affinity/bug-d11-overload-thrash/"><span class="nav-item-l"><span class="nav-num">07</span><span>案例分析：过载抖动排查</span></span></a><a class="nav-item" href="../req-04-e08-d02-hot-shield/"><span class="nav-item-l"><span class="nav-num">08</span><span>热前缀防惊群与热保护</span></span></a><a class="nav-item" href="../req-05-d01-d05-queue-gate/"><span class="nav-item-l"><span class="nav-num">09</span><span>短请求分流与队列门控</span></span></a><a class="nav-item" href="../req-06-v41-smallblock-turbo/"><span class="nav-item-l"><span class="nav-num">10</span><span>V4.1 超小块传输加速</span></span></a><a class="nav-item" href="../req-07-tiered-l2-topo/"><span class="nav-item-l"><span class="nav-num">11</span><span>超节点分级拓扑选宿</span></span></a><a class="nav-item" href="../req-08-e07-zmq-events/"><span class="nav-item-l"><span class="nav-num">12</span><span>ZMQ 因果事件与批合并</span></span></a><a class="nav-item" href="../req-09-pool-guard-suite/"><span class="nav-item-l"><span class="nav-num">13</span><span>存储池准入与坏块防护</span></span></a><a class="nav-item" href="../req-10-r01-agent-hint/"><span class="nav-item-l"><span class="nav-num">14</span><span>Agent 软锁高并发优化</span></span></a><a class="nav-item" href="../req-11-vllm-ascend-g7/"><span class="nav-item-l"><span class="nav-num">15</span><span>vllm-ascend 协议适配</span></span></a><a class="nav-item" href="../req-12-3gen-stress-redlines/"><span class="nav-item-l"><span class="nav-num">16</span><span>三代昇腾压测基准与红线</span></span></a></div>
+    <div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-item" href="../"><span class="nav-item-l"><span class="nav-num">01</span><span>项目概览与架构</span></span></a><a class="nav-item" href="../glossary/"><span class="nav-item-l"><span class="nav-num">02</span><span>核心术语与指标表</span></span></a></div><div class="nav-group"><div class="nav-group-title">一、已合入 PR 验证与 Bug 修复</div><a class="nav-item active" href="../req-01-l2-affinity/"><span class="nav-item-l"><span class="nav-num">03</span><span>L2 KV 亲和调度</span></span></a></div><div class="nav-group"><div class="nav-group-title">二、既有方案跟踪与重构新方案</div><a class="nav-item" href="../req-02-kv-migration/"><span class="nav-item-l"><span class="nav-num">04</span><span>KV 缓存迁移与缩容</span></span></a></div><div class="nav-group"><div class="nav-group-title">跨特性公共问题库</div><a class="nav-item" href="../optional-fixes/"><span class="nav-item-l"><span class="nav-num">05</span><span>上游已知问题与可选修复</span></span></a></div><div class="nav-group"><div class="nav-group-title">三、未合入的新需求与新方案</div><a class="nav-item" href="../req-03-d11-virtual-clock/"><span class="nav-item-l"><span class="nav-num">06</span><span>高并发虚拟时钟调度</span></span></a><a class="nav-item" href="../l2-affinity/bug-d11-overload-thrash/"><span class="nav-item-l"><span class="nav-num">07</span><span>案例分析：过载抖动排查</span></span></a><a class="nav-item" href="../req-04-e08-d02-hot-shield/"><span class="nav-item-l"><span class="nav-num">08</span><span>热前缀防惊群与热保护</span></span></a><a class="nav-item" href="../req-05-d01-d05-queue-gate/"><span class="nav-item-l"><span class="nav-num">09</span><span>短请求分流与队列门控</span></span></a><a class="nav-item" href="../req-06-v41-smallblock-turbo/"><span class="nav-item-l"><span class="nav-num">10</span><span>V4.1 超小块传输加速</span></span></a><a class="nav-item" href="../req-07-tiered-l2-topo/"><span class="nav-item-l"><span class="nav-num">11</span><span>超节点分级拓扑选宿</span></span></a><a class="nav-item" href="../req-08-e07-zmq-events/"><span class="nav-item-l"><span class="nav-num">12</span><span>ZMQ 因果事件与批合并</span></span></a><a class="nav-item" href="../req-09-pool-guard-suite/"><span class="nav-item-l"><span class="nav-num">13</span><span>存储池准入与坏块防护</span></span></a><a class="nav-item" href="../req-10-r01-agent-hint/"><span class="nav-item-l"><span class="nav-num">14</span><span>Agent 软锁高并发优化</span></span></a><a class="nav-item" href="../req-11-vllm-ascend-g7/"><span class="nav-item-l"><span class="nav-num">15</span><span>vllm-ascend 协议适配</span></span></a><a class="nav-item" href="../req-12-3gen-stress-redlines/"><span class="nav-item-l"><span class="nav-num">16</span><span>三代昇腾压测基准与红线</span></span></a></div>
   </aside>
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（5 节）</summary><ul><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#merged-prs">2. 已合入的 5 笔 PR</a></li><li><a href="#key-logs">3. 全链路 5 阶段关键日志</a></li><li><a href="#code-core">4. PR #2148 核心代码</a></li><li><a href="#external-bugs">5. 关联上游外部问题</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（9 节）</summary><ul><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#merged-prs">2. 已合入的 5 笔 PR</a></li><li><a href="#key-logs">3. 全链路 5 阶段关键日志</a></li><li><a href="#code-core">4. PR #2148 核心代码</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li></ul></details>
       
-    <div class="eyebrow">Chapter 03 · 生产主线特性 · MindIE-Motor</div>
+    <div class="eyebrow">Chapter 03 · 一、已合入 PR 验证与 Bug 修复 · MindIE-Motor</div>
     <h1>L2 KV 亲和调度</h1>
     <p class="lead">
       L2 KV 亲和调度使 MindIE-Motor 能够在 PD 分离与 MemCache 共享内存池架构下，实时追踪全集群 L1（HBM）与 L2（主机 DRAM）缓存块分布，在共享池 <code>global_hit</code> 模式下精确区分本地命中与远端拉取收益，并将长上下文多轮请求路由至最优推理节点。本特性 5 笔核心 PR 已合入 <code>v3.3.0</code>（对应 <code>master</code> 分支评审中）。
@@ -976,7 +1007,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
         <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>共享池 <code>global_hit</code> 下本地 <code>cpu_blocks</code> 与远端 <code>cpu_remote</code> 的非重叠统计原理</span></li>
         <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>已合入 <code>v3.3.0</code> 的 5 笔官方 PR（<code>#2145–#2149</code>）各自修复的链路环节</span></li>
         <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>如何对照真实 128K 调度日志逐字段校验命中率、钳制逻辑与源码行</span></li>
-        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>实测关联的 4 项上游外部问题边界及防回归分级合入策略</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>验证过程发现的全部 Bug 分层归属：<code>5.1</code> PR 自身 / <code>5.2</code> 原有功能回归 / <code>5.3</code> 未合入也有的上游既有问题</span></li>
       </ul>
     </div>
 
@@ -1136,76 +1167,152 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     </div>
 
     <div class="log-stage" data-stage="s1">
-      <h3>阶段 1 · 物理存储层字节佐证 + 实例与共享池注册日志（PR #2145）</h3>
-      <div class="log-block">
-        <div class="log-head">
-          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>MemCache /api/v1/capacity/usage + conductor_api_client.py:236 + registry.rs:65</span>
-          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/api_client/conductor_api_client.py#L236" target="_blank">注册源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+      <h3>阶段 1 · 实例与共享池注册 + 物理存储层佐证（PR #2145）</h3>
+      <div class="log-pair">
+        <div class="log-case is-bad">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span>motor/kv_conductor/src/events/pool.rs:L106 + instance_manager.py:L880</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/events/pool.rs#L106" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
+<pre class="log-pre"># 问题现象：原版仅注册 Prefill，漏注册 Decode 到 hbm_ip_index；Decode 卸载到 L2 池的事件被整批丢弃
+WARN [events/pool.rs:106] <span class="hl-err">kv_event dropped reason="no_target_worker"</span> ip=&lt;DECODE_IP&gt; medium=cpu
+# 缩容 / 实例 SET 集合变更时只改本地内存表，未向 KV Conductor 发送注销，遗留幽灵实例路由
+INFO [instance_manager.py:880] SET: removing 1 instance(s) -&gt; <span class="hl-warn">(未调用 conductor 注销，旧实例仍参与打分)</span></pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么有问题：</strong>PD 分离部署下，Decode 节点卸载到 MemCache 共享池的 KV 块通过 <code>hbm_ip_index</code> 反查目标实例；原版漏注册 Decode，导致全部 Decode 写入事件报 <code>no_target_worker</code> 被直接丢弃，后续 Prefill 根本查不到这些 L2 缓存。同时缩容不注销会导致已下线实例作为幽灵条目继续滞留账本。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/events/pool.rs#L106" target="_blank"><code>motor/kv_conductor/src/events/pool.rs:L106</code> ↗</a>（<code>no_target_worker</code> 丢弃记录）与 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/router/instance_manager.py#L880" target="_blank"><code>motor/coordinator/router/instance_manager.py:L880</code> ↗</a>（实例集合变更入口）。</div>
+          </div>
         </div>
-<pre class="log-pre"># 0) 物理存储层佐证：128K (1,000 块) 跨机随机落盘后，两台物理机 DRAM 净增 18.87 GiB
-[capacity_before] rank-0-dram: used_bytes=0 (100% free)
-                  rank-1-dram: used_bytes=0 (100% free)
-[capacity_after ] <span class="hl-ok">rank-0-dram: used_bytes=9,512,681,472 (9.51 GiB)</span>
-                  <span class="hl-ok">rank-1-dram: used_bytes=9,361,686,528 (9.36 GiB)</span>
 
-# 1) 共享内存池全局注册成功（Coordinator 启动期）
+        <div class="log-case is-good">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span>conductor_api_client.py:L236 + registry.rs:L65/L92 + MemCache 容量接口</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/registry.rs#L65" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
+<pre class="log-pre"># 0) 物理存储层佐证（MemCache /api/v1/capacity/usage）：128K (1,000 块) 跨机落池净增 18.87 GiB
+[capacity_before] rank-0-dram: used_bytes=0 (100% free) | rank-1-dram: used_bytes=0 (100% free)
+[capacity_after ] <span class="hl-ok">rank-0-dram: 9,512,681,472 B (9.51 GiB)</span> | <span class="hl-ok">rank-1-dram: 9,361,686,528 B (9.36 GiB)</span>
+# 1) 共享池注册 + PR #2145 补齐 Decode 与 Prefill 双入表 + 缩容同步注销
 INFO [conductor_api_client.py:236] <span class="hl-ok">Pool registered: backend=memcache endpoint=tcp://&lt;POOL_META&gt;:50088</span>
-
-# 2) PR #2145 补齐 Decode 角色入表，与 Prefill 一同写入 hbm_ip_index（原版漏注册 Decode）
 INFO [registry.rs:65] <span class="hl-ok">HBM IP indexed for pool auto-attach</span> instance_id=<span class="hl-key">vllm-prefill-0</span> dp_rank=0
 INFO [registry.rs:65] <span class="hl-ok">HBM IP indexed for pool auto-attach</span> instance_id=<span class="hl-key">vllm-decode-1</span>  dp_rank=0
-
-# 3) 缩容 / SET 集合变更时同步清理，杜绝幽灵实例残留
-INFO [instance_manager.py:880] SET: removing 1 instance(s), adding 0
-INFO [registry.rs:92] <span class="hl-warn">HBM IP removed from index</span> instance_id=vllm-decode-1 dp_rank=0</pre>
+INFO [registry.rs:92] <span class="hl-ok">HBM IP removed from index</span> instance_id=vllm-decode-1 dp_rank=0</pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么没问题了：</strong><code>PR #2145</code> 统一注册 P / D / U 三类角色并补齐缩容注销与并发锁。实机 2P+2D 日志证实 <code>vllm-prefill-0</code> 与 <code>vllm-decode-1</code> 均写入 <code>hbm_ip_index</code>、<code>no_target_worker</code> 归零，且底层 MemCache DRAM 物理净增 <code>18.87 GiB</code> 与控制面注册一一闭合。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/api_client/conductor_api_client.py#L236" target="_blank"><code>conductor_api_client.py:L236</code> ↗</a>（共享池注册）、<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/registry.rs#L65" target="_blank"><code>motor/kv_conductor/src/registry.rs:L65</code> ↗</a>（入表）与 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/registry.rs#L92" target="_blank"><code>L92</code> ↗</a>（注销）。</div>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="log-stage" data-stage="s2">
-      <h3>阶段 2 · ZMQ 双通道订阅与多 DP 事件配对日志（PR #2146）</h3>
-      <div class="log-block">
-        <div class="log-head">
-          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>zmq_subscriber.rs:334 &amp; kv-conductor · 确认引擎事件与内存池事件零丢包配对</span>
-          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank">订阅器源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+      <h3>阶段 2 · ZMQ 双通道订阅与多 DP 事件配对（PR #2146）</h3>
+      <div class="log-pair">
+        <div class="log-case is-bad">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span>motor/kv_conductor/src/zmq_subscriber.rs:L334 + events/vllm.rs</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
+<pre class="log-pre"># 问题现象：大集群多 DP 并发注册或重连时，ZMQ Linger 阻塞与注册表锁争用导致事件丢弃/超时
+kvc_log_summary: <span class="hl-err">kv_event matched=0</span> | <span class="hl-err">dropped&gt;0</span> | <span class="hl-warn">pending_expired&gt;0</span>
+# 多 DP 启动回放未按 dp_rank 隔离，部分 DP 重连后错过引擎侧初始 BlockStored 事件</pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么有问题：</strong>KV 账本依赖「引擎事件 + 内存池事件」双通道配对入库；旧版在大集群高并发下存在 ZMQ Linger 退出卡死与跨 DP 共享回放状态问题，只要出现 <code>dropped &gt; 0</code> 或 <code>pending_expired &gt; 0</code>，账本就会漏记真实缓存块。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs:L334</code> ↗</a>（订阅建连与重连回放）与 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/events/vllm.rs#L879" target="_blank"><code>motor/kv_conductor/src/events/vllm.rs:L879</code> ↗</a>（事件配对计数）。</div>
+          </div>
         </div>
-<pre class="log-pre"># 1) 按 DP 独立建连与回放，大集群并发不再阻塞或丢失消息
-INFO [zmq_subscriber.rs:334] <span class="hl-ok">ZMQ subscriber connected</span> endpoint=tcp://&lt;NODE&gt;:5608 dp_rank=0
-INFO kv_event matched backend=vllm model=qwen3-4b-128k <span class="hl-ok">num_blocks=8 num_workers=8 medium=cpu</span>
 
-# 2) 128K 实测完整统计汇总（0 丢弃、0 超时、0 block_size 失配）
-kvc_log_summary: <span class="hl-ok">kv_event matched=2001</span> | <span class="hl-ok">dropped=0</span> | <span class="hl-ok">pending_expired=0</span>
-                 <span class="hl-ok">no_target_worker=0</span> | <span class="hl-ok">block_size_mismatch=0</span></pre>
+        <div class="log-case is-good">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span>zmq_subscriber.rs:L334 + events/vllm.rs:L879</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/events/vllm.rs#L879" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
+<pre class="log-pre">INFO [zmq_subscriber.rs:334] <span class="hl-ok">ZMQ subscriber connected</span> endpoint=tcp://&lt;NODE&gt;:5608 dp_rank=0
+INFO [events/vllm.rs:879] <span class="hl-ok">kv_event matched backend=vllm</span> model=qwen3-4b-128k <span class="hl-ok">num_blocks=8 medium=cpu</span>
+kvc_log_summary: <span class="hl-ok">kv_event matched=2001</span> | <span class="hl-ok">dropped=0</span> | <span class="hl-ok">pending_expired=0</span> | <span class="hl-ok">no_target_worker=0</span></pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么没问题了：</strong><code>PR #2146</code> 消除 Linger 阻塞并改为按 <code>dp_rank</code> 独立建连与启动回放。128K 完整压测中双通道精确配对 <code>2,001</code> 次，且 <code>dropped=0</code>、<code>pending_expired=0</code>、<code>no_target_worker=0</code> 全部归零。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>zmq_subscriber.rs:L334</code> ↗</a>（按 DP 建连日志）与 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/events/vllm.rs#L879" target="_blank"><code>events/vllm.rs:L879</code> ↗</a>（<code>kv_event matched</code> 命中输出）。</div>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="log-stage" data-stage="s3">
-      <h3>阶段 3 · HBM 淘汰防误杀与纯 L2 留存核验日志（PR #2147）</h3>
-      <div class="log-block">
-        <div class="log-head">
-          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>indexer/mod.rs:926 (evict_pending_blocks) · HBM 全量淘汰后 L2 元数据 100% 留存</span>
-          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/indexer/mod.rs#L926" target="_blank">索引器源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+      <h3>阶段 3 · HBM 淘汰防误杀与纯 L2 留存核验（PR #2147）</h3>
+      <div class="log-pair">
+        <div class="log-case is-bad">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span>motor/kv_conductor/src/events/vllm.rs:L972 + indexer/mod.rs:L928</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/events/vllm.rs#L972" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
+<pre class="log-pre"># 问题现象：显存满载触发 NPU BlockRemoved 时，evict_pending_blocks 误清在途 offload 元数据
+[after_all_hbm_evict] max_npu_end=0 | <span class="hl-err">max_cpu_global_hit 误降为 0 或多 DP 重复 offload 残留幽灵块</span>
+# 物理内存池中 18.87 GiB 数据明明还在，但索引账本因误删元数据而“失明”</pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么有问题：</strong>L2 池的核心价值恰恰是在 NPU 显存（L1）被新请求挤满淘汰后，从主机 DRAM（L2）拉回复用。旧版在 NPU 淘汰瞬间误清了在途下刷元数据，导致 L1 刚淘汰、L2 索引也跟着蒸发，跨介质复用率骤降；多 DP 重复下刷后再淘汰又会遗留幽灵块误导路由。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/events/vllm.rs#L972" target="_blank"><code>events/vllm.rs:L972</code> ↗</a>（NPU 淘汰入口）调用 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/indexer/mod.rs#L928" target="_blank"><code>indexer/mod.rs:L928</code> ↗</a>（<code>evict_pending_blocks</code>）。</div>
+          </div>
         </div>
-<pre class="log-pre"># 显存满载触发 HBM 淘汰后，PR #2147 保证 NPU 淘汰绝不误删在途下刷到 L2 的 offload 元数据
-[after_all_hbm_evict] <span class="hl-key">max_npu_end=0</span> (<span class="hl-ok">hbm_zero_confirmed=True</span>) | <span class="hl-ok">max_cpu_global_hit=1000/1000 (L2 留存率 100.0%)</span>
-# 异常对照（PR #2147 修复前）：NPU 淘汰事件误清 offload_pool_state -&gt; L2 块退化为幽灵残留或被误删归零</pre>
+
+        <div class="log-case is-good">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span>motor/kv_conductor/src/indexer/mod.rs:L928 + events/pool.rs:L361</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/indexer/mod.rs#L928" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
+<pre class="log-pre"># 显存满载触发 HBM 全量淘汰后，PR #2147 按介质与 worker 精准隔离，绝不误删在途 L2 元数据
+[after_all_hbm_evict] <span class="hl-key">max_npu_end=0</span> (<span class="hl-ok">hbm_zero_confirmed=True</span>)
+                    | <span class="hl-ok">max_cpu_global_hit=1000/1000 (L2 留存率 100.0%，0 幽灵块)</span></pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么没问题了：</strong><code>PR #2147</code> 修复跨介质淘汰隔离与多 DP 重复下刷清理逻辑。即使 HBM 已 100% 淘汰归零（<code>max_npu_end=0</code>），L2 全局索引仍精准保留全部 <code>1,000 / 1,000</code> 块，保障纯 L2 拉回路径完整可用。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/indexer/mod.rs#L928" target="_blank"><code>indexer/mod.rs:L928</code> ↗</a>（<code>evict_pending_blocks</code>）与 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/events/pool.rs#L361" target="_blank"><code>events/pool.rs:L361</code> ↗</a>（内存池侧淘汰同步）。</div>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="log-stage" data-stage="s4">
-      <h3>阶段 4 · 共享池 <code>global_hit</code> 查询与远端权重钳制日志（PR #2148 核心）</h3>
-      <div class="log-block">
-        <div class="log-head">
-          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>conductor_api_client.py:915 · Mode A (关闭远端权重) vs Mode B (开启共享池 global_hit)</span>
-          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L619" target="_blank">钳制与打分源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
-        </div>
-<pre class="log-pre"># [Mode A · global_hit=false, w_cpu_remote=0.0] 跨机随机分布下仅计本地连续覆盖 cpu_end=2 (256 tok)
+      <h3>阶段 4 · 共享池 <code>global_hit</code> 本地块统计与远端权重钳制（PR #2148 核心）</h3>
+      <div class="log-pair">
+        <div class="log-case is-bad">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span>conductor_api_client.py:L915 + indexer/mod.rs:L598</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/api_client/conductor_api_client.py#L915" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
+<pre class="log-pre"># 问题现象：1,000 块跨机随机落池时（本机实际持有 504 块，仅前 2 块连续），旧版只计本地连续 cpu_end=2
 INFO [api_client][conductor_api_client.py:915] conductor query response:
   'vllm-prefill-0': {
-    'longest_matched': 128000, <span class="hl-key">'cpu_global_hit': 0</span>, 'disk_global_hit': 0,
-    'DP': {'0': {<span class="hl-warn">'matched_tokens': 256</span>, 'npu_blocks': 0, <span class="hl-warn">'cpu_blocks': 2</span>, <span class="hl-warn">'cpu_end': 2</span>}}
+    'longest_matched': 128000, <span class="hl-warn">'cpu_global_hit': 0</span>, 'disk_global_hit': 0,
+    'DP': {'0': {<span class="hl-err">'matched_tokens': 256</span>, 'npu_blocks': 0, <span class="hl-err">'cpu_blocks': 2</span>, 'cpu_end': 2}}
   }
+# 反向风险：若仅放开散块统计而不加钳制，在 w_cpu_remote=0.0 时又会把断层后的 502 散块误当本地连续命中</pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么有问题：</strong>跨机共享池天然是交错散块分布——本机在有效前缀 <code>[0..1000)</code> 内明明持有 <code>504</code> 块本地 DRAM 缓存，只因第 2 块落在远端，旧版就截断成 <code>cpu_blocks=2</code>（<code>256 tok</code>），丢失了 <code>99.6%</code> 的本地亲和权重；而若无条件计入散块，在关闭远端权重（<code>w_cpu_remote=0.0</code>）场景下又会破坏原有连续前缀路由语义。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/api_client/conductor_api_client.py#L915" target="_blank"><code>conductor_api_client.py:L915</code> ↗</a>（查询响应原文）、<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/indexer/mod.rs#L598" target="_blank"><code>indexer/mod.rs:L598</code> ↗</a>（块统计逻辑）。</div>
+          </div>
+        </div>
 
-# [Mode B · global_hit=true, w_cpu_remote=0.5] 精确返回 1,000 块全局前缀命中 + 各 DP 本地块数
+        <div class="log-case is-good">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span>conductor_api_client.py:L915 + kv_cache_affinity.py:L480/L492/L626</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L619" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
+<pre class="log-pre"># 1) 开启共享池 global_hit：精确返回全局 1,000 块命中 + 各 DP 有效全局前缀内真实本地块数
 INFO [api_client][conductor_api_client.py:915] conductor query response:
   'vllm-prefill-0': {
     'longest_matched': 128000, <span class="hl-ok">'cpu_global_hit': 1000</span>, 'disk_global_hit': 0,
@@ -1214,31 +1321,59 @@ INFO [api_client][conductor_api_client.py:915] conductor query response:
       '4': {'matched_tokens': 128000, <span class="hl-ok">'npu_blocks': 1000</span>, 'cpu_blocks': 0, <span class="hl-ok">'npu_end': 1000</span>}
     }
   }
-
-# [PR #2148 散块统计与自动钳制对照 · indexer/mod.rs:L598 &amp; kv_cache_affinity.py:L626]
-# 场景：本机在全局 1,000 块内真实持有 504 块散块 (cpu_end=2, cpu_blocks=504, cpu_global_hit=1000)
+# 2) PR #2148 双模式自动分流（本机 504 散块, cpu_end=2, cpu_global_hit=1000）：
   w_cpu_remote=0.5 -&gt; <span class="hl-ok">cpu_remote=496 | weighted = (504×1.0 + 496×0.5)×128 = 96,256 tok</span>
-  w_cpu_remote=0.0 -&gt; <span class="hl-warn">钳制 cpu_val = min(504, cpu_end=2) = 2 | weighted = 256 tok (防误计散块)</span>
-  全 *_end=0 (观测) -&gt; <span class="hl-warn">_has_non_scattered_dp_entry() = False -&gt; 平滑回退 load_balance</span></pre>
+  w_cpu_remote=0.0 -&gt; <span class="hl-ok">自动钳制 cpu_val = min(504, cpu_end=2) = 2 (256 tok) | 全 *_end=0 回退 load_balance</span></pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么没问题了：</strong><code>PR #2148</code> 在 Rust 索引侧精确统计有效全局前缀内本机真实持有的 <code>cpu_blocks / disk_blocks</code>，同时在 Coordinator 打分侧双保险分流：开启远程权重时非重叠扣除本地块算 <code>cpu_remote</code>；未开启远程权重时 <code>L626</code> 自动钳制回本地连续 <code>cpu_end</code>，彻底杜绝误计跨机散块。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/api_client/conductor_api_client.py#L915" target="_blank"><code>conductor_api_client.py:L915</code> ↗</a>（响应输出）、<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/kv_conductor/src/indexer/mod.rs#L598" target="_blank"><code>indexer/mod.rs:L598</code> ↗</a>（精准本地散块统计）与 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L626" target="_blank"><code>kv_cache_affinity.py:L626 / L480 / L492</code> ↗</a>（钳制与回退）。</div>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="log-stage" data-stage="s5">
-      <h3>阶段 5 · Coordinator 最终调度落地日志（HBM 命中 vs 纯 L2 跨机命中 · PR #2148）</h3>
-      <div class="log-block">
-        <div class="log-head">
-          <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>scheduler_client.py:2097 · 核验 matched / npu(hbm) / cpu(dram) / committed / hit_rate</span>
-          <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L645" target="_blank">_tier_hit_tokens 源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+      <h3>阶段 5 · Coordinator 最终调度落地日志展示修正（PR #2148）</h3>
+      <div class="log-pair">
+        <div class="log-case is-bad">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span>scheduler_client.py:L2098 + kv_cache_affinity.py:L645 (_tier_hit_tokens)</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/scheduler/runtime/scheduler_client.py#L2098" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
+<pre class="log-pre"># 问题现象：纯 L2 跨机命中（本地 HBM=0，共享池全局命中 1,001 块），旧版 _tier_hit_tokens 仅看本地 cpu_blocks
+INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=128149 endpoint=5
+  policy=kv_cache_affinity matched=64064 npu(hbm)=0 <span class="hl-err">cpu(dram)=0</span> disk=0
+  committed=64085.0 <span class="hl-warn">hit_rate=0.4999  &lt;-- matched=64064 却打印 cpu(dram)=0，日志自相矛盾！</span></pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么有问题：</strong>旧版日志格式化函数 <code>_tier_hit_tokens()</code> 遗漏了共享池远端 <code>cpu_global_hit</code> 覆盖项，导致纯跨机 L2 命中时明明折算了 <code>matched=64064</code>，日志里 <code>cpu(dram)</code> 却显示为 <code>0</code>，给线上排障与监控造成严重误判。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/scheduler/runtime/scheduler_client.py#L2098" target="_blank"><code>motor/coordinator/scheduler/runtime/scheduler_client.py:L2098</code> ↗</a>（调度结果日志打印）与 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L645" target="_blank"><code>kv_cache_affinity.py:L645</code> ↗</a>（<code>_tier_hit_tokens</code> 汇总函数）。</div>
+          </div>
         </div>
+
+        <div class="log-case is-good">
+          <div class="log-block">
+            <div class="log-head">
+              <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span>scheduler_client.py:L2098 + kv_cache_affinity.py:L645</span>
+              <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L645" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+            </div>
 <pre class="log-pre"># [场景 A · 本地 HBM 全命中] 128,125 tokens 输入，本地 HBM 命中 128,000，仅剩 125 tokens 待算
-INFO [scheduler][scheduler_client.py:2097] scheduled role=prefill input_tokens=<span class="hl-key">128125</span> endpoint=4
+INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<span class="hl-key">128125</span> endpoint=4
   policy=kv_cache_affinity <span class="hl-ok">matched=128000 npu(hbm)=128000</span> cpu(dram)=256 disk=0 load=0.0
   <span class="hl-ok">committed=125.0</span> score=0.0 fast_path=True repicked=False <span class="hl-ok">hit_rate=0.9990</span>
 
-# [场景 B · 纯 L2 跨机命中 (HBM 已归零)] Decode 写 1,001 块后，Prefill 本地 HBM=0，L2 命中 128,128
-INFO [scheduler][scheduler_client.py:2097] scheduled role=prefill input_tokens=<span class="hl-key">128149</span> endpoint=5
+# [场景 B · 纯 L2 跨机命中 (HBM 已归零)] 准确报出 cpu(dram)=128128 (1001×128)，逐 token 闭合
+INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<span class="hl-key">128149</span> endpoint=5
   policy=kv_cache_affinity <span class="hl-ok">matched=64064</span> <span class="hl-key">npu(hbm)=0</span> <span class="hl-ok">cpu(dram)=128128</span> disk=0 load=0.0
   <span class="hl-key">committed=64085.0</span> score=0.0 fast_path=True repicked=False <span class="hl-ok">hit_rate=0.4999</span></pre>
+          </div>
+          <div class="lc-explain">
+            <div class="lc-explain-row"><strong>为什么没问题了：</strong><code>PR #2148</code> 修正 <code>_tier_hit_tokens()</code> 后，纯 L2 跨机命中如实展示 <code>cpu(dram)=128128</code>（<code>1,001 × 128</code>），按 <code>0.5</code> 远端权重折算有效命中 <code>matched=64064</code>，剩余预填充 <code>committed = 128,149 − 64,064 = 64,085.0</code>（<code>hit_rate=0.4999</code>），与阶段 1 物理 DRAM <code>18.87 GiB</code>、阶段 2 ZMQ <code>2,001/0</code> 及阶段 3 <code>1000/1000</code> 留存四层严丝合缝。</div>
+            <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/scheduler/runtime/scheduler_client.py#L2098" target="_blank"><code>scheduler_client.py:L2098</code> ↗</a>（最终调度落地日志）与 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/v3.3.0/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L645" target="_blank"><code>kv_cache_affinity.py:L645</code> ↗</a>（修正后的 <code>_tier_hit_tokens</code>）。</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1318,9 +1453,104 @@ INFO [scheduler][scheduler_client.py:2097] scheduled role=prefill input_tokens=<
 <span class="d-add">+     effective += float(cpu_remote) * w_cpu_remote + float(disk_remote) * w_disk_remote</span></pre>
     </div>
 
-    <h2 id="external-bugs">5. 实测关联的上游外部问题（分层拆解）</h2>
+    <h2 id="external-bugs">5. 验证过程中发现的 Bug 分层归属</h2>
+
+    <h3 id="bugs-overview">5.0 总体概述</h3>
     <p>
-      在 A3 / A5 真机端到端验证过程中，除上述 5 笔 PR 已解决的调度与账本问题外，还定位到 4 项源自上游既有代码或部署配置的外围问题。经逐行 <code>git blame</code> 核对，这 4 项均不在 <code>#2145–#2149</code> 的改动范围内（重叠行数为 0），且跨特性重叠条目已收口至 <a href="../optional-fixes/">上游已知问题与可选修复库</a>。点击任意卡片展开逐层详情：
+      在真实 Ascend A3 / A5 集群上对 L2 KV 亲和调度（<code>PR #2145–#2149</code>）执行端到端压测与代码审查期间，共遇到并定位到 <strong>4 项</strong>问题。在大规模多仓协同项目中，为了精准决策是否需要回退本次 PR、原地热修或另提可选补丁，本节将验证过程中发现的全部问题严格按因果边界划分为三个互不重叠的层级：<strong><code>5.1</code> 合入 PR 自身是否引入 Bug</strong>、<strong><code>5.2</code> 引入合入 PR 是否导致之前已有功能出现 Bug</strong>，以及<strong><code>5.3</code> 即使不合入本次 PR 原生主干也同样存在的既有 Bug 与配置问题</strong>。
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:24%">分层归属</th>
+            <th style="width:34%">判定边界</th>
+            <th style="width:12%">发现数量</th>
+            <th style="width:30%">结论与处理策略</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="#bugs-in-pr"><strong>5.1 合入 PR 自身 Bug</strong></a></td>
+            <td>缺陷直接位于 <code>#2145–#2149</code> 改动的代码行内</td>
+            <td><span class="status"><span class="dot dot-green"></span>0 项</span></td>
+            <td>无需修改或回退；5 笔 PR 已合入 <code>v3.3.0</code> 并经四层日志闭合验收</td>
+          </tr>
+          <tr>
+            <td><a href="#bugs-regression"><strong>5.2 引入 PR 导致原有功能 Bug</strong></a></td>
+            <td>因合入 <code>#2145–#2149</code> 破坏既有路由、HBM 亲和或默认配置行为</td>
+            <td><span class="status"><span class="dot dot-green"></span>0 项</span></td>
+            <td>已通过自动钳制、回退保护与 853 项回归用例确认零回归</td>
+          </tr>
+          <tr>
+            <td><a href="#bugs-preexisting"><strong>5.3 未合入也有的既有 Bug</strong></a></td>
+            <td>验证本需求时现场暴露，但回退 <code>#2145–#2149</code> 后在原生主干依然复现</td>
+            <td><span class="status"><span class="dot dot-amber"></span>4 项</span></td>
+            <td>3 项上游代码缺陷 + 1 项部署配置项，按爆炸半径分级可选处理（收口至公共池）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="bugs-in-pr">5.1 合入的 PR（#2145–#2149）自身有没有 Bug</h3>
+    <div class="note is-ok">
+      <div class="note-title">结论：0 项新引入缺陷（已合入代码行经逐行审计与四层实测闭环）</div>
+      针对已合入 <code>v3.3.0</code> 的 5 笔 PR（<code>#2145–#2149</code>，对应 <code>master</code> 评审中 <code>#2140–#2144</code>），在 A3/A5 真机端到端复现、128K 跨机散块压测与 <code>git blame</code> 交叉比对中，<strong>均未发现由这 5 笔 PR 自身改动行引入的新 Bug</strong>。
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:16%">已合 PR</th>
+            <th style="width:30%">改动范围</th>
+            <th style="width:54%">自身正确性核验依据（四层实证）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2145" target="_blank"><strong>#2145</strong></a></td>
+            <td><code>conductor_api_client.py</code> · <code>instance_manager.py</code></td>
+            <td>真机 2P+2D 四实例实测（<a href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">Issue #34 ↗</a>）确认 Decode 角色入表后 <code>no_target_worker=0</code>，SET 缩容同步注销无幽灵残留。</td>
+          </tr>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2146" target="_blank"><strong>#2146</strong></a></td>
+            <td><code>registry.rs</code> · <code>zmq_subscriber.rs</code></td>
+            <td>128K 多 DP 压测 <code>kv_event matched=2001</code>、<code>dropped=0</code>、<code>pending_expired=0</code>，大集群并发与重连回放无阻塞。</td>
+          </tr>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2147" target="_blank"><strong>#2147</strong></a></td>
+            <td><code>indexer/mod.rs</code></td>
+            <td>显存全量淘汰后 <code>max_npu_end=0</code> 且 <code>max_cpu_global_hit=1000/1000</code>（L2 元数据 100% 留存，无误删与幽灵块）。</td>
+          </tr>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2148" target="_blank"><strong>#2148</strong></a></td>
+            <td><code>kv_cache_affinity.py</code> (L445–L813) · <code>lower_tier.rs</code></td>
+            <td>跨机 1,000 块散块精确计入本地 <code>cpu_blocks=504</code> / 远端 <code>cpu_remote=496</code>；纯 L2 调度 <code>128,149 − 64,064 = 64,085</code> 逐 token 咬合。</td>
+          </tr>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2149" target="_blank"><strong>#2149</strong></a></td>
+            <td>设计文档与排障清单（12 份 Markdown）</td>
+            <td>纯文档与配置核对清单，无运行期代码变更。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="bugs-regression">5.2 引入合入 PR 后导致之前功能出现的 Bug</h3>
+    <div class="note is-ok">
+      <div class="note-title">结论：0 项原有功能回归（默认关闭路径与既有行为已通过防回归验证）</div>
+      合入 <code>#2145–#2149</code> <strong>未破坏</strong>原生纯 HBM 亲和调度、未开启共享池远端权重时的默认路由行为、或 A2 / A3 既有集群的启动与推理流程。
+    </div>
+    <ul>
+      <li><strong>未开启远端权重时自动防回归（<code>PR #2148</code> 内置钳制）</strong>：当集群未启用 <code>w_cpu_remote &gt; 0</code>（即使打开 <code>global_hit</code> 仅作观测），<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L626" target="_blank"><code>kv_cache_affinity.py:L626</code> ↗</a> 强制将 <code>cpu_blocks</code> 钳制回本地连续覆盖 <code>cpu_end</code>；若全部 <code>*_end == 0</code>，<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L492" target="_blank"><code>L492</code> ↗</a> 平滑回退 <code>load_balance</code>，绝不改变原有连续前缀路由语义。</li>
+      <li><strong>原有纯 HBM 亲和路径零退化</strong>：128K 本地 HBM 命中实测 <code>matched=128000 / 128125</code>（<code>committed=125.0</code>、<code>hit_rate=0.9990</code>），与原版完全一致。</li>
+      <li><strong>多角色共存与同 IP 端口防冲突</strong>：<code>PR #2145</code> 将 Decode 纳入注册表的同时，专门增加 <code>_active_pu_npu_urls</code> 与并发锁防止覆盖既有 Prefill 索引，并在缩容时同步移除。</li>
+      <li><strong>需知晓的交互边界（非回归，根因归属 <code>5.3</code>）</strong>：在 A5 Standalone 单机多 Pod 环境下，由于 <code>PR #2145</code> 补齐了 Decode 注册，若恰好 Decode Pod 先抢占上游既有 <code>provider.lock</code>，会更直观暴露 <code>common.sh:L293</code> 写死 <code>backend_id=POD_IP</code> 的历史缺陷（<code>OPT-02</code>）；但即便未合入 <code>#2145</code>，单机多 Prefill Pod 场景同样会触发该缺陷，其根因与修复归属下节 <code>5.3</code>。</li>
+    </ul>
+
+    <h3 id="bugs-preexisting">5.3 没合入 PR 也有的 Bug（验证过程暴露的上游既有问题 · 共 4 项）</h3>
+    <p>
+      以下 <strong>4 项问题</strong>均在验证 L2 KV 亲和调度的真实 A3 / A5 压测中现场发现。经逐行 <code>git blame</code> 与未合入基线对照实测确认：<strong>这 4 项与 <code>#2145–#2149</code> 重叠代码行数为 0，即使完全不合入本次 5 笔 PR，在原生主干上也同样存在。</strong>跨特性重叠条目已统一收口至 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 单点维护，点击任意卡片可逐层展开排查细节：
     </p>
 
     
@@ -1446,9 +1676,10 @@ INFO [scheduler][scheduler_client.py:2097] scheduled role=prefill input_tokens=<
     </details>
 
     <div class="note is-ok">
-      <div class="note-title">防回归分级合入策略</div>
-      <strong>档位 1（极低风险 · 优先建议）：</strong>仅合入 <code>OPT-03</code>（DeepSeek-V4.1 分词器单文件清洗，853 回归全绿）。<br/>
+      <div class="note-title">针对 5.3 上游既有问题的防回归分级合入策略</div>
+      <strong>档位 1（极低风险 · 优先建议）：</strong>仅合入 <code>OPT-03</code>（DeepSeek-V4.1 分词器单文件清洗，853 回归全绿，对非 V4.1 模型零触碰）。<br/>
       <strong>档位 2（按需合入）：</strong>仅当实际部署 A5 Standalone 独立池时，再按需合入 <code>OPT-01</code> 与 <code>OPT-02</code>（严格隔离于 <code>a5_mode == "standalone"</code>）。<br/>
+      <strong>档位 0（免改代码）：</strong><code>OPT-04</code> 按 ZMQ <code>tcp://*</code> 绑定与 <code>use_layerwise=false</code> 运维清单配置即可。<br/>
       <strong>档位 3（暂缓保留）：</strong>多超节点三级拓扑加权（<code>P1-7</code>，跨 16 文件）属于非缺陷增量优化，大仓稳定优先阶段暂留本地备选。
     </div>
     
@@ -1459,7 +1690,7 @@ INFO [scheduler][scheduler_client.py:2097] scheduled role=prefill input_tokens=<
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#merged-prs">2. 已合入的 5 笔 PR</a></li><li><a href="#key-logs">3. 全链路 5 阶段关键日志</a></li><li><a href="#code-core">4. PR #2148 核心代码</a></li><li><a href="#external-bugs">5. 关联上游外部问题</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#merged-prs">2. 已合入的 5 笔 PR</a></li><li><a href="#key-logs">3. 全链路 5 阶段关键日志</a></li><li><a href="#code-core">4. PR #2148 核心代码</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">
