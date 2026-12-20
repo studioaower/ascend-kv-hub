@@ -993,7 +993,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（9 节）</summary><ul><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#merged-prs">2. 已合入的 5 笔 PR</a></li><li><a href="#key-logs">3. 全链路 5 阶段关键日志</a></li><li><a href="#code-core">4. PR #2148 核心代码</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（9 节）</summary><ul><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#benchmarks">2. 性能指标与压测收益</a></li><li><a href="#merged-prs">3. 已合入的 5 笔 PR 与代码</a></li><li><a href="#key-logs">4. 5 阶段配对日志解读</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li></ul></details>
       
     <div class="eyebrow">Chapter 03 · 一、已合入 PR 验证与 Bug 修复 · MindIE-Motor</div>
     <h1>L2 KV 亲和调度</h1>
@@ -1015,6 +1015,29 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
       <span><strong>代码仓库：</strong>Ascend/MindIE-Motor</span>
       <span><strong>v3.3.0 已合入：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2145" target="_blank">#2145</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2146" target="_blank">#2146</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2147" target="_blank">#2147</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2148" target="_blank">#2148</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2149" target="_blank">#2149</a></span>
       <span><strong>master 待合：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2140" target="_blank">#2140</a>–<a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2144" target="_blank">#2144</a></span>
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-cell">
+        <div class="metric-label">多模型全局 L2 命中</div>
+        <div class="metric-value">1.1% → 100%</div>
+        <div class="metric-sub">20~36 NPU 实测，Decode 二轮 0% → 94.1%</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">72.4K 纯 L2 首字加速</div>
+        <div class="metric-value">11.87× (-91.6%)</div>
+        <div class="metric-sub">TTFT 5,147.9ms → 433.7ms（真 A3 8-Die）</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">512/1024 DP 控制面</div>
+        <div class="metric-value">CPU 降 3,646×</div>
+        <div class="metric-sub">255.3 核 → 0.07 核 · 注销提速 10.43×</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">三代长稳自然 L2</div>
+        <div class="metric-value">75.50% / 0 泄漏</div>
+        <div class="metric-sub">A5 186 tok/s · 2h 83.6M tok 残差 ≤ 1 MB</div>
+      </div>
     </div>
 
     <h2 id="mechanism">1. 核心机制与共享池 <code>global_hit</code> 统计原理</h2>
@@ -1086,7 +1109,239 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
       <figcaption><strong>图 1 · PR #2148 共享池 <code>global_hit</code> 精确本地块统计与双模式钳制机制：</strong>开启远端权重时区分本地 504 块（1.0×）与远端 496 块（0.5×）；关闭远端权重时自动钳制回本地连续覆盖 <code>cpu_end=2</code>，避免误计不可达的跨机散块。</figcaption>
     </figure>
 
-    <h2 id="merged-prs">2. 已合入的 5 笔官方 PR（#2145–#2149）</h2>
+    <h2 id="benchmarks">2. 性能指标与全栈压测收益</h2>
+    <p>
+      L2 KV 亲和调度（<code>PR #2145–#2149</code>）在真实 <strong>20–36 卡多模型 PD 分离集群</strong>、<strong>8-Die A3 72.4K 长上下文推理</strong>、<strong>512 / 1,024 DP 超大规模控制面压测</strong>以及<strong>三代昇腾（A5 / A3 / A2）1–2 小时满载耐力压测</strong>四个维度完成了严格背靠背 A/B 量化验收：
+    </p>
+
+    <figure class="diagram">
+      
+<svg viewBox="0 0 760 326" xmlns="http://www.w3.org/2000/svg" font-family="Plus Jakarta Sans, Noto Sans SC, sans-serif">
+  <defs>
+    <filter id="bds1" x="-4%" y="-4%" width="110%" height="114%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#191918" flood-opacity="0.05"/>
+    </filter>
+  </defs>
+
+  <text x="16" y="24" font-size="13" font-weight="700" fill="#191918">L2 KV 亲和调度（PR #2145–#2149）四维实机核心收益总览</text>
+  <text x="16" y="42" font-size="11.2" fill="#6B6860">全部数据来自真实 Ascend A5 / A3 / A2 多机 A/B 压测与 512 / 1,024 DP 控制面极限压测</text>
+
+  <!-- Card 1 -->
+  <rect x="16" y="58" width="356" height="122" rx="12" fill="#FFFFFF" stroke="#E6E2D8" stroke-width="1.2" filter="url(#bds1)"/>
+  <text x="30" y="80" font-size="11.8" font-weight="700" fill="#191918">① 多模型 PD 分离全局 L2 命中率（原版 → 合入后）</text>
+  <text x="30" y="103" font-size="10.6" fill="#3D3C38">DS-V2-Lite (36 NPU)</text>
+  <rect x="156" y="93" width="144" height="12" rx="4" fill="#2F6F55" opacity="0.88"/>
+  <text x="306" y="103" font-size="10.4" font-weight="700" fill="#246A49">1.1%→100%</text>
+  <text x="30" y="128" font-size="10.6" fill="#3D3C38">DS-V4.1-Flash (20 NPU)</text>
+  <rect x="156" y="118" width="144" height="12" rx="4" fill="#2F6F55" opacity="0.88"/>
+  <text x="306" y="128" font-size="10.4" font-weight="700" fill="#246A49">1.5%→100%</text>
+  <text x="30" y="153" font-size="10.6" fill="#3D3C38">Decode 二轮多轮命中</text>
+  <rect x="156" y="143" width="144" height="12" rx="4" fill="#EFECE4"/>
+  <rect x="156" y="143" width="136" height="12" rx="4" fill="#C96442"/>
+  <text x="306" y="153" font-size="10.4" font-weight="700" fill="#C96442">0%→94.1%</text>
+  <text x="30" y="172" font-size="9.8" fill="#6B6860">Qwen3-30B-A3B (34 NPU) 同步由 3.75% 跃升至 100.0%，丢包 24→0</text>
+
+  <!-- Card 2 -->
+  <rect x="388" y="58" width="356" height="122" rx="12" fill="#FFFFFF" stroke="#E6E2D8" stroke-width="1.2" filter="url(#bds1)"/>
+  <text x="402" y="80" font-size="11.8" font-weight="700" fill="#191918">② 72.4K 长上下文首字延迟 TTFT（真 A3 8-Die · #40）</text>
+  <text x="402" y="105" font-size="10.6" fill="#3D3C38">纯冷推 (Post-JIT)</text>
+  <rect x="514" y="94" width="160" height="13" rx="4" fill="#D5CFC2"/>
+  <text x="680" y="105" font-size="10.5" font-weight="700" fill="#3D3C38">5,147.9 ms</text>
+  <text x="402" y="131" font-size="10.6" fill="#3D3C38">120s 热 HBM</text>
+  <rect x="514" y="120" width="78" height="13" rx="4" fill="#D47452"/>
+  <text x="598" y="131" font-size="10.5" font-weight="700" fill="#9E482B">2,511.2 ms (2.05×)</text>
+  <text x="402" y="157" font-size="10.6" font-weight="700" fill="#246A49">清 HBM 纯 L2 拉回</text>
+  <rect x="514" y="146" width="16" height="13" rx="4" fill="#2F6F55"/>
+  <text x="536" y="157" font-size="10.6" font-weight="700" fill="#246A49">433.7 ms（提速 11.87× / -91.6%）</text>
+  <text x="402" y="172" font-size="9.8" fill="#6B6860">device_sdma 零损拉回 565 块（72,320 tokens），端到端缩半</text>
+
+  <!-- Card 3 -->
+  <rect x="16" y="194" width="356" height="118" rx="12" fill="#FBF0EB" stroke="#EBC4B5" stroke-width="1.2" filter="url(#bds1)"/>
+  <text x="30" y="216" font-size="11.8" font-weight="700" fill="#9E482B">③ 512 / 1,024 DP 大集群控制面极限压测（PR #2146）</text>
+  <text x="30" y="240" font-size="11" fill="#3D3C38">• 512 DP 稳态 CPU：<tspan font-weight="700" fill="#B8372F">255.27 核</tspan> → <tspan font-weight="700" fill="#246A49">0.07 核（降 3,646×）</tspan></text>
+  <text x="30" y="261" font-size="11" fill="#3D3C38">• 512 DP 注销风暴：<tspan font-weight="700" fill="#B8372F">30.46 s</tspan> → <tspan font-weight="700" fill="#246A49">2.92 s（提速 10.43×）</tspan></text>
+  <text x="30" y="282" font-size="11" fill="#3D3C38">• 256 DP 重注册 P50：<tspan font-weight="700" fill="#B8372F">4,708 ms</tspan> → <tspan font-weight="700" fill="#246A49">233 ms（快 20.20×）</tspan></text>
+  <text x="30" y="301" font-size="9.8" fill="#6B6860">1,024 DP 并发注册 0 错误，metrics P99 压低至 15.85 ms</text>
+
+  <!-- Card 4 -->
+  <rect x="388" y="194" width="356" height="118" rx="12" fill="#EEF6F1" stroke="#C7E2D4" stroke-width="1.2" filter="url(#bds1)"/>
+  <text x="402" y="216" font-size="11.8" font-weight="700" fill="#246A49">④ 三代昇腾高负载自然 L2 命中与 2 小时零泄漏耐力</text>
+  <text x="402" y="240" font-size="11" fill="#2F6F55">• A5 8 卡 V4.1 (64c)：<tspan font-weight="700">185.96 tok/s</tspan> · 总命中 <tspan font-weight="700">89.41%</tspan> (0 错)</text>
+  <text x="402" y="261" font-size="11" fill="#2F6F55">• A3 8-Die V4.1 (64c)：<tspan font-weight="700">141.88 tok/s</tspan> · 自然 L2 <tspan font-weight="700">51.20%</tspan></text>
+  <text x="402" y="282" font-size="11" fill="#2F6F55">• A2 8 卡 1h/2h 耐力：自然 L2 <tspan font-weight="700">75.50%</tspan> · <tspan font-weight="700">83.61M tok</tspan></text>
+  <text x="402" y="301" font-size="9.8" fill="#2F6F55">第 2 小时显存极差 ≤ 1 MB 零泄漏，624,544 次 DRAM 命中 0 错</text>
+</svg>
+
+      <figcaption><strong>图 2 · 四维实机性能收益汇总：</strong>从多模型全局 L2 命中跃升、72.4K 长上下文 TTFT 提速 11.87×，到 1,024 DP 控制面 10×–3,646× 加固与 2 小时零泄漏耐力。</figcaption>
+    </figure>
+
+    <h3>2.1 多模型 PD 分离 A/B 实测（原版基线 vs 合入 PR #2145–#2148）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>模型与集群规模</th>
+            <th>全局 L2 命中率</th>
+            <th>纯 L2（清 HBM 后）</th>
+            <th>Decode 二轮 / 丢包</th>
+            <th>关键延迟与匹配数</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>DeepSeek-V2-Lite</strong><br/><span style="font-size:12px;color:var(--muted);">36 NPU PD 分离</span></td>
+            <td><code>1.12%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--green);">提升 89.3×</span></td>
+            <td><code>1.59%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--muted);">63/63 块留存</span></td>
+            <td><code>no_target_worker</code><br/><strong><code>12 → 0</code></strong>（36 实例入表）</td>
+            <td><code>matched 909 → 2,335</code><br/>HBM 命中 <code>228.0 ms</code></td>
+          </tr>
+          <tr>
+            <td><strong>DeepSeek-V4.1-Flash</strong><br/><span style="font-size:12px;color:var(--muted);">20 NPU PD 分离</span></td>
+            <td><code>1.53%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--green);">提升 65.4×</span></td>
+            <td><code>0.0%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--muted);">33/33 块留存</span></td>
+            <td>Decode 二轮全局命中<br/><strong><code>0.0% → 94.12%</code></strong>（丢包 15→0）</td>
+            <td><code>matched 136 → 508</code><br/>L2 拉回 <code>526.7 ms</code>（快冷推 1.79×）</td>
+          </tr>
+          <tr>
+            <td><strong>Qwen3-30B-A3B</strong><br/><span style="font-size:12px;color:var(--muted);">34 NPU PD 分离</span></td>
+            <td><code>3.75%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--green);">提升 26.7×</span></td>
+            <td><code>3.33%</code> → <strong><code>100.0%</code></strong><br/><span style="font-size:12px;color:var(--muted);">60/60 块留存</span></td>
+            <td><code>no_target_worker</code><br/><strong><code>24 → 0</code></strong>（17 实例入表）</td>
+            <td>纯 L2 TTFT <code>859.0 → 784.5 ms</code><br/><code>matched 1,076 → 2,239</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>2.2 长上下文 72.4K 纯 Post-JIT 首字延迟实测（真 A3 8-Die DeepSeek-V4.1-Flash · <a href="https://gitcode.com/aower/agent-bridge/issues/40" target="_blank">Issue #40 ↗</a>）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>推理阶段</th>
+            <th>Prompt 长度</th>
+            <th>首字延迟 TTFT</th>
+            <th>端到端耗时</th>
+            <th>相对冷推加速</th>
+            <th>物理含义</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>纯 Post-JIT 冷推</strong><br/><span style="font-size:11.5px;color:var(--muted);">SEND1_COLD</span></td>
+            <td><code>72,401 tok</code></td>
+            <td><code>5,147.9 ms</code></td>
+            <td><code>9,171.8 ms</code></td>
+            <td><code>1.00×</code>（纯净基线）</td>
+            <td>预热探针吸收 JIT 编译后，真实 Prefill 算力约 14.06K tok/s</td>
+          </tr>
+          <tr>
+            <td><strong>120s 后热 HBM</strong><br/><span style="font-size:11.5px;color:var(--muted);">SEND2_WARM_HBM</span></td>
+            <td><code>72,401 tok</code></td>
+            <td><code>2,511.2 ms</code></td>
+            <td><code>6,481.5 ms</code></td>
+            <td><strong><code>2.05×</code> (-51.2%)</strong></td>
+            <td>静置 120s 后复用本地 HBM 缓存，吸收唤醒开销</td>
+          </tr>
+          <tr>
+            <td><strong>清 HBM 纯 L2 拉回</strong><br/><span style="font-size:11.5px;color:var(--muted);">SEND3_L2_RELOAD</span></td>
+            <td><code>72,402 tok</code></td>
+            <td><strong><code>433.7 ms</code></strong></td>
+            <td><strong><code>4,313.2 ms</code></strong></td>
+            <td><strong><code>11.87×</code> (-91.58%)</strong></td>
+            <td>经 <code>device_sdma</code> 直接从 L2 拉回 565 块（72,320 tok）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>2.3 大集群 512 / 1,024 DP 控制面极限压测（PR #2146 并发与防 Linger 加固）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>极限压测场景</th>
+            <th>加固前（基线 / v1）</th>
+            <th>加固后（PR #2146）</th>
+            <th>性能与资源收益</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>512 DP 稳态 CPU 消耗</strong></td>
+            <td><code>255.27 核</code>（<code>25,527% CPU</code>）</td>
+            <td><strong><code>0.07 核</code></strong>（<code>7.5% CPU</code>，RSS 29 MB）</td>
+            <td><strong>CPU 占用降低 3,646×</strong>，彻底消除忙等烧核</td>
+          </tr>
+          <tr>
+            <td><strong>64 节点 16K 全局命中</strong></td>
+            <td><code>0.59%</code>（Decode 卸载 <code>0.0%</code>）</td>
+            <td><strong><code>100.0%</code></strong>（<code>128/128</code> 块全命中）</td>
+            <td><code>no_target_worker</code> 丢包 <code>32 → 0</code></td>
+          </tr>
+          <tr>
+            <td><strong>1,024 DP 并发注册风暴</strong></td>
+            <td><code>3,500.4 ms</code> · <code>0.685 核</code> · P99 <code>22.74 ms</code></td>
+            <td><strong><code>2,690.9 ms</code></strong> · <strong><code>0.193 核</code></strong> · P99 <strong><code>15.85 ms</code></strong></td>
+            <td>1,024 DP <code>0</code> 报错，CPU 再降 <strong>-71.8%</strong></td>
+          </tr>
+          <tr>
+            <td><strong>512 DP 并发注销风暴</strong></td>
+            <td><code>30,461.9 ms</code>（单请求 P50 <code>3,703 ms</code>）</td>
+            <td><strong><code>2,920.0 ms</code></strong>（单请求 P50 <strong><code>306.7 ms</code></strong>）</td>
+            <td>消除 ZMQ Linger 阻塞，<strong>提速 10.43×（P50 12.07×）</strong></td>
+          </tr>
+          <tr>
+            <td><strong>256 DP 并发重注册风暴</strong></td>
+            <td><code>17,144.1 ms</code>（单请求 P50 <code>4,708 ms</code>）</td>
+            <td><strong><code>1,303.4 ms</code></strong>（单请求 P50 <strong><code>233.1 ms</code></strong>）</td>
+            <td>扩缩容重建恢复<strong>提速 13.15×（P50 20.20×）</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>2.4 三代昇腾（A5 / A3 / A2）高负载自然 L2 命中与 1–2 小时零泄漏耐力</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>平台与模型配置</th>
+            <th>时长与吞吐（0 报错）</th>
+            <th>自然 L2 命中与总命中</th>
+            <th>耐力与显存核验（工单）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A5 8 卡 V4.1-Flash</strong><br/><span style="font-size:11.5px;color:var(--muted);">64c × 960s · URMA</span></td>
+            <td><code>886/886 OK</code> · <strong><code>185.96 tok/s</code></strong><br/><span style="font-size:11.5px;color:var(--muted);">窗口峰值 385.0 tok/s</span></td>
+            <td>自然 L2 <strong><code>38.16%</code></strong>（17.40M tok）<br/>总 KV 命中 <strong><code>89.41%</code></strong></td>
+            <td>4–15 MB 稳态零泄漏 · <a href="https://gitcode.com/aower/agent-bridge/issues/73" target="_blank">Issue #73 ↗</a></td>
+          </tr>
+          <tr>
+            <td><strong>A3 8-Die V4.1-Flash</strong><br/><span style="font-size:11.5px;color:var(--muted);">64c × 1200s salted</span></td>
+            <td><code>784/784 OK</code> · <strong><code>141.88 tok/s</code></strong><br/><span style="font-size:11.5px;color:var(--muted);">窗口峰值 349.2 tok/s</span></td>
+            <td>自然 L2 <strong><code>51.20%</code></strong>（21.09M tok）<br/>总处理 <code>41.20M</code> Prompt tok</td>
+            <td>12.50 GiB 池稳定复用 · <a href="https://gitcode.com/aower/agent-bridge/issues/66" target="_blank">Issue #66 ↗</a></td>
+          </tr>
+          <tr>
+            <td><strong>A2 8 卡 V4-Flash（1h 纪录）</strong><br/><span style="font-size:11.5px;color:var(--muted);">48c × 3600s salted</span></td>
+            <td><code>772/772 OK</code> · <code>52.49 tok/s</code><br/><span style="font-size:11.5px;color:var(--muted);">窗口峰值 272.9 tok/s</span></td>
+            <td>自然 L2 <strong><code>75.50%</code></strong>（36.27M tok）<br/>总 KV 命中 <code>77.68%</code></td>
+            <td>624,544 次零错命中 · <a href="https://gitcode.com/aower/agent-bridge/issues/77" target="_blank">Issue #77 ↗</a></td>
+          </tr>
+          <tr>
+            <td><strong>A2 8 卡 V4-Flash（2h 耐久）</strong><br/><span style="font-size:11.5px;color:var(--muted);">7,306.5s 连续满载</span></td>
+            <td><code>1,439/1,439 OK</code> · <code>11.4K prompt/s</code></td>
+            <td>自然 L2 <strong><code>40.15%</code></strong>（33.57M tok）<br/>8,361 万 tok 精确守恒</td>
+            <td>第 2 小时显存极差 <strong>≤ 1 MB</strong> · <a href="https://gitcode.com/aower/agent-bridge/issues/72" target="_blank">Issue #72 ↗</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="merged-prs">3. 已合入的 5 笔官方 PR（#2145–#2149）与核心代码实现</h2>
     <p>
       围绕 PD 分离叠加共享内存池的全链路记账与打分精度，全部改动拆分为 5 笔正交 PR 合入 <code>v3.3.0</code>：
     </p>
@@ -1129,7 +1384,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
       </table>
     </div>
 
-    <h2 id="key-logs">3. 多层级互相佐证：全链路 5 阶段关键日志与源码解读</h2>
+    <h2 id="key-logs">4. 多层级互相佐证：全链路 5 阶段问题日志 vs 修复后正常日志</h2>
     <p>
       在分布式缓存调度系统中，单看某一层日志很容易出现“控制面假成功”或“口径错觉”。因此，验证 PR <code>#2145–#2148</code> 必须采用<strong>四层证据链互相佐证</strong>——从 MemCache 物理内存字节增量、到 KV Conductor 双通道事件计数、再到账本查询响应，最后落到 Coordinator 调度日志，四层数值逐 token 严格闭合：
     </p>
@@ -1434,7 +1689,7 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
       </table>
     </div>
 
-    <h2 id="code-core">4. PR #2148 核心代码实现</h2>
+    <h3 id="code-core">3.1 PR #2148 核心代码实现（远端权重自动钳制与非重叠计分）</h3>
     <div class="code-block">
       <div class="code-head">
         <span>motor/coordinator/scheduler/policy/kv_cache_affinity.py · 远端权重关闭自动钳制与共享池非重叠计分</span>
@@ -1690,7 +1945,7 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#merged-prs">2. 已合入的 5 笔 PR</a></li><li><a href="#key-logs">3. 全链路 5 阶段关键日志</a></li><li><a href="#code-core">4. PR #2148 核心代码</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#mechanism">1. 共享池 global_hit 原理</a></li><li><a href="#benchmarks">2. 性能指标与压测收益</a></li><li><a href="#merged-prs">3. 已合入的 5 笔 PR 与代码</a></li><li><a href="#key-logs">4. 5 阶段配对日志解读</a></li><li><a href="#external-bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 合入 PR 自身 Bug</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">
