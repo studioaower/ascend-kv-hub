@@ -933,6 +933,41 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   display: inline-block; margin-top: 7px; font-size: 12.6px; font-weight: 600;
 }
 
+/* Visible Inline Log Attribute Glossary inside Bug Cards */
+.attr-gloss {
+  margin: 0 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.attr-gloss-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 15px;
+  background: color-mix(in srgb, var(--surface-2) 70%, var(--surface));
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 12.4px; font-weight: 700; color: var(--ink);
+}
+.attr-gloss-head span.ag-sub { font-weight: 500; color: var(--muted); font-size: 12px; }
+.attr-gloss-list {
+  list-style: none; margin: 0; padding: 8px 15px 10px;
+}
+.attr-gloss-list li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px; align-items: baseline;
+  padding: 6px 0; margin: 0;
+  border-bottom: 1px dashed var(--border-soft);
+  font-size: 13.2px; line-height: 1.62; color: var(--ink-2);
+}
+.attr-gloss-list li:last-child { border-bottom: none; }
+.attr-gloss-list code.ag-key {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  color: var(--accent); background: var(--accent-soft-2);
+  border: 1px solid var(--accent-border);
+  padding: 1px 8px; border-radius: 7px; white-space: nowrap;
+}
+.bug-card .log-pair { margin: 4px 0 14px; gap: 12px; }
+
 /* Level-3 Signature react.dev LAVENDER DEEP DIVE Drawer */
 .sub-anatomy {
   border: 1px solid var(--purple-bd); border-radius: 14px; background: var(--purple-bg);
@@ -1098,6 +1133,8 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   .bcard-arrow { transform: rotate(90deg); }
   .bcard-val { font-size: 20px; }
   .bcard-chip { white-space: normal; line-height: 1.4; }
+  .attr-gloss-list li { grid-template-columns: 1fr; gap: 3px; }
+  .attr-gloss-list code.ag-key { justify-self: start; white-space: normal; }
   table { min-width: 480px; font-size: 12.8px; }
   .bug-card > summary {
     padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 10px;
@@ -2026,10 +2063,6 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
       </summary>
       <div class="bc-body">
         <div class="bc-links"><span><strong>归属：</strong>上游既有代码（commits 70c57001 / 38677422，与 #2145–#2149 重叠 0 行）</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-03">OPT-03 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</code> ↗</a></span><span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41 ↗</a></span></div>
-        <div class="ba-grid">
-          <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>ERROR kv_affinity dsv4 tokenize failed; returning []: ValueError: DeepSeek V4.1 reasoning_effort must be low, high, xhigh, max...</div>
-          <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>MOTOR-V41TOK (6b43dbb4): medium/minimal -&gt; &#x27;low&#x27;, none -&gt; enable_thinking=False -&gt; 100% 恢复前缀哈希与 L2 亲和匹配（853 回归全绿）</div>
-        </div>
         
         <div class="bug-story">
           <div class="bs-trigger">
@@ -2047,11 +2080,41 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
             </div>
           </div>
         </div>
-        <details class="sub-anatomy">
-          <summary>展开日志关键字段与源码定位</summary>
-          <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码触发位置：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</code> ↗</a></p>
-          <ul><li><code>kv_affinity dsv4 tokenize failed; returning []</code>：出现在 kv_cache_affinity.py:L1177，返回空 token 列表导致后续跳过 KV Conductor 查询。</li><li><code>reasoning_effort 合法集</code>：V4.1 仅允许 low / high / xhigh / max 或 [1, 100] 整数；PR #2148 只修改了同文件 L445–L813 打分段，未涉及 L1170。</li></ul>
-        </details>
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">ERROR kv_affinity dsv4 tokenize failed; returning []: ValueError: DeepSeek V4.1 reasoning_effort must be low, high, xhigh, max...</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>推理请求表面照常返回不报错，但 L2 亲和调度完全失效并静默退化为随机轮询，买大内存池的收益白白蒸发。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</code> ↗</a></div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">工单 #41 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">MOTOR-V41TOK (6b43dbb4): medium/minimal -&gt; &#x27;low&#x27;, none -&gt; enable_thinking=False -&gt; 100% 恢复前缀哈希与 L2 亲和匹配（853 回归全绿）</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>仅在 <code>_apply_chat_template_dsv4</code> 入口把 <code>medium/minimal</code> 归一化为 <code>'low'</code>、<code>none</code> 映射为 <code>enable_thinking=False</code>（单文件小改动，对其他模型零触碰）。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</code> ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">kv_affinity dsv4 tokenize failed; returning []</code><span>出现在 kv_cache_affinity.py:L1177，返回空 token 列表导致后续跳过 KV Conductor 查询。</span></li><li><code class="ag-key">reasoning_effort 合法集</code><span>V4.1 仅允许 low / high / xhigh / max 或 [1, 100] 整数；PR #2148 只修改了同文件 L445–L813 打分段，未涉及 L1170。</span></li></ul>
+        </div>
       </div>
     </details>
     <details class="bug-card sev-red" id="ext-2">
@@ -2068,10 +2131,6 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
       </summary>
       <div class="bc-body">
         <div class="bc-links"><span><strong>归属：</strong>上游 PR #1847 (d9183c8f, 2026-12-10) 与 ac70d9db (2025-12-22)，与 #2145–#2149 重叠 0 行</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-01">OPT-01 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:L37</code> ↗</a></span><span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">Issue #11 ↗</a></span></div>
-        <div class="ba-grid">
-          <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>common.sh 强覆 protocol=device_urma &amp; dram=2GB | standalone.py 遇 &#x27;64GiB&#x27;/&#x27;#&#x27; 抛 ValueError | worker.py init(0)=False 误判成功变僵尸锁死整机</div>
-          <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>MOTOR-P04 (94b6dd1d): 保留用户协议 + 自适应 2~64GB 容量 + 支持 GiB/注释 + 拦截 isinstance(status, bool) 立即释放锁</div>
-        </div>
         
         <div class="bug-story">
           <div class="bs-trigger">
@@ -2089,11 +2148,41 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
             </div>
           </div>
         </div>
-        <details class="sub-anatomy">
-          <summary>展开日志关键字段与源码定位</summary>
-          <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码触发位置：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:L37</code> ↗</a></p>
-          <ul><li><code>worker.py:L39 status != 0</code>：Python 中 False == 0 为 True，导致底层初始化失败返回 False 时绕过报错检查。</li><li><code>standalone.py:L108 _size()</code>：正则未包含可选 &#x27;i&#x27; 导致拒收 IEC 单位 64GiB；且未剥离行内 &#x27;#&#x27; 注释。</li></ul>
-        </details>
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/node_manager/core/services/memcache/worker.py:L37</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">common.sh 强覆 protocol=device_urma &amp; dram=2GB | standalone.py 遇 &#x27;64GiB&#x27;/&#x27;#&#x27; 抛 ValueError | worker.py init(0)=False 误判成功变僵尸锁死整机</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>仅影响 A5 独立池部署：写标准配置即启动崩退，最严重时初始化失败反变僵尸锁死整台宿主机。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:L37</code> ↗</a></div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/node_manager/core/services/memcache/worker.py:L37</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">工单 #11 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">MOTOR-P04 (94b6dd1d): 保留用户协议 + 自适应 2~64GB 容量 + 支持 GiB/注释 + 拦截 isinstance(status, bool) 立即释放锁</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>通过 <code>MOTOR-P04</code> 统一收口（同时修复 REQ-02 中的 BUG-09～12），严格隔离在 standalone 路径内。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:L37</code> ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">motor/node_manager/core/services/memcache/worker.py:L37</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">worker.py:L39 status != 0</code><span>Python 中 False == 0 为 True，导致底层初始化失败返回 False 时绕过报错检查。</span></li><li><code class="ag-key">standalone.py:L108 _size()</code><span>正则未包含可选 &#x27;i&#x27; 导致拒收 IEC 单位 64GiB；且未剥离行内 &#x27;#&#x27; 注释。</span></li></ul>
+        </div>
       </div>
     </details>
     <details class="bug-card sev-amber" id="ext-3">
@@ -2110,10 +2199,6 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
       </summary>
       <div class="bc-body">
         <div class="bc-links"><span><strong>归属：</strong>上游 commit f37dd716 (2026-08-24) + PR #1847 (2026-12-10)，与 #2145–#2149 重叠 0 行</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-02">OPT-02 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>examples/deployer/startup/common.sh:L293</code> ↗</a></span><span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a></span></div>
-        <div class="ba-grid">
-          <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 34 (全机 DRAM 缓存全记在抢锁赢家 P0 名下，同机兄弟 P1 = 0)</div>
-          <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>MOTOR-P03 (85b9c449): 改用宿主机 NODE_IP + host_ip 别名扇出 -&gt; kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 68 (精准翻倍 2.0x)</div>
-        </div>
         
         <div class="bug-story">
           <div class="bs-trigger">
@@ -2131,11 +2216,41 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
             </div>
           </div>
         </div>
-        <details class="sub-anatomy">
-          <summary>展开日志关键字段与源码定位</summary>
-          <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码触发位置：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>examples/deployer/startup/common.sh:L293</code> ↗</a></p>
-          <ul><li><code>common.sh:L293 _backend_id</code>：原版写死 POD_IP；仅在 A5 独立池模式改为 NODE_IP/HOST_IP 回退 POD_IP。</li><li><code>hbm_ip_index (registry.rs)</code>：KV Conductor 将事件 backend_id 解析为对应实例与 DP 的索引表。</li></ul>
-        </details>
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>examples/deployer/startup/common.sh:L293</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 34 (全机 DRAM 缓存全记在抢锁赢家 P0 名下，同机兄弟 P1 = 0)</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>服务正常运行不崩溃，但同机兄弟节点 L2 亲和完全失效；若刚好是 Decode 抢到锁，同机 Prefill 全部查不到本地 L2 缓存。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>examples/deployer/startup/common.sh:L293</code> ↗</a></div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>examples/deployer/startup/common.sh:L293</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">工单 #30 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">MOTOR-P03 (85b9c449): 改用宿主机 NODE_IP + host_ip 别名扇出 -&gt; kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 68 (精准翻倍 2.0x)</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>仅在 <code>a5_mode == 'standalone'</code> 下改用宿主机 <code>NODE_IP</code> 并透传可选 <code>host_ip</code> 建别名扇出索引，普通模式零触碰。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>examples/deployer/startup/common.sh:L293</code> ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">examples/deployer/startup/common.sh:L293</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">common.sh:L293 _backend_id</code><span>原版写死 POD_IP；仅在 A5 独立池模式改为 NODE_IP/HOST_IP 回退 POD_IP。</span></li><li><code class="ag-key">hbm_ip_index (registry.rs)</code><span>KV Conductor 将事件 backend_id 解析为对应实例与 DP 的索引表。</span></li></ul>
+        </div>
       </div>
     </details>
     <details class="bug-card sev-green" id="ext-4">
@@ -2152,10 +2267,6 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
       </summary>
       <div class="bc-body">
         <div class="bc-links"><span><strong>归属：</strong>部署参数写法与下游 vllm-ascend 0.34.0 镜像行为（非 Motor 代码缺陷）</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-04">OPT-04 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs:L334</code> ↗</a></span><span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">Issue #34 ↗</a></span></div>
-        <div class="ba-grid">
-          <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>zmq_engine received=0 | zmq_pool received=34 -&gt; 块全部滞留在 pending_pool，L2 索引为 0</div>
-          <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>配置 endpoint=&quot;tcp://*:&lt;port&gt;&quot; + &quot;use_layerwise&quot;: false -&gt; 双通道计数均 &gt; 0，L2 亲和立即生效</div>
-        </div>
         
         <div class="bug-story">
           <div class="bs-trigger">
@@ -2173,11 +2284,41 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
             </div>
           </div>
         </div>
-        <details class="sub-anatomy">
-          <summary>展开日志关键字段与源码定位</summary>
-          <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码触发位置：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs:L334</code> ↗</a></p>
-          <ul><li><code>zmq_engine received = 0</code>：若只有 zmq_pool 收到消息而引擎侧为 0，优先排查 endpoint 通配符与 use_layerwise 开关。</li></ul>
-        </details>
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/kv_conductor/src/zmq_subscriber.rs:L334</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">zmq_engine received=0 | zmq_pool received=34 -&gt; 块全部滞留在 pending_pool，L2 索引为 0</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>全程不报错也不崩溃，但账本永远收不到引擎确认，L2 亲和命中静默归零。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs:L334</code> ↗</a></div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/kv_conductor/src/zmq_subscriber.rs:L334</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">工单 #34 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">配置 endpoint=&quot;tcp://*:&lt;port&gt;&quot; + &quot;use_layerwise&quot;: false -&gt; 双通道计数均 &gt; 0，L2 亲和立即生效</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>无需改任何代码：部署时强制使用 <code>tcp://*:<port></code> 与 <code>use_layerwise=false</code>（已写入 PR #2149 排障文档）。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs:L334</code> ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">motor/kv_conductor/src/zmq_subscriber.rs:L334</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">zmq_engine received = 0</code><span>若只有 zmq_pool 收到消息而引擎侧为 0，优先排查 endpoint 通配符与 use_layerwise 开关。</span></li></ul>
+        </div>
       </div>
     </details>
 

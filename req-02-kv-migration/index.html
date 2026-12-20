@@ -933,6 +933,41 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   display: inline-block; margin-top: 7px; font-size: 12.6px; font-weight: 600;
 }
 
+/* Visible Inline Log Attribute Glossary inside Bug Cards */
+.attr-gloss {
+  margin: 0 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.attr-gloss-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 15px;
+  background: color-mix(in srgb, var(--surface-2) 70%, var(--surface));
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 12.4px; font-weight: 700; color: var(--ink);
+}
+.attr-gloss-head span.ag-sub { font-weight: 500; color: var(--muted); font-size: 12px; }
+.attr-gloss-list {
+  list-style: none; margin: 0; padding: 8px 15px 10px;
+}
+.attr-gloss-list li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px; align-items: baseline;
+  padding: 6px 0; margin: 0;
+  border-bottom: 1px dashed var(--border-soft);
+  font-size: 13.2px; line-height: 1.62; color: var(--ink-2);
+}
+.attr-gloss-list li:last-child { border-bottom: none; }
+.attr-gloss-list code.ag-key {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  color: var(--accent); background: var(--accent-soft-2);
+  border: 1px solid var(--accent-border);
+  padding: 1px 8px; border-radius: 7px; white-space: nowrap;
+}
+.bug-card .log-pair { margin: 4px 0 14px; gap: 12px; }
+
 /* Level-3 Signature react.dev LAVENDER DEEP DIVE Drawer */
 .sub-anatomy {
   border: 1px solid var(--purple-bd); border-radius: 14px; background: var(--purple-bg);
@@ -1098,6 +1133,8 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   .bcard-arrow { transform: rotate(90deg); }
   .bcard-val { font-size: 20px; }
   .bcard-chip { white-space: normal; line-height: 1.4; }
+  .attr-gloss-list li { grid-template-columns: 1fr; gap: 3px; }
+  .attr-gloss-list code.ag-key { justify-self: start; white-space: normal; }
   table { min-width: 480px; font-size: 12.8px; }
   .bug-card > summary {
     padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 10px;
@@ -1787,10 +1824,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/13" target="_blank">Issue #13 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>plan_provider_exit(src) -&gt; targets=[&#x27;lbl-healthy&#x27;, &#x27;lbl-l3-fault&#x27;, &#x27;lbl-separated&#x27;]  # 故障机和已隔离节点全入选！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>plan_provider_exit(src) -&gt; targets=[&#x27;lbl-healthy&#x27;]  # 仅保留健康目标，L3 坏卡与隔离节点全部滤除</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -1809,11 +1842,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 _select_targets() / plan_provider_exit()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · kv_migration_service.py:L54 (_select_targets 选宿过滤；方案二++ 在 L188-L220 与 L407 plan_provider_exit 接入健康态与不可用节点跳过日志 logger.warning(&#x27;Skipping unavailable KV target ...&#x27;)) · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>plan_provider_exit(src)</code>：缩容编排入口函数，为即将退出的源提供方 src 规划可接收热 KV 的目标节点列表。</li><li><code>targets=[...]</code>：返回的候选接收宿标签列表；正常只能包含健康在线节点。</li><li><code>lbl-l3-fault / lbl-separated</code>：分别代表 FaultManager 标为 L3 硬件故障的坏卡节点、以及已被人工/系统隔离下线的节点——出现在 targets 里就是致命漏滤。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/controller/fault_tolerance/kv_migration_service.py:54</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">plan_provider_exit(src) -&gt; targets=[&#x27;lbl-healthy&#x27;, &#x27;lbl-l3-fault&#x27;, &#x27;lbl-separated&#x27;]  # 故障机和已隔离节点全入选！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>缩容节点把几十 GiB 珍贵的热对话缓存往一台已经坏卡的故障机搬运——搬运过程直接写失败丢失缓存，或搬完后在线请求被派过去全线报错。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank"><code>motor/controller/fault_tolerance/kv_migration_service.py:54</code> ↗</a>（函数 <code>_select_targets() / plan_provider_exit()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/controller/fault_tolerance/kv_migration_service.py:54</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/13" target="_blank">精确 Diff #13 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">plan_provider_exit(src) -&gt; targets=[&#x27;lbl-healthy&#x27;]  # 仅保留健康目标，L3 坏卡与隔离节点全部滤除</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>在选宿入口直接联动 <code>FaultManager</code> 健康状态，将 L3 故障与已隔离节点硬过滤剔除，严格只允许向健康在线节点排空。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank"><code>motor/controller/fault_tolerance/kv_migration_service.py:54</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/13" target="_blank">查看完整代码 Diff 与复现 → Issue #13 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 _select_targets() / plan_provider_exit()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">plan_provider_exit(src)</code><span>缩容编排入口函数，为即将退出的源提供方 src 规划可接收热 KV 的目标节点列表。</span></li><li><code class="ag-key">targets=[...]</code><span>返回的候选接收宿标签列表；正常只能包含健康在线节点。</span></li><li><code class="ag-key">lbl-l3-fault / lbl-separated</code><span>分别代表 FaultManager 标为 L3 硬件故障的坏卡节点、以及已被人工/系统隔离下线的节点——出现在 targets 里就是致命漏滤。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-02" data-grp="A">
@@ -1836,10 +1900,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/14" target="_blank">Issue #14 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>Pod A targets=[&#x27;lbl-pod-b&#x27;, &#x27;lbl-pod-c&#x27;] | Pod B targets=[&#x27;lbl-pod-a&#x27;, &#x27;lbl-pod-c&#x27;]  # A 往 B 搬，B 同时往 A 搬！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>Pod A targets=[&#x27;lbl-pod-b&#x27;, &#x27;lbl-pod-c&#x27;] | Pod B targets=[&#x27;lbl-pod-c&#x27;]  # DrainingLeaseRegistry 互斥拦截！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -1858,11 +1918,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 get_draining_registry() &amp; _select_targets()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · kv_migration_service.py:L54（原版无互斥租约；修复版新增 L101 DrainingLeaseRegistry，并在 L136 acquire / L198 active_uids() / L201 过滤已在排空中的目标 Pod UID） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>Pod A targets / Pod B targets</code>：两个同时收到 K8s 缩容信号的 Pod 各自算出的搬迁目标列表。</li><li><code>互指碰撞 (A→B 且 B→A)</code>：A 选了正在退场的 B 当接收方，B 又选了正在退场的 A，形成死循环乒乓搬运。</li><li><code>DrainingLeaseRegistry</code>：修复版新增的排空租约表；进入缩容先登记 active_uids()，后续并发缩容自动排除已在排空的节点。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/controller/fault_tolerance/kv_migration_service.py:54</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">Pod A targets=[&#x27;lbl-pod-b&#x27;, &#x27;lbl-pod-c&#x27;] | Pod B targets=[&#x27;lbl-pod-a&#x27;, &#x27;lbl-pod-c&#x27;]  # A 往 B 搬，B 同时往 A 搬！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>热缓存来回乒乓搬运白烧网络带宽，30 秒后两台机器一起下线，双方刚搬过去的缓存瞬间全部蒸发，在线长对话大面积冷重算。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank"><code>motor/controller/fault_tolerance/kv_migration_service.py:54</code> ↗</a>（函数 <code>get_draining_registry() &amp; _select_targets()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/controller/fault_tolerance/kv_migration_service.py:54</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/14" target="_blank">精确 Diff #14 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">Pod A targets=[&#x27;lbl-pod-b&#x27;, &#x27;lbl-pod-c&#x27;] | Pod B targets=[&#x27;lbl-pod-c&#x27;]  # DrainingLeaseRegistry 互斥拦截！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>方案二++ 引入 <code>DrainingLeaseRegistry</code> 排空互斥租约：节点一旦进入排空态立即上锁宣告，绝不再被其他节点选为接收目标。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank"><code>motor/controller/fault_tolerance/kv_migration_service.py:54</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/14" target="_blank">查看完整代码 Diff 与复现 → Issue #14 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 get_draining_registry() &amp; _select_targets()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">Pod A targets / Pod B targets</code><span>两个同时收到 K8s 缩容信号的 Pod 各自算出的搬迁目标列表。</span></li><li><code class="ag-key">互指碰撞 (A→B 且 B→A)</code><span>A 选了正在退场的 B 当接收方，B 又选了正在退场的 A，形成死循环乒乓搬运。</span></li><li><code class="ag-key">DrainingLeaseRegistry</code><span>修复版新增的排空租约表；进入缩容先登记 active_uids()，后续并发缩容自动排除已在排空的节点。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-04" data-grp="A">
@@ -1885,10 +1976,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/16" target="_blank">Issue #16 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>k8s_polls=1, plan_provider_exit(decode-0) -&gt; targets=[&#x27;lbl-prefill-0&#x27;]  # Decode 缓存被 Prefill 截胡！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>k8s_polls=2, plan_provider_exit(decode-0) -&gt; targets=[&#x27;lbl-decode-1&#x27;, &#x27;lbl-prefill-0&#x27;]  # 优先落同角色 Decode！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -1907,11 +1994,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 scale_in_migration 角色分组等待）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · scale_in_migration.py:L180（prefill/decode 实例计数与就绪目标筛选；修复版按同角色优先等待，并在 L299 仅统计未打 deletionTimestamp 的存活 Pod 防止自锁） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/scale_in_migration.py#L180" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>k8s_polls=1 vs 2</code>：向 K8s 查询目标就绪状态的轮询次数；原版第 1 轮见到 Prefill 就绪就直接短路结束，不等同角色 Decode 就绪。</li><li><code>decode-0</code>：正在缩容退出的 Decode（吐字生成）角色节点。</li><li><code>targets=[&#x27;lbl-decode-1&#x27;, &#x27;lbl-prefill-0&#x27;]</code>：按优先级排好序的目标宿；把同角色 Decode 排在首位，确保热缓存优先迁回同类节点。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/controller/fault_tolerance/scale_in_migration.py:180</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/scale_in_migration.py#L180" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">k8s_polls=1, plan_provider_exit(decode-0) -&gt; targets=[&#x27;lbl-prefill-0&#x27;]  # Decode 缓存被 Prefill 截胡！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>Decode 节点的热上下文被错迁到了 Prefill 节点，后续 Decode 续写请求依然命中不了本地缓存，白搬一场。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/scale_in_migration.py#L180" target="_blank"><code>motor/controller/fault_tolerance/scale_in_migration.py:180</code> ↗</a>（函数 <code>scale_in_migration 角色分组等待</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/controller/fault_tolerance/scale_in_migration.py:180</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/16" target="_blank">精确 Diff #16 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">k8s_polls=2, plan_provider_exit(decode-0) -&gt; targets=[&#x27;lbl-decode-1&#x27;, &#x27;lbl-prefill-0&#x27;]  # 优先落同角色 Decode！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>按角色优先级筛选目标，优先等待并选中同角色健康节点，仅在同角色确无余量时才按策略降级，消除首轮跨角色截胡。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/scale_in_migration.py#L180" target="_blank"><code>motor/controller/fault_tolerance/scale_in_migration.py:180</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/16" target="_blank">查看完整代码 Diff 与复现 → Issue #16 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 scale_in_migration 角色分组等待</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">k8s_polls=1 vs 2</code><span>向 K8s 查询目标就绪状态的轮询次数；原版第 1 轮见到 Prefill 就绪就直接短路结束，不等同角色 Decode 就绪。</span></li><li><code class="ag-key">decode-0</code><span>正在缩容退出的 Decode（吐字生成）角色节点。</span></li><li><code class="ag-key">targets=[&#x27;lbl-decode-1&#x27;, &#x27;lbl-prefill-0&#x27;]</code><span>按优先级排好序的目标宿；把同角色 Decode 排在首位，确保热缓存优先迁回同类节点。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-05" data-grp="A">
@@ -1934,10 +2052,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/17" target="_blank">Issue #17 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>polls=3, elapsed_ms=500.47, TimeoutError: Drain exceeded deadline  # 第 1 次就报 UUID 错却被吞掉死等超时！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>polls=1, elapsed_ms=0.59, ValueError: Memcache returned different drain UUID  # 第 1 轮 0.59ms 立刻快速失败！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -1956,11 +2070,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 run_directed_drain() &amp; _is_transient_query_error()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · kv_migration.py:L29（修复版 L27 _is_transient_query_error 仅放行 HTTP 5xx/429 瞬态错误重试；L81-L95 遇到 UUID 不匹配或 400 确定性协议错立刻异步 cancel 并抛出 ValueError） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/common/utils/kv_migration.py#L29" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>polls=3 vs 1</code>：轮询排空查询接口的次数；遇到不可恢复协议错应当 polls=1 立刻中止，绝不傻等重查。</li><li><code>elapsed_ms=500.47 vs 0.59</code>：报错耗时；原版一路空转直到撞满 deadline（生产环境就是 30 秒），修复版 0.59 毫秒即刻暴露根因。</li><li><code>different drain UUID</code>：MemCache 返回的 drain_id 与本次提交的 UUID 对不上（协议错乱/串单），属于确定性错误，重试 100 次也不可能变好。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/common/utils/kv_migration.py:29</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/common/utils/kv_migration.py#L29" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">polls=3, elapsed_ms=500.47, TimeoutError: Drain exceeded deadline  # 第 1 次就报 UUID 错却被吞掉死等超时！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>明明第 1 毫秒就暴露了真实协议错，却被静默吞掉、硬生生空转耗满整整 30 秒才报一个模糊的 <code>TimeoutError</code>，既拖慢缩容又掩盖根因。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/common/utils/kv_migration.py#L29" target="_blank"><code>motor/common/utils/kv_migration.py:29</code> ↗</a>（函数 <code>run_directed_drain() &amp; _is_transient_query_error()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/common/utils/kv_migration.py:29</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/17" target="_blank">精确 Diff #17 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">polls=1, elapsed_ms=0.59, ValueError: Memcache returned different drain UUID  # 第 1 轮 0.59ms 立刻快速失败！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>将瞬态网络抖动（如 5xx / 429）与确定性协议错误严格拆分；后者在第 1 轮（0.59 ms）立即快速失败并打印准确根因。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/common/utils/kv_migration.py#L29" target="_blank"><code>motor/common/utils/kv_migration.py:29</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/17" target="_blank">查看完整代码 Diff 与复现 → Issue #17 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 run_directed_drain() &amp; _is_transient_query_error()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">polls=3 vs 1</code><span>轮询排空查询接口的次数；遇到不可恢复协议错应当 polls=1 立刻中止，绝不傻等重查。</span></li><li><code class="ag-key">elapsed_ms=500.47 vs 0.59</code><span>报错耗时；原版一路空转直到撞满 deadline（生产环境就是 30 秒），修复版 0.59 毫秒即刻暴露根因。</span></li><li><code class="ag-key">different drain UUID</code><span>MemCache 返回的 drain_id 与本次提交的 UUID 对不上（协议错乱/串单），属于确定性错误，重试 100 次也不可能变好。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-06" data-grp="A">
@@ -1983,10 +2128,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/18" target="_blank">Issue #18 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>MetaService query -&gt; {status:&#x27;done&#x27;, successful_keys:120, failed_keys:0, skipped_keys:3} -&gt; 误判 migration_failed!</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>MemcacheMigration.query_drain() -&gt; state=&#x27;migration_completed&#x27;  # 良性 skipped_keys=3 与真实失败解耦！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2005,11 +2146,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 MemcacheMigration.query_drain()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · migration.py:L302（修复版 L35 定义 _FAILURE_COUNTERS=(&#x27;failed_keys&#x27;,&#x27;oom_keys&#x27;,&#x27;cancelled_keys&#x27;)，L380-L387 显式将 skipped_keys 与真实失败计数解耦，不再覆写为 migration_failed） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/migration.py#L302" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>status:&#x27;done&#x27;</code>：MemCache MetaService 返回的底层排空任务终态，说明整批任务已跑完。</li><li><code>successful_keys:120 / failed_keys:0</code>：成功搬运 120 个 KV 块、真正搬运失败数为 0。</li><li><code>skipped_keys:3</code>：搬运前已被并发 LRU 淘汰或目标宿已有相同副本而跳过的良性块数（详见 C++ mmc_meta_manager.cpp:L4300）。</li><li><code>state=&#x27;migration_completed&#x27;</code>：NodeManager 归一化输出给上层的状态；原版错把 skipped_keys&gt;0 判成 migration_failed 触发假告警。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/node_manager/core/services/memcache/migration.py:302</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/migration.py#L302" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">MetaService query -&gt; {status:&#x27;done&#x27;, successful_keys:120, failed_keys:0, skipped_keys:3} -&gt; 误判 migration_failed!</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>触发大量“假失败”告警与无意义重试风暴，运维误以为缩容丢数据，甚至阻断正常的自动化弹性缩容流水线。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/migration.py#L302" target="_blank"><code>motor/node_manager/core/services/memcache/migration.py:302</code> ↗</a>（函数 <code>MemcacheMigration.query_drain()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/node_manager/core/services/memcache/migration.py:302</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/18" target="_blank">精确 Diff #18 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">MemcacheMigration.query_drain() -&gt; state=&#x27;migration_completed&#x27;  # 良性 skipped_keys=3 与真实失败解耦！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>将良性 <code>skipped_keys</code> 与真实失败彻底解耦，仅当 <code>failed_keys / oom_keys / cancelled_keys &gt; 0</code> 时才判定排空失败。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/migration.py#L302" target="_blank"><code>motor/node_manager/core/services/memcache/migration.py:302</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/18" target="_blank">查看完整代码 Diff 与复现 → Issue #18 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 MemcacheMigration.query_drain()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">status:&#x27;done&#x27;</code><span>MemCache MetaService 返回的底层排空任务终态，说明整批任务已跑完。</span></li><li><code class="ag-key">successful_keys:120 / failed_keys:0</code><span>成功搬运 120 个 KV 块、真正搬运失败数为 0。</span></li><li><code class="ag-key">skipped_keys:3</code><span>搬运前已被并发 LRU 淘汰或目标宿已有相同副本而跳过的良性块数（详见 C++ mmc_meta_manager.cpp:L4300）。</span></li><li><code class="ag-key">state=&#x27;migration_completed&#x27;</code><span>NodeManager 归一化输出给上层的状态；原版错把 skipped_keys&gt;0 判成 migration_failed 触发假告警。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-07" data-grp="A">
@@ -2032,10 +2204,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/19" target="_blank">Issue #19 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>NodeManager 返回 HTTP 503 (Standalone migration not enabled) -&gt; prestop 死睡耗尽 30s 并 exit(1)！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>prestop 识别非 standalone 503 哨兵响应 -&gt; 毫秒级干净 exit(0) 优雅退场！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2054,11 +2222,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 prestop.py · Autonomous KV decommission handler）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · examples/deployer/prestop/prestop.py:L431（修复版 L407-L415 识别 status==503 且未启用独立池迁移的响应，打印 logger.info(&#x27;Autonomous KV decommission not applicable ... fast-exit&#x27;) 并立即 exit(0)） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/prestop/prestop.py#L431" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>HTTP 503 (Standalone migration not enabled)</code>：NodeManager 明确告知：本 Pod 压根没开启独立 MemCache 池迁移能力，无需排空。</li><li><code>prestop</code>：K8s 终止 Pod 前自动执行的 PreStop 生命周期钩子脚本，受限于 terminationGracePeriodSeconds（默认 30s）。</li><li><code>exit(1) vs exit(0)</code>：非 0 退出码会让 K8s 记录 FailedPreStopHook 异常事件，并硬等满 30 秒后发 SIGKILL 强杀。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>examples/deployer/prestop/prestop.py:431</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/prestop/prestop.py#L431" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">NodeManager 返回 HTTP 503 (Standalone migration not enabled) -&gt; prestop 死睡耗尽 30s 并 exit(1)！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>未开启独立迁移的普通集群，每次滚动升级或缩容都被迫平白多卡 30 秒，且 Pod 退出码恒为异常 1 触发监控误报。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/prestop/prestop.py#L431" target="_blank"><code>examples/deployer/prestop/prestop.py:431</code> ↗</a>（函数 <code>prestop.py · Autonomous KV decommission handler</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>examples/deployer/prestop/prestop.py:431</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/19" target="_blank">精确 Diff #19 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">prestop 识别非 standalone 503 哨兵响应 -&gt; 毫秒级干净 exit(0) 优雅退场！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>精确识别「未开启独立池迁移」的 503 哨兵响应，毫秒级干净 <code>exit(0)</code> 立即优雅退场。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/prestop/prestop.py#L431" target="_blank"><code>examples/deployer/prestop/prestop.py:431</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/19" target="_blank">查看完整代码 Diff 与复现 → Issue #19 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 prestop.py · Autonomous KV decommission handler</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">HTTP 503 (Standalone migration not enabled)</code><span>NodeManager 明确告知：本 Pod 压根没开启独立 MemCache 池迁移能力，无需排空。</span></li><li><code class="ag-key">prestop</code><span>K8s 终止 Pod 前自动执行的 PreStop 生命周期钩子脚本，受限于 terminationGracePeriodSeconds（默认 30s）。</span></li><li><code class="ag-key">exit(1) vs exit(0)</code><span>非 0 退出码会让 K8s 记录 FailedPreStopHook 异常事件，并硬等满 30 秒后发 SIGKILL 强杀。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-09" data-grp="B">
@@ -2081,10 +2280,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-01">OPT-01 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/21" target="_blank">Issue #21 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>[9a] FAIL ValueError (K8s env 被拒) | [9b] FAIL ValueError (行内 &#x27;#&#x27; 注释报错) | [9c] FAIL ValueError (&#x27;64GiB&#x27; 不认)</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>[9a/9b/9c] ALL PASS -&gt; endpoints=(&#x27;tcp://mindie-motor-kvs-master:50088&#x27;, ...) 全部正常解析！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2103,11 +2298,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 _read_config() / _size() / validate_provider_config()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · standalone.py:L116（修复版 L94 _read_config 剥离行尾 &#x27;#&#x27; 注释、L100 _size 支持 IEC 单位 GiB/MiB/TiB、L106 validate_provider_config 经 A5_UB_PROFILE 放行 K8s UBG ub_rtp:device 协议） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/standalone.py#L116" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>[9a] K8s env (UBG ub_rtp:device)</code>：A5 超节点 K8s 环境下自动注入的 UnifiedBus 传输协议环境变量，原版白名单漏掉直接抛 ValueError。</li><li><code>[9b] 行内 &#x27;#&#x27; 注释</code>：INI/KV 配置文件值后面附带的说明注释（如 64GB # dram pool），原版未做 split(&#x27;#&#x27;, 1) 导致把注释拼进数值里报错。</li><li><code>[9c] &#x27;64GiB&#x27; vs &#x27;64GB&#x27;</code>：IEC 标准二进制容量单位（GiB/MiB）；原版只认 GB/MB，运维写标准 64GiB 启动即崩。</li><li><code>endpoints=(...)</code>：校验通过后解析出的 MetaService / ConfigStore 连接地址二元组，用于生成节点级共享池唯一指纹。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/node_manager/core/services/memcache/standalone.py:116</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/standalone.py#L116" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">[9a] FAIL ValueError (K8s env 被拒) | [9b] FAIL ValueError (行内 &#x27;#&#x27; 注释报错) | [9c] FAIL ValueError (&#x27;64GiB&#x27; 不认)</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>运维只要写了一句标准容量或注释，A5 独立缓存池启动瞬间崩退；后续上游 <code>PR #2152</code> 也只修补了其中 1 项，仍有 4 项缺口。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/standalone.py#L116" target="_blank"><code>motor/node_manager/core/services/memcache/standalone.py:116</code> ↗</a>（函数 <code>_read_config() / _size() / validate_provider_config()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/node_manager/core/services/memcache/standalone.py:116</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/21" target="_blank">精确 Diff #21 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">[9a/9b/9c] ALL PASS -&gt; endpoints=(&#x27;tcp://mindie-motor-kvs-master:50088&#x27;, ...) 全部正常解析！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>剥离行内注释、完整兼容 <code>KiB/MiB/GiB/TiB</code> 单位并放行合法 A5 独立池端点与协议配置。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/standalone.py#L116" target="_blank"><code>motor/node_manager/core/services/memcache/standalone.py:116</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/21" target="_blank">查看完整代码 Diff 与复现 → Issue #21 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 _read_config() / _size() / validate_provider_config()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">[9a] K8s env (UBG ub_rtp:device)</code><span>A5 超节点 K8s 环境下自动注入的 UnifiedBus 传输协议环境变量，原版白名单漏掉直接抛 ValueError。</span></li><li><code class="ag-key">[9b] 行内 &#x27;#&#x27; 注释</code><span>INI/KV 配置文件值后面附带的说明注释（如 64GB # dram pool），原版未做 split(&#x27;#&#x27;, 1) 导致把注释拼进数值里报错。</span></li><li><code class="ag-key">[9c] &#x27;64GiB&#x27; vs &#x27;64GB&#x27;</code><span>IEC 标准二进制容量单位（GiB/MiB）；原版只认 GB/MB，运维写标准 64GiB 启动即崩。</span></li><li><code class="ag-key">endpoints=(...)</code><span>校验通过后解析出的 MetaService / ConfigStore 连接地址二元组，用于生成节点级共享池唯一指纹。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-11" data-grp="B">
@@ -2130,10 +2356,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-01">OPT-01 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/23" target="_blank">Issue #23 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>init(0) 返回 False (Python 中 False != 0 为 False!) -&gt; raised=None, entered_infinite_wait=True, 永久占死 A5 锁！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>isinstance(status, bool) 立刻拦截 -&gt; RuntimeError: Memcache init(0) failed with status False (不写假锁文件)</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2152,11 +2374,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 worker.main() — store.init(0) 返回值守卫）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · worker.py:L36-L40（L36 调用 store.init(0)；L38 修复版显式加 isinstance(status, bool) or not isinstance(status, int) or status != 0，失败立刻在 L40 抛 RuntimeError） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>store.init(0) 返回 False</code>：底层 C++/Python 绑定初始化失败时返回布尔 False（语义是失败，而非整型 0 成功）。</li><li><code>False != 0 → False</code>：Python 中 bool 继承自 int（False==0），导致 if status != 0 竟然把失败错判为成功！</li><li><code>entered_infinite_wait=True</code>：进程误以为初始化成功，进入永久 wait() 死等信号且死死握住宿主机 A5 独占文件锁，同机其他 Pod 全被锁死。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/node_manager/core/services/memcache/worker.py:37</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">init(0) 返回 False (Python 中 False != 0 为 False!) -&gt; raised=None, entered_infinite_wait=True, 永久占死 A5 锁！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>初始化明明已经失败，进程却不报错退出，反而往磁盘写出假状态文件并进入永久阻塞等待，<strong>变僵尸锁死整台 A5 宿主机</strong>。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:37</code> ↗</a>（函数 <code>worker.main() — store.init(0) 返回值守卫</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/node_manager/core/services/memcache/worker.py:37</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/23" target="_blank">精确 Diff #23 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">isinstance(status, bool) 立刻拦截 -&gt; RuntimeError: Memcache init(0) failed with status False (不写假锁文件)</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>改为显式类型拦截 <code>if isinstance(status, bool) or not isinstance(status, int) or status != 0</code>，失败立即抛异常并释放锁。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:37</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/23" target="_blank">查看完整代码 Diff 与复现 → Issue #23 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 worker.main() — store.init(0) 返回值守卫</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">store.init(0) 返回 False</code><span>底层 C++/Python 绑定初始化失败时返回布尔 False（语义是失败，而非整型 0 成功）。</span></li><li><code class="ag-key">False != 0 → False</code><span>Python 中 bool 继承自 int（False==0），导致 if status != 0 竟然把失败错判为成功！</span></li><li><code class="ag-key">entered_infinite_wait=True</code><span>进程误以为初始化成功，进入永久 wait() 死等信号且死死握住宿主机 A5 独占文件锁，同机其他 Pod 全被锁死。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-12" data-grp="B">
@@ -2179,10 +2432,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-01">OPT-01 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/24" target="_blank">Issue #24 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>get_local_service_id() 返回 True (0 &lt;= True &lt; 2**32 为 True!) -&gt; 写出 rank_file=&#x27;17 True&#x27; 致下游 int 解析崩！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>显式拒绝 bool -&gt; raised=RuntimeError, rank_file=&#x27;&#x27;, 绝不污染下游！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2201,11 +2450,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 worker.main() — get_local_service_id() 校验）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · worker.py:L56-L60（L56 获取 rank = store.get_local_service_id()；L57 显式拦截 bool；L60 写入 &#x27;&lt;pid&gt; &lt;rank&gt;&#x27; 身份文件给下游 NodeManager/缩容组件解析） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L56" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>get_local_service_id()</code>：向 MemCache 查询本机进程分配到的全局整型 rank ID（正常应为 0, 1, 2...）。</li><li><code>0 &lt;= True &lt; 2**32 → True</code>：Python 中 True == 1，让异常返回的布尔 True 顺利蒙混通过整型范围校验。</li><li><code>rank_file=&#x27;17 True&#x27;</code>：写入磁盘身份文件的原始内容（进程 PID 17 + 字面量 &#x27;True&#x27;）；下游做 int(&#x27;True&#x27;) 瞬间抛 ValueError 全线崩溃。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/node_manager/core/services/memcache/worker.py:56</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L56" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">get_local_service_id() 返回 True (0 &lt;= True &lt; 2**32 为 True!) -&gt; 写出 rank_file=&#x27;17 True&#x27; 致下游 int 解析崩！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>下游组件读取 rank 文件执行整数解析 <code>int('True')</code> 时当场 <code>ValueError</code> 全线崩溃。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L56" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:56</code> ↗</a>（函数 <code>worker.main() — get_local_service_id() 校验</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/node_manager/core/services/memcache/worker.py:56</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/24" target="_blank">精确 Diff #24 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">显式拒绝 bool -&gt; raised=RuntimeError, rank_file=&#x27;&#x27;, 绝不污染下游！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>显式拒绝布尔类型 <code>isinstance(rank, bool)</code>，只允许纯整型 rank 写入文件。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L56" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:56</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/24" target="_blank">查看完整代码 Diff 与复现 → Issue #24 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 worker.main() — get_local_service_id() 校验</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">get_local_service_id()</code><span>向 MemCache 查询本机进程分配到的全局整型 rank ID（正常应为 0, 1, 2...）。</span></li><li><code class="ag-key">0 &lt;= True &lt; 2**32 → True</code><span>Python 中 True == 1，让异常返回的布尔 True 顺利蒙混通过整型范围校验。</span></li><li><code class="ag-key">rank_file=&#x27;17 True&#x27;</code><span>写入磁盘身份文件的原始内容（进程 PID 17 + 字面量 &#x27;True&#x27;）；下游做 int(&#x27;True&#x27;) 瞬间抛 ValueError 全线崩溃。</span></li></ul>
+        </div>
           </div>
         </details>
 
@@ -2234,10 +2514,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/15" target="_blank">Issue #15 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>ScaleInIngress.resolve(headless=True) -&gt; ready=False, drained=[], ingress=[&#x27;uid-leader-0&#x27;]  # 死等永不退出的主 Pod！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>ScaleInIngress.resolve(headless=True) -&gt; ready=True, drained=[], ingress=[&#x27;uid-leader-0&#x27;]  # 单删从 Pod 立即放行！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2256,11 +2532,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 ScaleInIngress.resolve(headless=True)）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · scale_in_migration.py:L41（修复版 L79 class ScaleInIngress → L86 resolve()，在 L111/L118/L121 区分整实例缩容与单删从 Pod，健康主 Pod 存活时立刻返回 (None, True) 放行） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/scale_in_migration.py#L41" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>headless=True</code>：表示当前是多机分布式推理实例中的“无独立入口”从节点（worker Pod），流量入口挂在主 Pod（leader）上。</li><li><code>ready=False / ready=True</code>：控制器判断是否允许立刻启动该 Pod 的 KV 排空；False 表示继续傻等入口排空，True 表示放行立刻搬运。</li><li><code>drained=[]</code>：当前已完成流量排空的入口 Pod 列表；单删从 Pod 时主 Pod 健康运行、永远不会进入 drained。</li><li><code>ingress=[&#x27;uid-leader-0&#x27;]</code>：该多机实例注册的推理入口主 Pod UID；它压根没要下线，原版逻辑却死等它退出导致卡满 30 秒。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/controller/fault_tolerance/scale_in_migration.py:41</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/scale_in_migration.py#L41" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">ScaleInIngress.resolve(headless=True) -&gt; ready=False, drained=[], ingress=[&#x27;uid-leader-0&#x27;]  # 死等永不退出的主 Pod！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong><strong>直接破坏原有 K8s 优雅停机流程</strong>：主 Pod 永远不会退出，被删的从 Pod 只能傻等耗尽 30 秒宽限期，最后被系统 <code>SIGKILL</code> 强杀，既没排空又拖慢故障恢复。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/scale_in_migration.py#L41" target="_blank"><code>motor/controller/fault_tolerance/scale_in_migration.py:41</code> ↗</a>（函数 <code>ScaleInIngress.resolve(headless=True)</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/controller/fault_tolerance/scale_in_migration.py:41</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/15" target="_blank">精确 Diff #15 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">ScaleInIngress.resolve(headless=True) -&gt; ready=True, drained=[], ingress=[&#x27;uid-leader-0&#x27;]  # 单删从 Pod 立即放行！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>显式区分「整实例缩容」与「单从 Pod 驱逐」：当主 Pod 仍然健康存活时，立刻放行被驱逐从 Pod 执行排空与退场。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/scale_in_migration.py#L41" target="_blank"><code>motor/controller/fault_tolerance/scale_in_migration.py:41</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/15" target="_blank">查看完整代码 Diff 与复现 → Issue #15 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 ScaleInIngress.resolve(headless=True)</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">headless=True</code><span>表示当前是多机分布式推理实例中的“无独立入口”从节点（worker Pod），流量入口挂在主 Pod（leader）上。</span></li><li><code class="ag-key">ready=False / ready=True</code><span>控制器判断是否允许立刻启动该 Pod 的 KV 排空；False 表示继续傻等入口排空，True 表示放行立刻搬运。</span></li><li><code class="ag-key">drained=[]</code><span>当前已完成流量排空的入口 Pod 列表；单删从 Pod 时主 Pod 健康运行、永远不会进入 drained。</span></li><li><code class="ag-key">ingress=[&#x27;uid-leader-0&#x27;]</code><span>该多机实例注册的推理入口主 Pod UID；它压根没要下线，原版逻辑却死等它退出导致卡满 30 秒。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-08" data-grp="A">
@@ -2283,10 +2590,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank">Issue #20 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>prefill kv_load_failure_policy=None, decode=None (vLLM 默认 &#x27;fail&#x27;) -&gt; 瞬态 -3106 直接掐断在线请求！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>prefill kv_load_failure_policy=&#x27;recompute&#x27;, decode=&#x27;recompute&#x27; -&gt; 遇瞬态丢失自动回退重算、0 中断！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2305,11 +2608,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 ensure_memcache_drain_resilience()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · examples/deployer/lib/generator/kv_cache_store.py:L46-L75（由 examples/deployer/lib/rbg/render.py:L426 调用；自动将缺失的 kv_load_failure_policy 默认填为 &#x27;recompute&#x27;，并在显式配 &#x27;fail&#x27; 时打印告警） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/lib/generator/kv_cache_store.py#L46" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>kv_load_failure_policy</code>：vLLM 从远端 KV 池拉取缓存失败时的降级策略；缺省为 &#x27;fail&#x27;（直接把用户请求报错终止）。</li><li><code>瞬态 -3106</code>：MemCache 数据面返回“KV 块未找到/正被迁出”错误码；缩容切换极短窗口或整机硬掉电时可能触发。</li><li><code>recompute</code>：护盾策略：遇到 -3106 时自动回退到本机 NPU 现场重算这段上下文，速度稍慢但在线请求 100% 不断流。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>examples/deployer/lib/generator/kv_cache_store.py:46</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/lib/generator/kv_cache_store.py#L46" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">prefill kv_load_failure_policy=None, decode=None (vLLM 默认 &#x27;fail&#x27;) -&gt; 瞬态 -3106 直接掐断在线请求！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong><strong>直接破坏原有在线推理高可用</strong>：一次普通缩容或单机故障就引发 <code>-3106</code> 级联报错，正在聊天的用户批量收到 HTTP 500 断流。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/lib/generator/kv_cache_store.py#L46" target="_blank"><code>examples/deployer/lib/generator/kv_cache_store.py:46</code> ↗</a>（函数 <code>ensure_memcache_drain_resilience()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>examples/deployer/lib/generator/kv_cache_store.py:46</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank">精确 Diff #20 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">prefill kv_load_failure_policy=&#x27;recompute&#x27;, decode=&#x27;recompute&#x27; -&gt; 遇瞬态丢失自动回退重算、0 中断！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>方案二++ 在配置生成器中强制默认注入 <code>kv_load_failure_policy='recompute'</code> 护盾，A2 16 卡整机 SIGKILL 实测 8/8 零中断。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/lib/generator/kv_cache_store.py#L46" target="_blank"><code>examples/deployer/lib/generator/kv_cache_store.py:46</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank">查看完整代码 Diff 与复现 → Issue #20 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 ensure_memcache_drain_resilience()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">kv_load_failure_policy</code><span>vLLM 从远端 KV 池拉取缓存失败时的降级策略；缺省为 &#x27;fail&#x27;（直接把用户请求报错终止）。</span></li><li><code class="ag-key">瞬态 -3106</code><span>MemCache 数据面返回“KV 块未找到/正被迁出”错误码；缩容切换极短窗口或整机硬掉电时可能触发。</span></li><li><code class="ag-key">recompute</code><span>护盾策略：遇到 -3106 时自动回退到本机 NPU 现场重算这段上下文，速度稍慢但在线请求 100% 不断流。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-red" id="bug-10" data-grp="B">
@@ -2332,10 +2666,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-01">OPT-01 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/22" target="_blank">Issue #22 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>渲染后 caller connectors[0][&#x27;engine_id&#x27;] 被原地 pop 删空 -&gt; caller_dict_mutated=True！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>使用 copy.deepcopy 隔离嵌套字典 -&gt; caller_dict_mutated=False，调用方共享配置完好无损！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2354,11 +2684,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 _process_kv_transfer_config() &amp; _process_multi_connector()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/MindIE-Motor · backends/vllm/config.py:L132（修复版 L104 _process_kv_transfer_config 在 L113 使用 copy.deepcopy(raw_kv_config) 深拷贝后再进 L135 _process_multi_connector 裁剪子连接器 engine_id） · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/native_engine/backends/vllm/config.py#L132" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>connectors[0][&#x27;engine_id&#x27;]</code>：MultiConnector 配置中第 1 个子传输连接器的引擎标识字段；vLLM 要求由外层统一传入，渲染时需从子项剔除。</li><li><code>caller_dict_mutated=True</code>：调用方传入的共享部署字典 deploy_config 被原地改坏（副作用污染），后续再渲染第 2 个 DP/实例直接缺字段报错。</li><li><code>copy.deepcopy</code>：深度复制嵌套字典后再做 pop 裁剪，彻底隔离调用方原始配置。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>motor/node_manager/core/services/native_engine/backends/vllm/config.py:132</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/native_engine/backends/vllm/config.py#L132" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">渲染后 caller connectors[0][&#x27;engine_id&#x27;] 被原地 pop 删空 -&gt; caller_dict_mutated=True！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong><strong>直接污染原有推理配置渲染链路</strong>：同一进程初始化第 2 个实例或重试初始化时，读到残缺字典莫名报错启动失败，极难排查。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/native_engine/backends/vllm/config.py#L132" target="_blank"><code>motor/node_manager/core/services/native_engine/backends/vllm/config.py:132</code> ↗</a>（函数 <code>_process_kv_transfer_config() &amp; _process_multi_connector()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>motor/node_manager/core/services/native_engine/backends/vllm/config.py:132</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/22" target="_blank">精确 Diff #22 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">使用 copy.deepcopy 隔离嵌套字典 -&gt; caller_dict_mutated=False，调用方共享配置完好无损！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>先用 <code>copy.deepcopy</code> 隔离出独立副本再裁剪渲染，彻底消除对调用方共享字典的破坏性副作用。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/native_engine/backends/vllm/config.py#L132" target="_blank"><code>motor/node_manager/core/services/native_engine/backends/vllm/config.py:132</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/22" target="_blank">查看完整代码 Diff 与复现 → Issue #22 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 _process_kv_transfer_config() &amp; _process_multi_connector()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">connectors[0][&#x27;engine_id&#x27;]</code><span>MultiConnector 配置中第 1 个子传输连接器的引擎标识字段；vLLM 要求由外层统一传入，渲染时需从子项剔除。</span></li><li><code class="ag-key">caller_dict_mutated=True</code><span>调用方传入的共享部署字典 deploy_config 被原地改坏（副作用污染），后续再渲染第 2 个 DP/实例直接缺字段报错。</span></li><li><code class="ag-key">copy.deepcopy</code><span>深度复制嵌套字典后再做 pop 裁剪，彻底隔离调用方原始配置。</span></li></ul>
+        </div>
           </div>
         </details>
 
@@ -2387,10 +2748,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank">Issue #25 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>真 A3 4-Die 基线：source rank-0 排空后仍卡死 1.275 GB 未迁出！rank-2 100% 爆满，moved=149/200 失败！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>方案二++ (targetless cold=&#x27;auto&#x27;)：source rank-0 used=0 B (100% 排空!)，0 节点爆满，188 热块 100% 保留！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2409,11 +2766,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 ForceEvictForDrain() / EvictForDrainRetry()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/memcache · mmc_meta_manager.cpp:L3951 ForceEvictDrainPass / L3979 ForceEvictForDrain / L4322 EvictForDrainRetry（方案二++ 按水位自适应先裁冷块再搬热块，并新增 MC-11 D08 按完整前缀链与热度优先排空） · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3979" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>source rank-0 used=1.275 GB vs 0 B</code>：待缩容源节点排空结束后的剩余占用字节数；非 0 说明没搬干净、强关会丢数据，0 B 代表 100% 清空。</li><li><code>rank-2 100% 爆满 / moved=149/200</code>：200 个待迁块里 51 个因为目标节点被冷数据塞满而 OOM 失败。</li><li><code>targetless cold=&#x27;auto&#x27;</code>：方案二++ 自治排空策略：不需上层硬指定目标，存储层自动按 LRU 热度淘汰冷块腾空间，保住 188 个最热缓存块。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:3979</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3979" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">真 A3 4-Die 基线：source rank-0 排空后仍卡死 1.275 GB 未迁出！rank-2 100% 爆满，moved=149/200 失败！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>真 A3 4-Die 实测：排空结束后源节点仍卡死 <code>1.275 GB</code> 搬不走、邻居节点 100% 爆满，或将 <code>14 GiB</code> 缓存溢流至慢速跨超节点链路；紧窗口热链留存仅 <code>0.42%</code>。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3979" target="_blank"><code>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:3979</code> ↗</a>（函数 <code>ForceEvictForDrain() / EvictForDrainRetry()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:3979</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank">精确 Diff #25 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">方案二++ (targetless cold=&#x27;auto&#x27;)：source rank-0 used=0 B (100% 排空!)，0 节点爆满，188 热块 100% 保留！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>方案二++ 下沉自治裁冷（按水位先淘汰冷块），叠加 <code>D08</code> 按前缀整链与热度优先搬运 + 拓扑感知，实测 100% 排空且热链留存暴涨 158.7×。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3979" target="_blank"><code>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:3979</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank">查看完整代码 Diff 与复现 → Issue #25 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 ForceEvictForDrain() / EvictForDrainRetry()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">source rank-0 used=1.275 GB vs 0 B</code><span>待缩容源节点排空结束后的剩余占用字节数；非 0 说明没搬干净、强关会丢数据，0 B 代表 100% 清空。</span></li><li><code class="ag-key">rank-2 100% 爆满 / moved=149/200</code><span>200 个待迁块里 51 个因为目标节点被冷数据塞满而 OOM 失败。</span></li><li><code class="ag-key">targetless cold=&#x27;auto&#x27;</code><span>方案二++ 自治排空策略：不需上层硬指定目标，存储层自动按 LRU 热度淘汰冷块腾空间，保住 188 个最热缓存块。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-amber" id="bug-14" data-grp="C">
@@ -2436,10 +2824,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/26" target="_blank">Issue #26 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>100,000 keys / 128 ranks (12 open)：moved=62,770, fake_oom_keys=37,230 (37.23% 假 OOM!)，TP4 分片全碎！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>方案二++ 确定性余量扫描 + TP 同组亲和：moved=100,000 (100%), fake_oom_keys=0 (0.00%)，TP4 原子对齐！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2458,11 +2842,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 SelectDrainCandidateIndex() &amp; DoDrainBlobTask()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/memcache · mmc_meta_manager.cpp:L119 kDrainDstMaxAttempts=10U / L4156 SelectDrainCandidateIndex / L4183 日志 MMC_LOG_WARN(&#x27;drain: destination allocation retries exhausted...&#x27;) / L4193 DoDrainBlobTask · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L4154" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>128 ranks (12 open)</code>：集群共 128 个存储 rank，高水位时只有 12 个 rank 还有空闲容量。</li><li><code>kDrainDstMaxAttempts=10</code>：每个块随机挑目标宿的最多尝试次数；(116/128)^10 ≈ 37.3%，导致超过 1/3 的块 10 次全抽到满节点！</li><li><code>fake_oom_keys=37,230 (37.23%)</code>：明明还有 12 个空位却错报 DRAIN_KEY_OOM 丢弃热缓存的“假内存不足”块数。</li><li><code>TP4 原子对齐</code>：同一条长上下文的 4 路张量并行（TP4）分片应整组迁到同拓扑组，避免切碎后读取退化。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:4154</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L4154" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">100,000 keys / 128 ranks (12 open)：moved=62,770, fake_oom_keys=37,230 (37.23% 假 OOM!)，TP4 分片全碎！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>集群明明还有大片空闲内存，高水位缩容却平白丢掉 <code>37.23%</code> 的热缓存，并破坏 TP 分片对齐。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L4154" target="_blank"><code>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:4154</code> ↗</a>（函数 <code>SelectDrainCandidateIndex() &amp; DoDrainBlobTask()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:4154</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/26" target="_blank">精确 Diff #26 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">方案二++ 确定性余量扫描 + TP 同组亲和：moved=100,000 (100%), fake_oom_keys=0 (0.00%)，TP4 原子对齐！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>将随机抽签改为「确定性有余量候选列表轮询 + TP 同组亲和搬运」，实测 10 万个块 100% 搬完、假 OOM 直降为 <code>0.00%</code>。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L4154" target="_blank"><code>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:4154</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/26" target="_blank">查看完整代码 Diff 与复现 → Issue #26 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 SelectDrainCandidateIndex() &amp; DoDrainBlobTask()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">128 ranks (12 open)</code><span>集群共 128 个存储 rank，高水位时只有 12 个 rank 还有空闲容量。</span></li><li><code class="ag-key">kDrainDstMaxAttempts=10</code><span>每个块随机挑目标宿的最多尝试次数；(116/128)^10 ≈ 37.3%，导致超过 1/3 的块 10 次全抽到满节点！</span></li><li><code class="ag-key">fake_oom_keys=37,230 (37.23%)</code><span>明明还有 12 个空位却错报 DRAIN_KEY_OOM 丢弃热缓存的“假内存不足”块数。</span></li><li><code class="ag-key">TP4 原子对齐</code><span>同一条长上下文的 4 路张量并行（TP4）分片应整组迁到同拓扑组，避免切碎后读取退化。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-amber" id="bug-15" data-grp="C">
@@ -2485,10 +2900,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-06">OPT-06 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/27" target="_blank">Issue #27 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>mmc_meta_manager.cpp: KvEventRemoved@L3794 先于 KvEventStored@L3797 -&gt; 100% 路由黑洞；多模型 model_name 为空！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>方案二++ &amp; MC-07：KvEventStored@L3794 先于 KvEventRemoved@L3797 (Make-Before-Break) + 动态提取 model_name！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2507,11 +2918,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 MmcMetaManager::MoveBlob()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/memcache · mmc_meta_manager.cpp:L3750 MoveBlob() → L3790 MMC_LOG_TRACE(&#x27;move &lt;key&gt; from &lt;src&gt; to &lt;dst&gt;&#x27;) → L3794 KvEventStored(key, dst.rank_, dst.mediaType_) 先于 L3797 KvEventRemoved(key, blob-&gt;Rank(), blob-&gt;Type_) · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3750" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>KvEventRemoved / KvEventStored</code>：MemCache 通过 ZMQ 向 MindIE-Motor 调度器广播的缓存变更事件，分别通知“旧位置删了”和“新位置存好了”。</li><li><code>Make-Before-Break（先建后删）</code>：先发 STORED 让调度器知道新机器已有缓存，再发 REMOVED 摘旧机器——切换瞬间命中率 100% 不断档。</li><li><code>model_name</code>：事件载荷里的模型名标签；多模型共享同一内存池时若写死静态单名或留空，不同模型的块索引会互相覆盖串味。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:3750</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3750" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">mmc_meta_manager.cpp: KvEventRemoved@L3794 先于 KvEventStored@L3797 -&gt; 100% 路由黑洞；多模型 model_name 为空！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>搬迁瞬间涌入的在线请求在调度器视角下 100% 落入“路由黑洞”，误判缓存丢失而触发一阵无谓冷重算。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3750" target="_blank"><code>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:3750</code> ↗</a>（函数 <code>MmcMetaManager::MoveBlob()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:3750</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/27" target="_blank">精确 Diff #27 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">方案二++ &amp; MC-07：KvEventStored@L3794 先于 KvEventRemoved@L3797 (Make-Before-Break) + 动态提取 model_name！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>严格按 <strong>Make-Before-Break</strong>（先发 <code>STORED</code> 再发 <code>REMOVED</code>）消除空窗，并启用动态 <code>model_name</code> 解析（MC-07）。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3750" target="_blank"><code>src/memcache/csrc/meta_service/mmc_meta_manager.cpp:3750</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/27" target="_blank">查看完整代码 Diff 与复现 → Issue #27 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 MmcMetaManager::MoveBlob()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">KvEventRemoved / KvEventStored</code><span>MemCache 通过 ZMQ 向 MindIE-Motor 调度器广播的缓存变更事件，分别通知“旧位置删了”和“新位置存好了”。</span></li><li><code class="ag-key">Make-Before-Break（先建后删）</code><span>先发 STORED 让调度器知道新机器已有缓存，再发 REMOVED 摘旧机器——切换瞬间命中率 100% 不断档。</span></li><li><code class="ag-key">model_name</code><span>事件载荷里的模型名标签；多模型共享同一内存池时若写死静态单名或留空，不同模型的块索引会互相覆盖串味。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-amber" id="bug-16" data-grp="C">
@@ -2534,10 +2976,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-05">OPT-05 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/28" target="_blank">Issue #28 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>真 A5 官方 1.6.0：ERROR mmc.cpp:273 Invalid value (host_shm:device_ub_rtp) -&gt; ret=-3000；复合协议对齐退化 2MB！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>真 A5 实编补丁 .so (MC-04)：LoadAndValidateConfig PASSED (rc=0) | After alignment 1GB (1073741824 B) 进入 Start！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2556,11 +2994,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 LoadAndValidateConfig() &amp; mmc_smem_bm_helper.h）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/memcache · mmc.cpp:L261 LoadAndValidateConfig() + mmc_configuration.h:L57 协议白名单 + mmc_smem_bm_helper.h:L36-L58（放行 device_ub_rtp / device_uboe 并保留 1GB 大页对齐） · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>host_shm:device_ub_rtp</code>：A5 超节点复合传输协议：同机走共享内存 host_shm，跨卡/超节点内走 UnifiedBus device_ub_rtp。</li><li><code>ret=-3000 (MMC_INVALID_PARAM)</code>：配置校验拒绝非法参数错误码；因旧白名单未收录 device_ub_rtp，进程启动即退。</li><li><code>After alignment 1GB (1073741824 B)</code>：A5 URMA/UB 硬件要求池内存按 1 GB 巨页对齐；原版掩码错算退化成 2 MB 对齐，导致后续注册显存/内存失败。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>src/memcache/csrc/mmc.cpp:261 &amp; mmc_smem_bm_helper.h:36</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">真 A5 官方 1.6.0：ERROR mmc.cpp:273 Invalid value (host_shm:device_ub_rtp) -&gt; ret=-3000；复合协议对齐退化 2MB！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>A5 节点只要配置 UnifiedBus 协议启动立刻崩退无法组网；复合协议大页退化还会触发频繁页表缺页拖垮带宽。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank"><code>src/memcache/csrc/mmc.cpp:261 &amp; mmc_smem_bm_helper.h:36</code> ↗</a>（函数 <code>LoadAndValidateConfig() &amp; mmc_smem_bm_helper.h</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>src/memcache/csrc/mmc.cpp:261 &amp; mmc_smem_bm_helper.h:36</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/28" target="_blank">精确 Diff #28 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">真 A5 实编补丁 .so (MC-04)：LoadAndValidateConfig PASSED (rc=0) | After alignment 1GB (1073741824 B) 进入 Start！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>补丁 <code>MC-04</code> 放行 UB 协议、修复复合位掩码并恢复 1GB 对齐，已在真 A5 编译实机通过 <code>LoadAndValidateConfig rc=0</code>。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank"><code>src/memcache/csrc/mmc.cpp:261 &amp; mmc_smem_bm_helper.h:36</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/28" target="_blank">查看完整代码 Diff 与复现 → Issue #28 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 LoadAndValidateConfig() &amp; mmc_smem_bm_helper.h</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">host_shm:device_ub_rtp</code><span>A5 超节点复合传输协议：同机走共享内存 host_shm，跨卡/超节点内走 UnifiedBus device_ub_rtp。</span></li><li><code class="ag-key">ret=-3000 (MMC_INVALID_PARAM)</code><span>配置校验拒绝非法参数错误码；因旧白名单未收录 device_ub_rtp，进程启动即退。</span></li><li><code class="ag-key">After alignment 1GB (1073741824 B)</code><span>A5 URMA/UB 硬件要求池内存按 1 GB 巨页对齐；原版掩码错算退化成 2 MB 对齐，导致后续注册显存/内存失败。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-blue" id="xnode-01" data-grp="D">
@@ -2583,10 +3052,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-07">OPT-07 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">Issue #71 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>URMA (6.935s) &amp; TCP (6.916s) 双臂屏障并发 Drain：HOST2_DRAIN_B 0.75s 成功，HOST1_DRAIN_A 必报 RemoteDisconnected！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>单机串行 Drain (HOST2_DRAIN_B)：0.754s 迁出 73/73 块 -&gt; 幸存机校验 128/128 (4.00 GiB) 100% 字节级无损！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2605,11 +3070,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 MmcHttpServer::RegisterDrainJobEndpoints() → DrainJob()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/memcache · mmc_http_server.cpp:L755 (POST /api/v1/drain_jobs 注册点，本地版 L814) → L798 调用 mmc_rest_api_facade.cpp:L738 MmcRestApiFacade::DrainJob()；双机同时发 HTTP Drain 时约 6.9s 服务端主动断连 · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_http_server.cpp#L755" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>URMA (6.935s) &amp; TCP (6.916s)</code>：在两套完全不同的底层传输协议上做配对验证，几乎同一毫秒（~6.9s）必现，铁证根因在 HTTP 控制面而非网卡/URMA。</li><li><code>HOST1_DRAIN_A / HOST2_DRAIN_B</code>：两台物理 A5 节点通过 threading.Barrier 同一瞬间并发提交的两个 Drain 请求。</li><li><code>RemoteDisconnected</code>：Python urllib/requests 收到服务端无响应直接关闭 TCP 连接（EOF）时抛出的异常，导致第一路排空中途夭折。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>src/memcache/csrc/meta_service/mmc_http_server.cpp:755 &amp; mmc_rest_api_facade.cpp:738</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_http_server.cpp#L755" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">URMA (6.935s) &amp; TCP (6.916s) 双臂屏障并发 Drain：HOST2_DRAIN_B 0.75s 成功，HOST1_DRAIN_A 必报 RemoteDisconnected！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>如果集群同时对多台物理机并发下发缩容排空，先发出的那一路会在 6.9 秒意外断连，残留约 <code>2.31 GiB</code> 热缓存未迁出。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_http_server.cpp#L755" target="_blank"><code>src/memcache/csrc/meta_service/mmc_http_server.cpp:755 &amp; mmc_rest_api_facade.cpp:738</code> ↗</a>（函数 <code>MmcHttpServer::RegisterDrainJobEndpoints() → DrainJob()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>src/memcache/csrc/meta_service/mmc_http_server.cpp:755 &amp; mmc_rest_api_facade.cpp:738</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">精确 Diff #71 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">单机串行 Drain (HOST2_DRAIN_B)：0.754s 迁出 73/73 块 -&gt; 幸存机校验 128/128 (4.00 GiB) 100% 字节级无损！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>已锁定源码位置推动服务端并发加固；生产上线前控制面强制采用「单机串行 Drain + 断连退避重试」，实测串行 <code>0.754s</code> 100% 零损。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_http_server.cpp#L755" target="_blank"><code>src/memcache/csrc/meta_service/mmc_http_server.cpp:755 &amp; mmc_rest_api_facade.cpp:738</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">查看完整代码 Diff 与复现 → Issue #71 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 MmcHttpServer::RegisterDrainJobEndpoints() → DrainJob()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">URMA (6.935s) &amp; TCP (6.916s)</code><span>在两套完全不同的底层传输协议上做配对验证，几乎同一毫秒（~6.9s）必现，铁证根因在 HTTP 控制面而非网卡/URMA。</span></li><li><code class="ag-key">HOST1_DRAIN_A / HOST2_DRAIN_B</code><span>两台物理 A5 节点通过 threading.Barrier 同一瞬间并发提交的两个 Drain 请求。</span></li><li><code class="ag-key">RemoteDisconnected</code><span>Python urllib/requests 收到服务端无响应直接关闭 TCP 连接（EOF）时抛出的异常，导致第一路排空中途夭折。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-blue" id="xnode-02" data-grp="D">
@@ -2632,10 +3128,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-08">OPT-08 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">Issue #71 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>两台独立 A5 主机 14/14 rc=0 加入 device_urma -&gt; TIER1 0.996ms (快 8.09x)，但 TIER2/3 跨机读写 0/16 全败！</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>同 UB 域用 device_urma (0.996ms / 18.49 GB/s)，跨独立物理机切 host_tcp -&gt; 16/16 全精确 + 128/128 零损！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2654,11 +3146,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 mmc_smem_bm_helper.h · device_urma 协议映射）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/memcache · mmc_smem_bm_helper.h:L36-L58（device_urma 传输路径选择；当前控制面加入池时仅校握手 rc=0，未校验两台物理机是否共处同一物理 UB 互联域） · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/common/mmc_smem_bm_helper.h#L36" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>14/14 rc=0 加入</code>：两台机共 14 张健康 NPU 卡在控制面元数据注册全部返回 rc=0（表面看起来全绿无报错）。</li><li><code>TIER1 (本卡/同 UB 域)</code>：走 device_urma 读 32 MiB 块仅 0.996 ms、带宽 18.49 GB/s，比 TCP 快整整 8.09 倍。</li><li><code>TIER2/3 跨机 0/16 全败</code>：两台物理机之间未拉通物理 UB 线缆，跨机读取远程 URMA 地址全部失败（0/16 命中），形成极具迷惑性的“控制面假成功”。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>src/memcache/csrc/common/mmc_smem_bm_helper.h:36</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/common/mmc_smem_bm_helper.h#L36" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">两台独立 A5 主机 14/14 rc=0 加入 device_urma -&gt; TIER1 0.996ms (快 8.09x)，但 TIER2/3 跨机读写 0/16 全败！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>典型的“假成功真断路”——部署监控看到 14/14 全部绿灯入池以为万事大吉，一上真实跨机流量立刻大面积读写失败。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/common/mmc_smem_bm_helper.h#L36" target="_blank"><code>src/memcache/csrc/common/mmc_smem_bm_helper.h:36</code> ↗</a>（函数 <code>mmc_smem_bm_helper.h · device_urma 协议映射</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>src/memcache/csrc/common/mmc_smem_bm_helper.h:36</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">精确 Diff #71 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">同 UB 域用 device_urma (0.996ms / 18.49 GB/s)，跨独立物理机切 host_tcp -&gt; 16/16 全精确 + 128/128 零损！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>确立明确部署红线并配合 <code>MC-05</code> 拓扑域感知：同 UB 超节点域内保留 <code>device_urma</code>（18.49 GB/s），跨独立物理机自动切 <code>host_tcp</code>。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/common/mmc_smem_bm_helper.h#L36" target="_blank"><code>src/memcache/csrc/common/mmc_smem_bm_helper.h:36</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">查看完整代码 Diff 与复现 → Issue #71 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 mmc_smem_bm_helper.h · device_urma 协议映射</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">14/14 rc=0 加入</code><span>两台机共 14 张健康 NPU 卡在控制面元数据注册全部返回 rc=0（表面看起来全绿无报错）。</span></li><li><code class="ag-key">TIER1 (本卡/同 UB 域)</code><span>走 device_urma 读 32 MiB 块仅 0.996 ms、带宽 18.49 GB/s，比 TCP 快整整 8.09 倍。</span></li><li><code class="ag-key">TIER2/3 跨机 0/16 全败</code><span>两台物理机之间未拉通物理 UB 线缆，跨机读取远程 URMA 地址全部失败（0/16 命中），形成极具迷惑性的“控制面假成功”。</span></li></ul>
+        </div>
           </div>
         </details>
         <details class="bug-card sev-blue" id="xnode-03" data-grp="D">
@@ -2681,10 +3204,6 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
               <span><strong>公共问题池：</strong><a href="../optional-fixes/#opt-08">OPT-08 →</a></span>
               <span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">Issue #71 ↗</a></span>
             </div>
-            <div class="ba-grid">
-              <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>Node 1 (MF 1.3.1) 加入 Node 2 (MF 1.5.0) 跨机池 -&gt; mmc.cpp:241 LoadAndValidateConfig failed (rc=-1)</div>
-              <div class="ba-box is-after"><span class="ba-lbl">修复效果（方案二++ 修复后）</span>两台 A5 节点齐步统一至同一 MF 1.5.0 版本 -&gt; 14/14 健康卡顺利组网 112 GiB 跨机池！</div>
-            </div>
             
             <div class="bug-story">
               <div class="bs-trigger">
@@ -2703,11 +3222,42 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
                 </div>
               </div>
             </div>
-            <details class="sub-anatomy">
-              <summary>展开日志逐字段拆解与代码触发位置（函数 LoadAndValidateConfig()）</summary>
-              <p style="font-size:12.5px;margin:0 0 6px;"><strong>代码位置：</strong>Ascend/memcache · mmc.cpp:L261 LoadAndValidateConfig()（旧版 1.3.1 在 L241 报 MMC_LOG_ERROR(&#x27;Failed to setup config&#x27;) 并返回 rc=-1，新版 1.5.0 在 L261） · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank">查看源码 ↗</a></p>
-              <ul><li><code>MF 1.3.1 vs MF 1.5.0</code>：两台物理 A5 节点安装的底层 MemFabric 版本不一致，配置字段与控制面握手结构存在破坏性变更。</li><li><code>LoadAndValidateConfig failed (rc=-1)</code>：节点启动加载配置阶段即被拒绝入池（rc=-1 通用错误码），不会进入后续组网阶段。</li><li><code>14/14 健康卡 / 112 GiB 跨机池</code>：双机统一升至 MF 1.5.0 后，6+8=14 张卡按每卡 8 GiB 顺利组成 112 GiB 跨机共享 DRAM 池。</li></ul>
-            </details>
+            
+        <div class="log-pair">
+          <div class="log-case is-bad">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复前 · 问题日志</span><span>src/memcache/csrc/mmc.cpp:261</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank">源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-err">Node 1 (MF 1.3.1) 加入 Node 2 (MF 1.5.0) 跨机池 -&gt; mmc.cpp:241 LoadAndValidateConfig failed (rc=-1)</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么有问题：</strong>跨物理机滚动灰度升级走到一半时，新老节点无法互通组成共享池，导致集群容量割裂。</div>
+              <div class="lc-explain-row"><strong>日志来源文件：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank"><code>src/memcache/csrc/mmc.cpp:261</code> ↗</a>（函数 <code>LoadAndValidateConfig()</code>）</div>
+            </div>
+          </div>
+          <div class="log-case is-good">
+            <div class="log-block">
+              <div class="log-head">
+                <span class="log-head-l"><span class="lc-pill">修复后 · 正常日志</span><span>src/memcache/csrc/mmc.cpp:261</span></span>
+                <span class="log-head-r"><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">精确 Diff #71 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
+              </div>
+<pre class="log-pre"><span class="hl-ok">两台 A5 节点齐步统一至同一 MF 1.5.0 版本 -&gt; 14/14 健康卡顺利组网 112 GiB 跨机池！</span></pre>
+            </div>
+            <div class="lc-explain">
+              <div class="lc-explain-row"><strong>为什么没问题了：</strong>建立跨机池发布门禁：同一共享池内的物理机节点必须严格锁定一致的 MemFabric 版本后再组网。</div>
+              <div class="lc-explain-row"><strong>日志来源与工单：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank"><code>src/memcache/csrc/mmc.cpp:261</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">查看完整代码 Diff 与复现 → Issue #71 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="attr-gloss">
+          <div class="attr-gloss-head">
+            <span>看不懂上面日志里的字段？逐属性白话词典</span>
+            <span class="ag-sub">函数 LoadAndValidateConfig()</span>
+          </div>
+          <ul class="attr-gloss-list"><li><code class="ag-key">MF 1.3.1 vs MF 1.5.0</code><span>两台物理 A5 节点安装的底层 MemFabric 版本不一致，配置字段与控制面握手结构存在破坏性变更。</span></li><li><code class="ag-key">LoadAndValidateConfig failed (rc=-1)</code><span>节点启动加载配置阶段即被拒绝入池（rc=-1 通用错误码），不会进入后续组网阶段。</span></li><li><code class="ag-key">14/14 健康卡 / 112 GiB 跨机池</code><span>双机统一升至 MF 1.5.0 后，6+8=14 张卡按每卡 8 GiB 顺利组成 112 GiB 跨机共享 DRAM 池。</span></li></ul>
+        </div>
           </div>
         </details>
 
