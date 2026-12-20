@@ -967,7 +967,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
     <div class="eyebrow">跨特性公共知识库 · 单一维护源</div>
     <h1>上游已知问题与可选修复库</h1>
     <p class="lead">
-      集中维护在多个特性实测中共同暴露的上游既有缺陷、底层库红线与可选增强。全部条目独立于已合入的 L2 亲和主线 PR（<code>#2145–#2149</code>），按模块分级组织：顶部矩阵用于快速检索，下方卡片支持按需逐层展开源码定位与取证工单。
+      集中维护在多个特性实测中共同暴露的上游已知缺陷、底层库红线与可选增强。每条均明确标注所属仓库、引入提交（如 <code>PR #1622</code>、<code>PR #1847</code> 或 <code>Ascend/memcache</code>）与影响范围，避免同一问题在多章节重复维护：顶部矩阵用于快速检索，下方卡片支持按需逐层展开源码定位与取证工单。
     </p>
 
     <h2 id="summary-table">1. 总览矩阵</h2>
@@ -1198,7 +1198,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
               </summary>
               <div class="bc-body">
                 <div class="bc-links">
-                  <span><strong>代码归属：</strong>下游 vllm-ascend 仓既有代码（非己方 Motor PR 引入）</span>
+                  <span><strong>代码归属：</strong>下游独立仓库 vllm-ascend 既有代码（非 MindIE-Motor PR 引入）</span>
                   <span><strong>上游源码：</strong><a href="https://github.com/vllm-project/vllm-ascend" target="_blank">查看 GitCode 代码行 ↗</a></span>
                 </div>
                 <div class="tri-grid">
@@ -1230,7 +1230,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
               </summary>
               <div class="bc-body">
                 <div class="bc-links">
-                  <span><strong>代码归属：</strong>上游 Ascend/memcache 既有代码（非己方 Motor PR 引入）</span>
+                  <span><strong>代码归属：</strong>独立仓库 Ascend/memcache 既有代码（非 MindIE-Motor PR #1622/#1847 引入）</span>
                   <span><strong>上游源码：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank">查看 GitCode 代码行 ↗</a></span>
                 </div>
                 <div class="tri-grid">
@@ -1258,7 +1258,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
               </summary>
               <div class="bc-body">
                 <div class="bc-links">
-                  <span><strong>代码归属：</strong>上游 Ascend/memcache 既有代码（非己方 Motor PR 引入）</span>
+                  <span><strong>代码归属：</strong>独立仓库 Ascend/memcache 既有代码（非 MindIE-Motor PR #1622/#1847 引入）</span>
                   <span><strong>上游源码：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3750" target="_blank">查看 GitCode 代码行 ↗</a></span>
                 </div>
                 <div class="tri-grid">
@@ -1286,7 +1286,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
               </summary>
               <div class="bc-body">
                 <div class="bc-links">
-                  <span><strong>代码归属：</strong>上游 PR #1622 与 Ascend/memcache 既有代码（非己方 L2 亲和 PR 引入）</span>
+                  <span><strong>代码归属：</strong>MindIE-Motor PR #1622 (c87ec487) 直接引入（8 项编排缺陷）+ Ascend/memcache 数据面既有缺陷</span>
                   <span><strong>上游源码：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank">查看 GitCode 代码行 ↗</a></span>
                 </div>
                 <div class="tri-grid">
@@ -1314,7 +1314,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
               </summary>
               <div class="bc-body">
                 <div class="bc-links">
-                  <span><strong>代码归属：</strong>上游 MemFabric / HCOM 底层库与大页规划（非己方 Motor PR 引入）</span>
+                  <span><strong>代码归属：</strong>独立仓库 Ascend/memcache 与 MemFabric / HCOM 底层库及大页规划（非 Motor PR #1622/#1847 引入）</span>
                   <span><strong>上游源码：</strong><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/common/mmc_smem_bm_helper.h#L36" target="_blank">查看 GitCode 代码行 ↗</a></span>
                 </div>
                 <div class="tri-grid">

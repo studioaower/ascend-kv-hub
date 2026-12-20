@@ -1006,7 +1006,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
         
             <h2 id="common-issues">关联上游已知问题与公共红线</h2>
             <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
-            <ul><li><a href="../optional-fixes/#opt-09"><strong>OPT-09</strong></a> — vllm-ascend 协议硬编码只认 device_sdma &amp; V4.1 584 超小块单次拉取超时（G7）（下游 vllm-ascend 仓既有代码（非己方 Motor PR 引入）；在独立仓库 vllm-ascend 中维护，与 MindIE-Motor 零耦合，按需决定是否向 vllm-ascend 提交。）</li><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
+            <ul><li><a href="../optional-fixes/#opt-09"><strong>OPT-09</strong></a> — vllm-ascend 协议硬编码只认 device_sdma &amp; V4.1 584 超小块单次拉取超时（G7）（下游独立仓库 vllm-ascend 既有代码（非 MindIE-Motor PR 引入）；在独立仓库 vllm-ascend 中维护，与 MindIE-Motor 零耦合，按需决定是否向 vllm-ascend 提交。）</li><li><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a> — 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）（全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）；统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！）</li></ul>
 
         <h2 id="refs">取证工单与参考链接</h2>
         <ul>

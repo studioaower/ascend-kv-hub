@@ -1300,10 +1300,18 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
 <span class="d-add">+ KvEventRemoved(key, blob-&gt;Rank(), blob-&gt;Type());</span></pre>
     </div>
 
-    <h2 id="bugs">4. 上游既有缺陷逐条拆解（全部 19 项）</h2>
+    <h2 id="bugs">4. KV 迁移相关 19 项缺陷归属与逐条拆解</h2>
     <p>
-      本节记录针对上游原版 <code>#1622</code>、<code>#1847</code>、<code>Ascend/memcache</code> 数据面及 A5 跨机实测定位的全部 19 项缺陷。所有缺陷均源自上游既有代码，与 L2 亲和主线 PR（<code>#2145–#2149</code>）无代码重叠；跨特性重叠条目已同步索引至 <a href="../optional-fixes/">上游已知问题与可选修复库</a>。
+      针对 KV 缓存迁移与节点缩容特性，我们在真实 A5 / A3 / A2 压测中共定位到 19 项缺陷。经逐行核对 <code>upstream/master</code> 提交历史，全部缺陷按<strong>精确引入来源</strong>分为三类（跨特性重叠条目同步收口至 <a href="../optional-fixes/">公共问题库</a>）：
     </p>
+    <div class="note">
+      <div class="note-title">代码归属总览：PR #1622 vs PR #1847 vs Ascend/memcache 独立仓</div>
+      <ul style="margin:6px 0 0;padding-left:20px;">
+        <li><strong>A 组 · 8 项（<code>BUG-01</code>～<code>BUG-08</code>）由 <code>PR #1622</code>（<code>c87ec487</code> 池化数据迁移）直接引入</strong>：集中于其新增的 <code>kv_migration_service.py</code>、<code>scale_in_migration.py</code>、<code>migration.py</code> 与 <code>kv_cache_store.py</code>。</li>
+        <li><strong>B 组 · 4 项（<code>BUG-09</code>～<code>BUG-12</code>）由 <code>PR #1847</code>（<code>d9183c8f</code> A5 独立部署 MemCache 池）直接引入</strong>：集中于 <code>standalone.py</code>、<code>worker.py</code> 与 <code>backends/vllm/config.py</code>（后续 <code>PR #2152</code> 仅修复 <code>BUG-09</code> 中 1 项配置校验，其余仍在主干）。</li>
+        <li><strong>C 组 + D 组 · 7 项（<code>BUG-13</code>～<code>BUG-16</code> 及 <code>XNODE-01</code>～<code>XNODE-03</code>）属于独立仓库 <code>Ascend/memcache</code> 与 <code>MemFabric</code> 底层库既有缺陷</strong>：并非 <code>MindIE-Motor</code> 仓 <code>PR #1622/#1847</code> 引入，但在开启缩容排空与跨物理机部署时直接暴露。</li>
+      </ul>
+    </div>
 
     <div class="tabs" id="b19-tabs">
       <button class="tab-btn active" onclick="filterB19('ALL', this)">全部 19 项</button>
@@ -1320,7 +1328,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-01</span>
-                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 编排控制面</span>
+                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 (c87ec487) 直接引入</span>
                 <span>Issue #13</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1356,7 +1364,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-02</span>
-                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 编排控制面</span>
+                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 (c87ec487) 直接引入</span>
                 <span>Issue #14</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1392,7 +1400,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-03</span>
-                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 编排控制面</span>
+                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 (c87ec487) 直接引入</span>
                 <span>Issue #15</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1428,7 +1436,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-04</span>
-                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 编排控制面</span>
+                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 (c87ec487) 直接引入</span>
                 <span>Issue #16</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1464,7 +1472,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-05</span>
-                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 编排控制面</span>
+                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 (c87ec487) 直接引入</span>
                 <span>Issue #17</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1500,7 +1508,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-06</span>
-                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 编排控制面</span>
+                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 (c87ec487) 直接引入</span>
                 <span>Issue #18</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1536,7 +1544,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-07</span>
-                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 编排控制面</span>
+                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 (c87ec487) 直接引入</span>
                 <span>Issue #19</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1572,7 +1580,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-08</span>
-                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 编排控制面</span>
+                <span class="status"><span class="dot dot-red"></span>A 组 · PR #1622 (c87ec487) 直接引入</span>
                 <span>Issue #20</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1608,7 +1616,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-09</span>
-                <span class="status"><span class="dot dot-red"></span>B 组 · PR #1847 A5 独立池启动</span>
+                <span class="status"><span class="dot dot-red"></span>B 组 · PR #1847 (d9183c8f) 直接引入</span>
                 <span>Issue #21</span>
                 <span>公共池 OPT-01</span>
               </div>
@@ -1644,7 +1652,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-10</span>
-                <span class="status"><span class="dot dot-red"></span>B 组 · PR #1847 A5 独立池启动</span>
+                <span class="status"><span class="dot dot-red"></span>B 组 · PR #1847 (d9183c8f) 直接引入</span>
                 <span>Issue #22</span>
                 <span>公共池 OPT-01</span>
               </div>
@@ -1680,7 +1688,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-11</span>
-                <span class="status"><span class="dot dot-red"></span>B 组 · PR #1847 A5 独立池启动</span>
+                <span class="status"><span class="dot dot-red"></span>B 组 · PR #1847 (d9183c8f) 直接引入</span>
                 <span>Issue #23</span>
                 <span>公共池 OPT-01</span>
               </div>
@@ -1716,7 +1724,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-12</span>
-                <span class="status"><span class="dot dot-red"></span>B 组 · PR #1847 A5 独立池启动</span>
+                <span class="status"><span class="dot dot-red"></span>B 组 · PR #1847 (d9183c8f) 直接引入</span>
                 <span>Issue #24</span>
                 <span>公共池 OPT-01</span>
               </div>
@@ -1752,7 +1760,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-13</span>
-                <span class="status"><span class="dot dot-amber"></span>C 组 · MemCache 数据面</span>
+                <span class="status"><span class="dot dot-amber"></span>C 组 · Ascend/memcache 数据面既有缺陷</span>
                 <span>Issue #25</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1788,7 +1796,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-14</span>
-                <span class="status"><span class="dot dot-amber"></span>C 组 · MemCache 数据面</span>
+                <span class="status"><span class="dot dot-amber"></span>C 组 · Ascend/memcache 数据面既有缺陷</span>
                 <span>Issue #26</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1824,7 +1832,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-15</span>
-                <span class="status"><span class="dot dot-amber"></span>C 组 · MemCache 数据面</span>
+                <span class="status"><span class="dot dot-amber"></span>C 组 · Ascend/memcache 数据面既有缺陷</span>
                 <span>Issue #27</span>
                 <span>公共池 OPT-06</span>
               </div>
@@ -1860,7 +1868,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">BUG-16</span>
-                <span class="status"><span class="dot dot-amber"></span>C 组 · MemCache 数据面</span>
+                <span class="status"><span class="dot dot-amber"></span>C 组 · Ascend/memcache 数据面既有缺陷</span>
                 <span>Issue #28</span>
                 <span>公共池 OPT-05</span>
               </div>
@@ -1896,7 +1904,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">XNODE-01</span>
-                <span class="status"><span class="dot dot-blue"></span>D 组 · A5 跨机实战新发现</span>
+                <span class="status"><span class="dot dot-blue"></span>D 组 · Ascend/memcache 跨机与底层库新发现</span>
                 <span>Issue #71</span>
                 <span>公共池 OPT-07</span>
               </div>
@@ -1932,7 +1940,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">XNODE-02</span>
-                <span class="status"><span class="dot dot-blue"></span>D 组 · A5 跨机实战新发现</span>
+                <span class="status"><span class="dot dot-blue"></span>D 组 · Ascend/memcache 跨机与底层库新发现</span>
                 <span>Issue #71</span>
                 <span>公共池 OPT-08</span>
               </div>
@@ -1968,7 +1976,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
             <div class="bc-sum-main">
               <div class="bc-top-meta">
                 <span class="bc-id">XNODE-03</span>
-                <span class="status"><span class="dot dot-blue"></span>D 组 · A5 跨机实战新发现</span>
+                <span class="status"><span class="dot dot-blue"></span>D 组 · Ascend/memcache 跨机与底层库新发现</span>
                 <span>Issue #71</span>
                 <span>公共池 OPT-08</span>
               </div>
