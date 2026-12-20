@@ -1009,10 +1009,86 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
       </div>
     </div>
 
-    <h2 id="routes">1. 三种演进架构路线对比</h2>
+    <h2 id="routes">1. 核心架构机理与三种演进路线对比</h2>
     <p>
-      针对上游已合入的 PR <code>#1622</code> 与 <code>#1847</code>，工程上保留了三条完整的技术演进路线，分别适应不同的短期落地与长期架构演进需求：
+      针对上游已合入的 PR <code>#1622</code> 与 <code>#1847</code>，工程上保留了三条完整的技术演进路线，分别适应短期快速落地与长期存算解耦需求。下图展示主推路线「方案二++」在 K8s 30 秒缩容窗口内的无损排空闭环及三套路线定位：
     </p>
+    <figure class="diagram">
+      
+<svg viewBox="0 0 760 338" xmlns="http://www.w3.org/2000/svg" font-family="Plus Jakarta Sans, Noto Sans SC, sans-serif">
+  <defs>
+    <filter id="migds" x="-5%" y="-5%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#191918" flood-opacity="0.06"/>
+    </filter>
+    <marker id="migarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#C96442"/>
+    </marker>
+    <marker id="migarr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#2F6F55"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="16" y="24" font-size="13" font-weight="700" fill="#191918">K8s 30 秒缩容宽限期内无损 KV 迁移（方案二++ 存储层自治退役全链路）</text>
+  <text x="16" y="42" font-size="11.2" fill="#6B6860">A5 14 卡实测 0.754s 无损搬迁 73/73 块 · 128/128 (4.00 GiB) 字节级零损 · 整机 SIGKILL 靠 recompute 护盾零中断</text>
+
+  <!-- Step 1: Exiting Node -->
+  <rect x="16" y="60" width="164" height="106" rx="12" fill="#FDF1F0" stroke="#F5C7C3" stroke-width="1.3" filter="url(#migds)"/>
+  <text x="98" y="84" text-anchor="middle" font-size="12.4" font-weight="700" fill="#B8372F">待缩容节点（Node 2）</text>
+  <text x="98" y="104" text-anchor="middle" font-size="10.8" fill="#3D3C38">1. Cordon 原子禁写摘除</text>
+  <text x="98" y="122" text-anchor="middle" font-size="10.8" fill="#3D3C38">2. D08 按完整前缀链</text>
+  <text x="98" y="138" text-anchor="middle" font-size="10.8" fill="#3D3C38">   + 热度/SoftPin 排序</text>
+  <text x="98" y="156" text-anchor="middle" font-size="10.4" fill="#B8372F">rank-6 present=false</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="180" y1="113" x2="236" y2="113" stroke="#C96442" stroke-width="1.6" marker-end="url(#migarr)"/>
+  <text x="208" y="103" text-anchor="middle" font-size="9.8" font-weight="600" fill="#C96442">MoveBlob</text>
+
+  <!-- Step 2: MetaService + Make-Before-Break -->
+  <rect x="240" y="56" width="256" height="114" rx="12" fill="#252320" stroke="#3D3934" stroke-width="1.2" filter="url(#migds)"/>
+  <text x="368" y="80" text-anchor="middle" font-size="12.6" font-weight="700" fill="#FAF9F5">MetaService &amp; 拓扑路由协调</text>
+  <text x="368" y="102" text-anchor="middle" font-size="10.8" fill="#E89A7C">• 互斥租约防双机互搬碰撞（BUG-02）</text>
+  <text x="368" y="120" text-anchor="middle" font-size="10.8" fill="#D4CFC5">• 过滤 L3 坏卡与跨超节点溢流（BUG-01/13）</text>
+  <text x="368" y="138" text-anchor="middle" font-size="10.8" fill="#7CD4A0">• Make-Before-Break：先 STORED 后 REMOVED</text>
+  <text x="368" y="156" text-anchor="middle" font-size="10.4" fill="#D4CFC5">同域 URMA 0.996ms (18.5 GB/s) · 跨非 UB 切 TCP</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="496" y1="113" x2="552" y2="113" stroke="#2F6F55" stroke-width="1.6" marker-end="url(#migarr-g)"/>
+  <text x="524" y="103" text-anchor="middle" font-size="9.8" font-weight="600" fill="#2F6F55">无损落池</text>
+
+  <!-- Step 3: Surviving Node -->
+  <rect x="556" y="60" width="188" height="106" rx="12" fill="#EEF6F1" stroke="#C7E2D4" stroke-width="1.3" filter="url(#migds)"/>
+  <text x="650" y="84" text-anchor="middle" font-size="12.4" font-weight="700" fill="#246A49">幸存节点（Node 1）</text>
+  <text x="650" y="104" text-anchor="middle" font-size="10.8" fill="#246A49">物理净增 +320 MiB (10×32M)</text>
+  <text x="650" y="122" text-anchor="middle" font-size="10.8" fill="#246A49">全量回读 128/128 (100%)</text>
+  <text x="650" y="140" text-anchor="middle" font-size="10.8" fill="#246A49">A2 16 卡 P99 快 2.54×</text>
+  <text x="650" y="157" text-anchor="middle" font-size="10.4" fill="#2F6F55">兜底：recompute 护盾防 SIGKILL</text>
+
+  <!-- Bottom 3-Route Architecture Comparison Strip -->
+  <rect x="16" y="192" width="234" height="130" rx="12" fill="#EEF6F1" stroke="#2F6F55" stroke-width="1.4" filter="url(#migds)"/>
+  <text x="30" y="215" font-size="12" font-weight="700" fill="#246A49">路线 B · 方案二++（当前主推）</text>
+  <text x="30" y="238" font-size="11.2" fill="#3D3C38">• 存储层自治退役 + D08 热度优先</text>
+  <text x="30" y="257" font-size="11.2" fill="#3D3C38">• 默认注入 recompute 降级护盾</text>
+  <text x="30" y="276" font-size="11.2" fill="#3D3C38">• 16 历史缺陷全清零，落地最快</text>
+  <text x="30" y="302" font-size="10.6" font-weight="600" fill="#2F6F55">状态：A5/A3/A2 全栈实测通过</text>
+
+  <rect x="263" y="192" width="234" height="130" rx="12" fill="#FBF0EB" stroke="#EBC4B5" stroke-width="1.2" filter="url(#migds)"/>
+  <text x="277" y="215" font-size="12" font-weight="700" fill="#9E482B">路线 A · 方案一（备选对照）</text>
+  <text x="277" y="238" font-size="11.2" fill="#3D3C38">• Motor 控制面统一驱动搬迁编排</text>
+  <text x="277" y="257" font-size="11.2" fill="#3D3C38">• 尽量减少 MemCache C++ 改动</text>
+  <text x="277" y="276" font-size="11.2" fill="#3D3C38">• 适合强控制面集中调度场景</text>
+  <text x="277" y="302" font-size="10.6" fill="#9E482B">状态：完整方案与代码目录留档</text>
+
+  <rect x="510" y="192" width="234" height="130" rx="12" fill="#FAF9F5" stroke="#D5CFC2" stroke-width="1.2" filter="url(#migds)"/>
+  <text x="524" y="215" font-size="12" font-weight="700" fill="#3D3C38">路线 C · DaemonSet（远期演进）</text>
+  <text x="524" y="238" font-size="11.2" fill="#3D3C38">• 内存池常驻宿主机，与 Pod 解耦</text>
+  <text x="524" y="257" font-size="11.2" fill="#3D3C38">• 缩容 Pod 免搬数据、根除抢锁</text>
+  <text x="524" y="276" font-size="11.2" fill="#3D3C38">• 24 卡 81 分钟长稳与 9-Span 验证</text>
+  <text x="524" y="302" font-size="10.6" fill="#6B6860">状态：待补 A5 UB 容器挂载实测</text>
+</svg>
+
+      <figcaption><strong>图 1 · K8s 缩容无损排空全链路与三套架构路线对照：</strong>通过原子摘除（Cordon）+ <code>D08</code> 热度整链搬运 + <code>Make-Before-Break</code> 事件保序，消除缩容切换瞬间的缓存黑洞，并保留三条路线供架构筛选。</figcaption>
+    </figure>
     <div class="table-wrap">
       <table>
         <thead>
@@ -1046,11 +1122,41 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
       </table>
     </div>
 
-    <h2 id="cross-node">2. 跨物理机真机实测与关键日志解读</h2>
+    <h2 id="cross-node">2. 多层级互相佐证：跨物理机真机实测与关键日志解读</h2>
     <p>
-      在 2 节点 14 卡 A5（1.34 TB HBM，112 GiB 跨机池）与 2 节点 16 卡 A2（1.0 TB HBM，100 GbE 128 GiB 跨机池）上执行了真实跨机缩容与整机强杀容灾验证。以下为配对实验关键日志原文及逐字段源码定位：
+      在 2 节点 14 卡 A5（1.34 TB HBM，112 GiB 跨机池）与 2 节点 16 卡 A2（1.0 TB HBM，100 GbE 128 GiB 跨机池）上执行了真实跨机缩容与整机强杀容灾验证。通过<strong>四层互相佐证</strong>（池拓扑与三级带宽 ↔ 物理内存字节净增与逐字节回读 ↔ 跨协议缺陷复现 ↔ A2 端到端延迟与退场归零）杜绝“控制面假成功”：
     </p>
 
+    <div class="metrics-row">
+      <div class="metric-cell">
+        <div class="metric-label">证据层 1 · 拓扑与三级延迟</div>
+        <div class="metric-value">0.996 vs 8.06ms</div>
+        <div class="metric-sub">14/14 rc=0 · URMA 同域快 TCP 8.09×</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">证据层 2 · 物理疏散铁证</div>
+        <div class="metric-value">+320 MiB 净增</div>
+        <div class="metric-sub">0.754s 迁 73/73 块，Node 1 物理实涨 10×32M</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">证据层 3 · 幸存逐字节回读</div>
+        <div class="metric-value">128/128 (100%)</div>
+        <div class="metric-sub">4.00 GiB 全量校验零丢失，28/28 卡退场归零</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">证据层 4 · 跨机容灾与新坑</div>
+        <div class="metric-value">P99 快 2.54×</div>
+        <div class="metric-sub">SIGKILL 8/8 全绿 · 抓出 XNODE-01/02/03</div>
+      </div>
+    </div>
+
+    <div class="tabs" id="r02-log-tabs">
+      <button class="tab-btn active" onclick="filterR02Log('ALL', this)">全部实测日志</button>
+      <button class="tab-btn" onclick="filterR02Log('a5', this)">1. A5 14 卡 URMA vs TCP 配对 (#71)</button>
+      <button class="tab-btn" onclick="filterR02Log('a2', this)">2. A2 16 卡优雅缩容与 SIGKILL (#64)</button>
+    </div>
+
+    <div class="r02-log-stage" data-stage="a5">
     <div class="log-block">
       <div class="log-head">
         <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>2 节点 14 卡 A5（112 GiB 跨机池）host_tcp vs device_urma 配对日志</span>
@@ -1075,7 +1181,9 @@ CONCURRENT_DRAIN[HOST1_DRAIN_A · URMA]: <span class="hl-err">ok=false, elapsed=
 CONCURRENT_DRAIN[HOST1_DRAIN_A · TCP ]: <span class="hl-err">ok=false, elapsed=6.916s, RemoteDisconnected</span>
 POST_CLEANUP: <span class="hl-ok">28/28 卡 HBM_CHECK=RELEASED (残差 &lt;= 2 MB)</span></pre>
     </div>
+    </div>
 
+    <div class="r02-log-stage" data-stage="a2">
     <div class="log-block">
       <div class="log-head">
         <span class="log-head-l"><span class="term-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></span>2 节点 16 卡 A2（1.0 TB HBM · 128 GiB 跨机池）优雅排空与整机容灾</span>
@@ -1084,6 +1192,7 @@ POST_CLEANUP: <span class="hl-ok">28/28 卡 HBM_CHECK=RELEASED (残差 &lt;= 2 M
 <pre class="log-pre">EXP-1  (115K 零 HBM 跨机拉回): <span class="hl-ok">14.94s -&gt; 3.66s (提速 4.09x)</span> | 16 卡双向校验: <span class="hl-ok">14,320/14,320 (0 错)</span>
 EXP-3A (8x48K 优雅缩容 Drain): <span class="hl-ok">TTFT P99 49.11s -&gt; 19.35s (提速 2.54x，总墙钟耗时 -34.0%)</span>
 EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请求全部成功 (recompute 护盾保障零阻塞)</span></pre>
+    </div>
     </div>
 
     <div class="table-wrap">
@@ -1168,7 +1277,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
     <div class="code-block">
       <div class="code-head">
         <span>1. Python False==0 / True==1 校验修复 · motor/node_manager/core/services/memcache/worker.py</span>
-        <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank">查看上游源码 ↗</a>
+        <span class="code-head-r"><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank">上游源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
       </div>
 <pre class="code-pre"><span class="d-cmt"># Python 中 bool 继承自 int（False == 0, True == 1），原版判断会将布尔失败值误放行</span>
 <span class="d-del">- if status != 0:</span>
@@ -1182,7 +1291,7 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
     <div class="code-block">
       <div class="code-head">
         <span>2. Make-Before-Break 消除切换路由黑洞 · src/memcache/csrc/meta_service/mmc_meta_manager.cpp</span>
-        <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3750" target="_blank">查看上游源码 ↗</a>
+        <span class="code-head-r"><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3750" target="_blank">上游源码 ↗</a><button class="copy-btn" onclick="copyBlock(this)">复制</button></span>
       </div>
 <pre class="code-pre"><span class="d-cmt">// 先发布新位置 STORED，再撤销旧位置 REMOVED，消除搬迁瞬间调度器视角的缓存空窗</span>
 <span class="d-del">- KvEventRemoved(key, blob-&gt;Rank(), blob-&gt;Type());   // L3794</span>
@@ -2047,6 +2156,13 @@ function copyBlock(btn) {
   });
 }
 
+function filterR02Log(stage, btn) {
+  document.querySelectorAll('#r02-log-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.r02-log-stage').forEach(el => {
+    el.style.display = (stage === 'ALL' || el.dataset.stage === stage) ? '' : 'none';
+  });
+}
 function filterB19(grp, btn) {
   document.querySelectorAll('#b19-tabs .tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
