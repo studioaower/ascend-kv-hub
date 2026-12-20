@@ -71,7 +71,8 @@ a { color: var(--blue); }
 .hero.is-t2 { border-top-color: var(--blue); }
 .hero.is-t3 { border-top-color: var(--purple); }
 .tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; }
-.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; }
+.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; display: inline-block; line-height: 1.45; }
+.tbl-wrap .tag { border-radius: 8px; }
 .t-blue  { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
 .t-grn   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
 .t-red   { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
@@ -252,6 +253,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
   <div class="topbar-in">
     <nav class="crumb"><span class="cur">🏛️ 所有需求总览页（第 1 级 · 总）</span></nav>
     <div class="nav-pills">
+      <a class="npill" href="./optional-fixes/" style="background:#ECFDF5;color:#047857;border-color:#6EE7B7;">🧩 公共问题与可选修复池 (10 项去重)</a>
       <a class="npill" href="./req-01-l2-affinity/">★ 重点一：L2 KV 亲和 (REQ-01)</a>
       <a class="npill" href="./req-02-kv-migration/">★ 重点二：KV 迁移 (REQ-02)</a>
       <a class="npill" href="./l2-affinity/bug-d11-overload-thrash/">🔬 样板 Bug 深度页</a>
@@ -269,14 +271,16 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
     </div>
     <h1>昇腾 A5 / A3 / A2 KV 缓存实战总览：12 项需求独立总结页大厅</h1>
     <div class="hero-lead">
-      <strong>怎么逛这个站点（30 秒上手）：</strong>
-      下面把全部工作严格拆成 <strong>3 条互不混淆的主线</strong> —— ① 您已提/已合入的<strong>官方 PR 主线</strong>（<code>REQ-01</code> L2 亲和 5 笔官方 PR、<code>REQ-02</code> KV 迁移 <code>#1622+#1847</code>）；② 本地新开发的 <strong>MindIE-Motor 调度增强</strong>；③ 本地新开发的 <strong>MemCache 存储池、框架适配与三代压测红线</strong>。点进任意一张卡片，都是该需求的<strong>独立总结页</strong>（含需求讲解、多技术路线对比、PR 代码 Diff、高亮日志逐属性拆解、逐 Bug 剖析与对应 Issue 卡片）。
+      <strong>先给定心丸（责任边界 + 去重维护原则）：</strong>
+      ① 您已合入 <code>v3.3.0</code> 的 5 笔官方 PR（<code>#2145~#2149</code>）经 <code>git blame</code> 逐行核对，<strong>引入新 Bug 数为 0（与真机缺陷重叠行数为 0）</strong>；<br />
+      ② 所有跨需求重叠的上游既有 Bug 与可选增强，已统一抽离收口到 <a href="./optional-fixes/"><strong>🧩 公共问题与可选修复池（OPT-01 ~ OPT-10）→</strong></a>，<strong>绝不把别人代码的问题算在己方头上</strong>；每个需求页内仅做粗略介绍并一键跳转过去，一处维护全站同步；<br />
+      ③ 全部 12 项需求严格按 <strong>3 条主线</strong> 拆开，点进任意卡片均按「<strong>0. 责任归属与公共问题概览 → 1. 零基础原理 → 2. 多路线对比 → 3. 代码 Diff 与高亮日志（含源码位置）→ 4. 防回归分档与直达 Issue</strong>」统一层级展开。
     </div>
     <div class="kpi-grid">
-      <div class="kpi k-grn"><div class="kpi-l">T1 官方 PR 核心主线</div><div class="kpi-v">2 项需求 · 12 笔 PR</div><div class="kpi-s">挂真实 GitCode 链接（#2145~#2149 / #1622 / #1847）</div></div>
-      <div class="kpi k-blue"><div class="kpi-l">T2+T3 本地新需求（待筛选）</div><div class="kpi-v">10 项需求 · 23 个小 PR</div><div class="kpi-s">均在本地零冲突验证通过，未推上游</div></div>
-      <div class="kpi"><div class="kpi-l">真机定位 Bug 总数</div><div class="kpi-v">18 组核心缺陷</div><div class="kpi-s">覆盖 A5(14卡) × A3(48Die) × A2(48卡) = 110 芯</div></div>
-      <div class="kpi k-grn"><div class="kpi-l">多路线 / 版本保留</div><div class="kpi-v">19 条路线全部留档</div><div class="kpi-s">清晰标明主推/备选/演进，方便随时筛选</div></div>
+      <div class="kpi k-grn"><div class="kpi-l">己方已合 #2145~#2149 引入 Bug</div><div class="kpi-v">0 个（0 行重叠）</div><div class="kpi-s">所有真机发现均为上游既有公共问题或可选增强</div></div>
+      <div class="kpi k-blue"><div class="kpi-l">🧩 公共问题与可选修复池</div><div class="kpi-v"><a href="./optional-fixes/" style="text-decoration:none;color:inherit;">10 条去重维护 →</a></div><div class="kpi-s">1 处更新，12 个需求页自动引用同步</div></div>
+      <div class="kpi"><div class="kpi-l">T1 官方 PR 主线 vs T2/T3 本地</div><div class="kpi-v">2 项官方 · 10 项本地</div><div class="kpi-s">12 笔官方 PR · 23 个本地独立小 PR</div></div>
+      <div class="kpi k-grn"><div class="kpi-l">多路线 / 版本保留</div><div class="kpi-v">19 条路线全部留档</div><div class="kpi-s">按爆炸半径分档筛选，零盲合风险</div></div>
     </div>
   </section>
 
@@ -323,7 +327,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-grn">官方已合 5 笔 (#2145, #2146, #2147, #2148, #2149)</span> <span class="tag t-blue">master 待合 5 笔</span>
                   <span class="tag t-purp">本地小 PR × 4</span>
-                  <span class="tag t-red">真机 Bug × 5</span>
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-01">🧩 OPT-01</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-02">🧩 OPT-02</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-03">🧩 OPT-03</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-04">🧩 OPT-04</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">#30 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">#34 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/40" target="_blank">#40 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">#41 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -345,7 +349,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-grn">官方已合 2 笔 (#1622, #1847)</span>
                   <span class="tag t-purp">本地小 PR × 1</span>
-                  <span class="tag t-red">真机 Bug × 4</span>
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-01">🧩 OPT-01</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-02">🧩 OPT-02</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-04">🧩 OPT-04</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-05">🧩 OPT-05</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/64" target="_blank">#64 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">#71 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/53" target="_blank">#53 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -374,7 +378,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   <span class="tag t-purp">本地小 PR × 1</span>
-                  <span class="tag t-red">真机 Bug × 1</span>
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-03">🧩 OPT-03</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-10">🧩 OPT-10</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">#75 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -396,7 +400,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   <span class="tag t-purp">本地小 PR × 2</span>
-                  <span class="tag t-red">真机 Bug × 1</span>
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-03">🧩 OPT-03</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-10">🧩 OPT-10</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/67" target="_blank">#67 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/43" target="_blank">#43 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -418,7 +422,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   <span class="tag t-purp">本地小 PR × 2</span>
-                  
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-10">🧩 OPT-10</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/44" target="_blank">#44 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/45" target="_blank">#45 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -447,7 +451,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   <span class="tag t-purp">本地小 PR × 3</span>
-                  
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-09">🧩 OPT-09</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-10">🧩 OPT-10</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/12" target="_blank">#12 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/54" target="_blank">#54 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -469,7 +473,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   <span class="tag t-purp">本地小 PR × 2</span>
-                  <span class="tag t-red">真机 Bug × 1</span>
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-05">🧩 OPT-05</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-08">🧩 OPT-08</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-09">🧩 OPT-09</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-10">🧩 OPT-10</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/12" target="_blank">#12 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -491,7 +495,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   <span class="tag t-purp">本地小 PR × 2</span>
-                  
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-06">🧩 OPT-06</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-10">🧩 OPT-10</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/31" target="_blank">#31 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -513,7 +517,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   <span class="tag t-purp">本地小 PR × 4</span>
-                  
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-07">🧩 OPT-07</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-08">🧩 OPT-08</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-10">🧩 OPT-10</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/33" target="_blank">#33 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/39" target="_blank">#39 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/53" target="_blank">#53 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">#62 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -535,7 +539,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   <span class="tag t-purp">本地小 PR × 1</span>
-                  <span class="tag t-red">真机 Bug × 1</span>
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-10">🧩 OPT-10</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">#62 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -557,7 +561,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   <span class="tag t-purp">本地小 PR × 1</span>
-                  
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-05">🧩 OPT-05</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-09">🧩 OPT-09</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/32" target="_blank">#32 ↗</a>
                 </div>
                 <div class="rc-foot">
@@ -579,7 +583,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
                 <div class="rc-meta" style="margin-bottom:10px;">
                   <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
                   
-                  <span class="tag t-red">真机 Bug × 5</span>
+                  <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-04">🧩 OPT-04</a> <a class="tag t-grn" style="text-decoration:none;" href="./optional-fixes/#opt-08">🧩 OPT-08</a>
                   <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/57" target="_blank">#57 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/58" target="_blank">#58 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/60" target="_blank">#60 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">#62 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/65" target="_blank">#65 ↗</a> <span class="tag t-gray">…</span>
                 </div>
                 <div class="rc-foot">
@@ -601,7 +605,7 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
   </section>
 
   <footer style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted);padding:8px 4px;">
-    <span>更新时间：2026-12-20 05:55 PST · 数据源：REGISTRY.json（全站 0 死链校验通过）</span>
+    <span>更新时间：2026-12-20 06:48 PST · 数据源：REGISTRY.json（全站 0 死链校验通过）</span>
     <span><a href="https://studioaower.github.io/pr-reviewer/" target="_blank">访问旧版专题总库 ↗</a></span>
   </footer>
 </main>

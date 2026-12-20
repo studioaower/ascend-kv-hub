@@ -71,7 +71,8 @@ a { color: var(--blue); }
 .hero.is-t2 { border-top-color: var(--blue); }
 .hero.is-t3 { border-top-color: var(--purple); }
 .tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; }
-.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; }
+.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; display: inline-block; line-height: 1.45; }
+.tbl-wrap .tag { border-radius: 8px; }
 .t-blue  { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
 .t-grn   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
 .t-red   { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
@@ -256,11 +257,12 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
       <span class="cur">REQ-11 · vllm-ascend G7：A5 URMA 协议识别与 V4.1 超多…</span>
     </nav>
     <div class="nav-pills">
+      <a class="npill" href="#shared-opts">0. 归属与公共问题</a>
       <a class="npill" href="#routes">多路线/版本筛选</a>
       
-      <a class="npill" href="#logs">高亮日志拆解</a>
+      <a class="npill" href="#logs">高亮日志+源码</a>
       <a class="npill" href="#bugs">逐 Bug 讲解</a>
-      <a class="npill" href="#issues">对应 Issue</a>
+      <a class="npill" href="../optional-fixes/">🧩 公共问题池</a>
     </div>
   </div>
 </header>
@@ -276,6 +278,33 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
     <div class="hero-lead"><strong>30 秒看懂本需求：</strong>解除连接器只认 device_sdma/host_tcp 的硬编码限制以支持 A5 device_urma/ub_rtp，并按 128 块切分 V4.1 584 小块拉取防止超时。</div>
     <div class="kpi-grid"><div class="kpi k-blue"><div class="kpi-l">官方 PR 状态</div><div class="kpi-v">暂无（本地新需求）</div><div class="kpi-s">vllm-ascend PR #23 (42cc009, +446/-6)</div></div><div class="kpi k-grn"><div class="kpi-l">协议硬编码修复</div><div class="kpi-v">支持 A5 URMA/UB</div><div class="kpi-s">不再死判 ==&quot;device_sdma&quot; 或仅放行 host_tcp</div></div><div class="kpi k-grn"><div class="kpi-l">V4.1 超小块分批</div><div class="kpi-v">128 块切分防超时</div><div class="kpi-s">切分 584 小块批量拉取，避开单次超时红线</div></div><div class="kpi "><div class="kpi-l">回归验证</div><div class="kpi-v">70/70 pytest PASS</div><div class="kpi-s">默认行为 100% 向后兼容（待真 A5 端到端联调）</div></div></div>
   </section>
+
+  
+        <section class="sec" id="shared-opts">
+          <div class="sec-k">第 0 层 · 责任归属说明 &amp; 关联的公共问题概览（点击跳转公共问题池查看完整细节）</div>
+          <h2>本需求涉及哪些跨需求「公共问题 / 可选修复」？（全部非己方已合代码引入）</h2>
+          <div class="callout is-grn" style="margin-bottom:12px;">
+            <strong>✅ 责任边界说明：</strong>本需求属于 <code>T3-LOCAL-STORAGE</code>（本地全新扩展特性，尚未改动上游主干）；下列多个需求都会撞到的上游既有问题，全部统一收口在 <a href="../optional-fixes/"><strong>🧩 公共问题与可选修复池</strong></a> 中集中维护。本页先做粗略介绍，点编号可一键跳转查 <code>git blame</code>、源码行与全部关联 Issue。
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th style="width:11%">公共编号</th><th style="width:35%">粗略介绍（是什么问题 &amp; 为什么共用）</th><th style="width:18%">代码归属</th><th style="width:20%">严重级别</th><th style="width:16%">共同涉及需求</th></tr></thead>
+              <tbody><tr>
+              <td><a href="../optional-fixes/#opt-05" style="font-weight:850;text-decoration:none;">OPT-05 详情 →</a></td>
+              <td><strong>Ascend/memcache 拒绝 A5 UnifiedBus 协议 (-3000) 及复合协议 1GB 对齐退化…</strong><br/><span style="font-size:12px;color:var(--muted);">粗略说明：此前同时出现在 REQ-02 (BUG-16)、REQ-07 (MC-04) 和 REQ-11 (vllm-ascend 对接) 中；现统一指向 OPT-05 一处维护。</span></td>
+              <td><span class="tag t-grn">上游 Ascend/memcache 既有代…</span></td>
+              <td><span class="tag t-amber">🔴 阻塞不可用（仅 A5 启用 device_ub_rtp / device_uboe 协议）</span></td>
+              <td style="font-size:12px;">REQ-02, REQ-07, REQ-11</td>
+            </tr><tr>
+              <td><a href="../optional-fixes/#opt-09" style="font-weight:850;text-decoration:none;">OPT-09 详情 →</a></td>
+              <td><strong>vllm-ascend 协议硬编码只认 device_sdma &amp; V4.1 584 超小块单次拉取超时（G7）</strong><br/><span style="font-size:12px;color:var(--muted);">粗略说明：在独立仓库 vllm-ascend 中维护，与 MindIE-Motor 零耦合，按需决定是否向 vllm-ascend 提交。</span></td>
+              <td><span class="tag t-grn">下游 vllm-ascend 仓既有代码（非…</span></td>
+              <td><span class="tag t-amber">🔴 仅影响 vllm-ascend 上运行 A5 URMA/UB 或 V4.1 超长文</span></td>
+              <td style="font-size:12px;">REQ-06, REQ-07, REQ-11</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </section>
 
   <section class="sec">
     <div class="sec-k">PART 1 · 官方 PR 链接与需求原理讲解</div>

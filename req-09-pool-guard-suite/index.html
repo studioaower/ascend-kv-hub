@@ -71,7 +71,8 @@ a { color: var(--blue); }
 .hero.is-t2 { border-top-color: var(--blue); }
 .hero.is-t3 { border-top-color: var(--purple); }
 .tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; }
-.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; }
+.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; display: inline-block; line-height: 1.45; }
+.tbl-wrap .tag { border-radius: 8px; }
 .t-blue  { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
 .t-grn   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
 .t-red   { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
@@ -256,11 +257,12 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
       <span class="cur">REQ-09 · 存储池四重护盾：D04 准入过滤 / E02 多租户配额 / R03 热…</span>
     </nav>
     <div class="nav-pills">
+      <a class="npill" href="#shared-opts">0. 归属与公共问题</a>
       <a class="npill" href="#routes">多路线/版本筛选</a>
       
-      <a class="npill" href="#logs">高亮日志拆解</a>
+      <a class="npill" href="#logs">高亮日志+源码</a>
       <a class="npill" href="#bugs">逐 Bug 讲解</a>
-      <a class="npill" href="#issues">对应 Issue</a>
+      <a class="npill" href="../optional-fixes/">🧩 公共问题池</a>
     </div>
   </div>
 </header>
@@ -276,6 +278,39 @@ pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-heigh
     <div class="hero-lead"><strong>30 秒看懂本需求：</strong>全部已 0 冲突合体实编进单一 74.98 MB ARM64 生产 .so：防冷扫表洗 SSD（写放大降 98.17%）、多租户防抢占、热点自动多副本均衡、ARMv8 CRC32C 硬件防静默坏块（21/21 拦截）。</div>
     <div class="kpi-grid"><div class="kpi k-blue"><div class="kpi-l">官方 PR 状态</div><div class="kpi-v">暂无（本地新需求）</div><div class="kpi-s">4 个小 PR (#08/#09/#10/#12) + E03 压缩原型</div></div><div class="kpi k-grn"><div class="kpi-l">D04 防冷刷 SSD</div><div class="kpi-v">写放大降 -98.17%</div><div class="kpi-s">80.2 → 1.47 GiB (54.6×)，热命中 +21.30 pp</div></div><div class="kpi k-grn"><div class="kpi-l">E06 硬件防坏块</div><div class="kpi-v">21/21 坏块全拦截</div><div class="kpi-s">ARMv8 CRC32C 吞吐 7.73~8.19 GB/s，0 静默坏块</div></div><div class="kpi "><div class="kpi-l">合体编译验证</div><div class="kpi-v">74.98 MB 生产 .so</div><div class="kpi-s">13 补丁 0 冲突合体实压：E02 95K 保护 / R03 3,740 扇出</div></div></div>
   </section>
+
+  
+        <section class="sec" id="shared-opts">
+          <div class="sec-k">第 0 层 · 责任归属说明 &amp; 关联的公共问题概览（点击跳转公共问题池查看完整细节）</div>
+          <h2>本需求涉及哪些跨需求「公共问题 / 可选修复」？（全部非己方已合代码引入）</h2>
+          <div class="callout is-grn" style="margin-bottom:12px;">
+            <strong>✅ 责任边界说明：</strong>本需求属于 <code>T3-LOCAL-STORAGE</code>（本地全新扩展特性，尚未改动上游主干）；下列多个需求都会撞到的上游既有问题，全部统一收口在 <a href="../optional-fixes/"><strong>🧩 公共问题与可选修复池</strong></a> 中集中维护。本页先做粗略介绍，点编号可一键跳转查 <code>git blame</code>、源码行与全部关联 Issue。
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th style="width:11%">公共编号</th><th style="width:35%">粗略介绍（是什么问题 &amp; 为什么共用）</th><th style="width:18%">代码归属</th><th style="width:20%">严重级别</th><th style="width:16%">共同涉及需求</th></tr></thead>
+              <tbody><tr>
+              <td><a href="../optional-fixes/#opt-07" style="font-weight:850;text-decoration:none;">OPT-07 详情 →</a></td>
+              <td><strong>PR #1622 缩容排空编排 8 坑 + MemCache 假 OOM / 无冷热区分 + 跨机并发 HTTP D…</strong><br/><span style="font-size:12px;color:var(--muted);">粗略说明：仅影响开启缩容迁移（PR #1622）的场景；若暂不启用缩容排空，不影响正常推理与 L2 亲和。</span></td>
+              <td><span class="tag t-grn">上游 PR #1622 与 Ascend/m…</span></td>
+              <td><span class="tag t-amber">🔴 缩容功能缺陷（仅开启 K8s KV 缩容排空时触发）</span></td>
+              <td style="font-size:12px;">REQ-02, REQ-09</td>
+            </tr><tr>
+              <td><a href="../optional-fixes/#opt-08" style="font-weight:850;text-decoration:none;">OPT-08 详情 →</a></td>
+              <td><strong>跨机 MemFabric 版本混布拒入 / 跨非 UB 域误开 URMA / HYBM 4KB 缺页与 235B h…</strong><br/><span style="font-size:12px;color:var(--muted);">粗略说明：跨机 A5 (REQ-02)、拓扑选宿 (REQ-07)、存储池保护 (REQ-09) 与三代红线 (REQ-12) 共同触发的底层库红线。</span></td>
+              <td><span class="tag t-grn">上游 MemFabric / HCOM 底层…</span></td>
+              <td><span class="tag t-amber">🔴 大规模高压红线（235B 高并发写 / 跨机混布 / 缺 2MiB 大页）</span></td>
+              <td style="font-size:12px;">REQ-02, REQ-07, REQ-09, REQ-12</td>
+            </tr><tr>
+              <td><a href="../optional-fixes/#opt-10" style="font-weight:850;text-decoration:none;">OPT-10 详情 →</a></td>
+              <td><strong>全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 …</strong><br/><span style="font-size:12px;color:var(--muted);">粗略说明：统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！</span></td>
+              <td><span class="tag t-grn">全新本地扩展探索（非任何历史 Bug，与已合…</span></td>
+              <td><span class="tag t-amber">🟢 非 Bug · 纯可选性能优化（不合入系统完全正常）</span></td>
+              <td style="font-size:12px;">REQ-01, REQ-03, REQ-04, REQ-05, REQ-06, REQ-07, REQ-08, REQ-09, REQ-10</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </section>
 
   <section class="sec">
     <div class="sec-k">PART 1 · 官方 PR 链接与需求原理讲解</div>

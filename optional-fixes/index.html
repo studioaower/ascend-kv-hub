@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>公共问题与可选修复池（去重总表） · Ascend KV Hub</title>
+<style>
+:root {
+  --bg: #F6F8FB;
+  --card: #FFFFFF;
+  --soft: #F8FAFC;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --line2: #CBD5E1;
+
+  --blue: #2563EB;   --blue-bg: #EFF6FF;   --blue-bd: #BFDBFE;
+  --green: #059669;  --green-bg: #ECFDF5;  --green-bd: #A7F3D0;
+  --red: #DC2626;    --red-bg: #FEF2F2;    --red-bd: #FECACA;
+  --amber: #D97706;  --amber-bg: #FFFBEB;  --amber-bd: #FDE68A;
+  --purple: #7C3AED; --purple-bg: #F5F3FF; --purple-bd: #DDD6FE;
+
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--sans); font-size: 14.8px; line-height: 1.76;
+  -webkit-font-smoothing: antialiased;
+}
+code {
+  font-family: var(--mono); font-size: 0.86em;
+  background: #EEF2FF; color: #1E3A8A; padding: 1.5px 6px; border-radius: 5px;
+}
+a { color: var(--blue); }
+
+.topbar {
+  position: sticky; top: 0; z-index: 60;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-in {
+  max-width: 1120px; margin: 0 auto; padding: 11px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.crumb { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.crumb a { color: var(--blue); text-decoration: none; font-weight: 700; }
+.crumb a:hover { text-decoration: underline; }
+.crumb .sep { color: var(--line2); font-weight: 700; }
+.crumb .cur { color: var(--ink); font-weight: 800; }
+.nav-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+.npill {
+  text-decoration: none; font-size: 12.2px; font-weight: 750; padding: 4px 11px; border-radius: 99px;
+  background: var(--soft); color: var(--ink2); border: 1px solid var(--line2);
+}
+.npill:hover { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bd); }
+
+.page { max-width: 1120px; margin: 24px auto 80px; padding: 0 20px; }
+
+.hero {
+  background: var(--card); border: 1px solid var(--line);
+  border-top: 5px solid var(--blue); border-radius: 16px;
+  padding: 26px 30px; margin-bottom: 22px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+.hero.is-t1 { border-top-color: var(--green); }
+.hero.is-t2 { border-top-color: var(--blue); }
+.hero.is-t3 { border-top-color: var(--purple); }
+.tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; }
+.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; display: inline-block; line-height: 1.45; }
+.tbl-wrap .tag { border-radius: 8px; }
+.t-blue  { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.t-grn   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+.t-red   { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+.t-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
+.t-purp  { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd); }
+.t-gray  { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+
+.hero h1 { margin: 0 0 10px; font-size: 25.5px; font-weight: 850; line-height: 1.35; color: var(--ink); }
+.hero-lead {
+  font-size: 14.8px; color: var(--ink2); margin: 0 0 18px;
+  background: var(--soft); border-left: 4px solid var(--blue);
+  padding: 13px 17px; border-radius: 0 10px 10px 0;
+}
+.hero.is-t1 .hero-lead { border-left-color: var(--green); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.kpi { border-radius: 12px; padding: 13px 14px; border: 1px solid var(--line); background: var(--soft); }
+.kpi.k-grn { background: var(--green-bg); border-color: var(--green-bd); }
+.kpi.k-blue { background: var(--blue-bg); border-color: var(--blue-bd); }
+.kpi-l { font-size: 11.8px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.kpi-v { font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+.kpi.k-grn .kpi-v { color: var(--green); }
+.kpi.k-blue .kpi-v { color: var(--blue); }
+.kpi-s { font-size: 11.8px; color: var(--ink2); margin-top: 4px; line-height: 1.45; }
+
+.sec {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px 28px; margin-bottom: 22px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  scroll-margin-top: 66px;
+}
+.sec-k { font-size: 11.8px; font-weight: 800; color: var(--blue); letter-spacing: 0.03em; margin-bottom: 4px; }
+.sec h2 {
+  margin: 0 0 14px; font-size: 20px; font-weight: 850; color: var(--ink);
+  padding-bottom: 10px; border-bottom: 2px solid var(--line);
+}
+.sec h3 { margin: 20px 0 9px; font-size: 16px; font-weight: 800; color: var(--ink); }
+.sec p { margin: 0 0 12px; color: var(--ink2); }
+
+/* Track & Requirement Cards (Hub Page) */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.fbtn {
+  appearance: none; cursor: pointer; font-family: var(--sans);
+  font-size: 13px; font-weight: 750; padding: 7px 14px; border-radius: 99px;
+  border: 1.5px solid var(--line2); background: var(--card); color: var(--ink2);
+}
+.fbtn:hover { border-color: var(--blue); color: var(--blue); }
+.fbtn.active { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+
+.track-band { margin-bottom: 28px; }
+.track-hd {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line2);
+}
+.track-hd h2 { margin: 0; font-size: 19px; font-weight: 850; color: var(--ink); }
+.track-hd span { font-size: 12.8px; color: var(--muted); }
+
+.req-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rcard {
+  background: var(--card); border: 1.5px solid var(--line); border-left: 5px solid var(--blue);
+  border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03); transition: transform 0.14s, border-color 0.14s;
+}
+.rcard:hover { transform: translateY(-2px); border-color: var(--blue-bd); }
+.rcard.t1 { border-left-color: var(--green); }
+.rcard.t3 { border-left-color: var(--purple); }
+.rc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rc-id { font-family: var(--mono); font-size: 12px; font-weight: 900; color: var(--blue); }
+.rcard.t1 .rc-id { color: var(--green); }
+.rcard.t3 .rc-id { color: var(--purple); }
+.rc-title { font-size: 16.5px; font-weight: 850; color: var(--ink); margin: 4px 0 6px; line-height: 1.38; }
+.rc-desc { font-size: 13.3px; color: var(--ink2); margin: 0; line-height: 1.6; }
+.rc-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.rc-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid var(--line);
+}
+.go-btn {
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 800; padding: 7px 14px; border-radius: 9px;
+  background: var(--blue); color: #FFFFFF;
+}
+.go-btn:hover { background: #1D4ED8; }
+.rcard.t1 .go-btn { background: var(--green); }
+.rcard.t1 .go-btn:hover { background: #047857; }
+.rcard.t3 .go-btn { background: var(--purple); }
+.rcard.t3 .go-btn:hover { background: #6D28D9; }
+
+/* Figures, Tables, PR Diffs, Highlighted Logs, Bug Cards */
+.fig { margin: 15px 0 18px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #FFF; }
+.fig img { display: block; width: 100%; height: auto; }
+.fig-cap { padding: 10px 15px; background: var(--soft); border-top: 1px solid var(--line); font-size: 12.8px; color: var(--ink2); }
+
+.tbl-wrap { overflow-x: auto; margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+th { background: #F1F5F9; color: var(--ink); font-weight: 800; text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--line2); }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); line-height: 1.6; }
+tr:last-child td { border-bottom: none; }
+
+.pr-wall { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.pr-pill {
+  text-decoration: none; font-size: 12.5px; font-weight: 750; padding: 6px 12px; border-radius: 9px;
+  border: 1px solid var(--green-bd); background: var(--green-bg); color: #047857;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.pr-pill:hover { background: var(--green); color: #FFF; }
+.pr-pill.is-open { border-color: var(--blue-bd); background: var(--blue-bg); color: var(--blue); }
+.pr-pill.is-open:hover { background: var(--blue); color: #FFF; }
+
+.code-card { border: 1.5px solid var(--line2); border-radius: 13px; overflow: hidden; margin: 12px 0 16px; background: #0F172A; }
+.code-hd { background: #1E293B; padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.code-file { font-family: var(--mono); font-size: 12.2px; font-weight: 700; color: #E2E8F0; }
+pre.code-pre { margin: 0; padding: 13px 15px; font-family: var(--mono); font-size: 12px; line-height: 1.66; color: #CBD5E1; overflow-x: auto; white-space: pre; }
+.c-del { display: block; background: rgba(239,68,68,0.24); color: #FECACA; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #F87171; }
+.c-add { display: block; background: rgba(16,185,129,0.22); color: #A7F3D0; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #34D399; }
+.c-cmt { color: #94A3B8; font-style: italic; }
+.code-note { background: #F8FAFC; padding: 11px 15px; border-top: 1px solid #334155; font-size: 13.2px; color: var(--ink2); }
+
+.log-box { background: #0B1120; color: #CBD5E1; border-radius: 12px; padding: 14px 16px; margin: 12px 0 14px; border: 1px solid #1E293B; }
+.log-hdr { font-size: 12px; font-weight: 800; color: #94A3B8; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(148,163,184,0.22); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-height: 1.76; white-space: pre; overflow-x: auto; color: #CBD5E1; }
+.hl-red   { background: rgba(239,68,68,0.32);  color: #FECACA; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-grn   { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-blue  { background: rgba(56,189,248,0.24); color: #BAE6FD; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-amber { background: rgba(245,158,11,0.26); color: #FDE68A; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+
+.chip { display: inline-block; font-family: var(--mono); font-size: 11.4px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
+.ch-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+.ch-grn { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+.ch-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.ch-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
+
+.bug-card {
+  border: 1.5px solid var(--line2); border-left: 5px solid var(--red);
+  border-radius: 13px; padding: 16px 18px; margin-bottom: 14px; background: #FFF;
+}
+.bug-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.bug-t { font-size: 15.2px; font-weight: 850; color: var(--ink); margin: 0; }
+.bug-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.bc { border-radius: 9px; padding: 10px 12px; font-size: 12.8px; line-height: 1.58; }
+.bc.b-why { background: #FFF7F7; border: 1px solid #FECACA; }
+.bc.b-imp { background: #FFFBEB; border: 1px solid #FDE68A; }
+.bc.b-fix { background: #F0FDF4; border: 1px solid #BBF7D0; }
+.bc strong { display: block; margin-bottom: 3px; font-size: 12px; }
+
+.callout { border-radius: 12px; padding: 14px 17px; margin: 14px 0; border: 1px solid var(--blue-bd); background: var(--blue-bg); font-size: 13.6px; color: var(--ink2); }
+.callout.is-grn { border-color: var(--green-bd); background: var(--green-bg); }
+.callout.is-amber { border-color: var(--amber-bd); background: var(--amber-bg); }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+.btn-sub {
+  text-decoration: none; font-size: 13px; font-weight: 750; padding: 8px 14px; border-radius: 9px;
+  border: 1px solid var(--blue-bd); background: var(--blue-bg); color: var(--blue);
+}
+.btn-sub:hover { background: var(--blue); color: #FFF; }
+.btn-sub.is-grn { border-color: var(--green-bd); background: var(--green-bg); color: var(--green); }
+.btn-sub.is-grn:hover { background: var(--green); color: #FFF; }
+
+.pager {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+}
+.pager a { text-decoration: none; font-weight: 800; font-size: 13.5px; color: var(--blue); }
+.pager a:hover { text-decoration: underline; }
+
+.metric-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.mm { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.6px; color: var(--ink2); }
+.mm strong { display: block; color: var(--ink); font-size: 13.2px; margin-bottom: 2px; }
+
+@media (max-width: 820px) {
+  .kpi-grid, .req-grid, .bug-cols, .metric-mini { grid-template-columns: 1fr; }
+  .hero, .sec { padding: 18px 16px; }
+}
+
+
+.pill-link {
+  text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px;
+}
+.pill-link:hover { text-decoration: none; filter: brightness(0.95); }
+.pl-issue { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd); }
+.pl-src   { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); font-family: var(--mono); font-size: 11.2px; }
+.pl-req   { background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE; }
+.pl-anc   { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; font-family: var(--mono); font-size: 11px; }
+
+.opt-card {
+  background: #FFFFFF; border: 1px solid var(--line); border-left: 5px solid var(--blue);
+  border-radius: 13px; padding: 17px 19px; margin-bottom: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+.opt-card.tier-0 { border-left-color: #059669; }
+.opt-card.tier-1 { border-left-color: #10B981; }
+.opt-card.tier-2 { border-left-color: #D97706; }
+.opt-card.tier-3 { border-left-color: #64748B; }
+.opt-t { margin: 6px 0 8px; font-size: 16px; font-weight: 850; color: var(--ink); line-height: 1.4; }
+.opt-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 9px 0; }
+.om-box { background: var(--soft); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; font-size: 12.8px; }
+.om-box strong { display: block; font-size: 11.8px; color: var(--muted); margin-bottom: 2px; }
+.dedup-bar {
+  background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px;
+  padding: 8px 11px; font-size: 12.6px; color: #1E3A8A; margin-top: 8px;
+}
+.req-chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+@media (max-width: 820px) { .opt-meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <nav class="crumb">
+      <a href="../">🏛️ 所有需求总览页</a>
+      <span class="sep">›</span>
+      <span class="cur">🧩 公共问题与可选修复池（全站 10 项去重 · 非己方 PR 引入）</span>
+    </nav>
+    <div class="nav-pills">
+      <a class="npill" href="../req-01-l2-affinity/">REQ-01 L2 亲和</a>
+      <a class="npill" href="../req-02-kv-migration/">REQ-02 KV 迁移</a>
+      <a class="npill" href="#matrix">跨需求去重矩阵</a>
+      <a class="npill" href="#list">10 项可选修复详情</a>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero is-t1">
+    <div class="tags">
+      <span class="tag t-grn">✅ 严格划清责任边界：绝不把别人代码的问题算在己方已合 PR 头上</span>
+      <span class="tag t-blue">♻️ 单一真相源去重：10 项共享可选修复统一维护</span>
+      <span class="tag t-purp">全部为“可选修复 / 可选增强” · 合 1 次跨需求自动同步</span>
+    </div>
+    <h1>🧩 公共问题与可选修复池（全站 10 项跨需求去重维护总表）</h1>
+    <div class="hero-lead">
+      <strong>为什么建这张独立总表（30 秒看懂维护机制）：</strong>
+      大仓库里有 10+ 项需求，但实际排查出来的很多上游既有 Bug（如 <code>#1847</code> 的 A5 独立池启动坑、<code>common.sh</code> 抢锁归属、V4.1 分词器、<code>mmc.cpp</code> UB 协议 <code>-3000</code>）会被多个需求<strong>共同撞到</strong>。如果不抽出来统一维护，就会既让人误以为“是不是我们合的代码出了 Bug”，又会在 3、4 个页面里重复写同一件事。<br />
+      现在全站统一收口到这 <strong>10 条唯一编号（<code>OPT-01</code> ~ <code>OPT-10</code>）</strong>：<strong>① 全部明确标出“上游既有 / 非己方 PR 引入”</strong>；<strong>② 每个需求页只放引用卡片指回这里，不重复维护</strong>；<strong>③ 以后您决定合入或跳过任意一条，只改 <code>REGISTRY.json</code> 里 1 行状态，全站 12 个需求页自动同步刷新！</strong>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi k-grn"><div class="kpi-l">己方已合 #2145~#2149 引入 Bug</div><div class="kpi-v">0 个（0 行重叠）</div><div class="kpi-s">下面 10 项全部是上游既有坑或纯增量特性</div></div>
+      <div class="kpi k-blue"><div class="kpi-l">全站去重收口后条目</div><div class="kpi-v">10 条唯一编号</div><div class="kpi-s">OPT-01~OPT-09 可选修复 · OPT-10 可选增强</div></div>
+      <div class="kpi k-grn"><div class="kpi-l">0 代码风险 / 极小风险</div><div class="kpi-v">OPT-03 / 04 / 08</div><div class="kpi-s">仅改配置或仅改 1 文件，可优先落地</div></div>
+      <div class="kpi"><div class="kpi-l">维护方式</div><div class="kpi-v">改 1 处 · 全站同步</div><div class="kpi-s">编辑 REGISTRY.json → 1 命令重生成全站</div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="matrix">
+    <div class="sec-k">PART 1 · 跨需求去重矩阵（一眼看清哪几项需求撞了同一个上游可选修复）</div>
+    <h2>10 条可选修复 × 12 项需求引用关系总表</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">唯一编号</th>
+            <th style="width:27%">可选修复 / 可选增强主题</th>
+            <th style="width:17%">责任归属</th>
+            <th style="width:18%">严重级别</th>
+            <th style="width:17%">被哪些需求共同引用</th>
+            <th style="width:12%">推荐合入档位</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr>
+          <td><a href="#opt-01" style="font-weight:900;text-decoration:none;">OPT-01</a></td>
+          <td><strong>A5 独立池启动 4 连坑（强覆协议 / 锁死 2GB / 拒 64GiB 与 # 注释 /…</strong></td>
+          <td><span class="tag t-grn">上游既有代码（非己方 #2145~#2149 引…</span></td>
+          <td><span class="tag t-red">🔴 阻塞不可用（仅限 A5 独立池场景）</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a></div></td>
+          <td><span class="tag t-amber">🟡 档位 2</span></td>
+        </tr>
+        <tr>
+          <td><a href="#opt-02" style="font-weight:900;text-decoration:none;">OPT-02</a></td>
+          <td><strong>A5 单机多 Pod 抢锁，common.sh 写死 backend_id=POD_IP 致…</strong></td>
+          <td><span class="tag t-grn">上游既有代码（非己方 #2145~#2149 引…</span></td>
+          <td><span class="tag t-amber">🟠 性能退化（不会崩；仅 A5 独立池+单机多 Pod）</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a></div></td>
+          <td><span class="tag t-amber">🟡 档位 2</span></td>
+        </tr>
+        <tr>
+          <td><a href="#opt-03" style="font-weight:900;text-decoration:none;">OPT-03</a></td>
+          <td><strong>DeepSeek-V4.1 分词器传 reasoning_effort=medium/non…</strong></td>
+          <td><span class="tag t-grn">上游既有代码（非己方 #2145~#2149 引…</span></td>
+          <td><span class="tag t-amber">🟠 静默亲和失效（不会崩；仅 DeepSeek-V4.1 传 medium/none）</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-03-d11-virtual-clock/">REQ-03 →</a><a class="pill-link pl-req" href="../req-04-e08-d02-hot-shield/">REQ-04 →</a></div></td>
+          <td><span class="tag t-grn">✅ 档位 1</span></td>
+        </tr>
+        <tr>
+          <td><a href="#opt-04" style="font-weight:900;text-decoration:none;">OPT-04</a></td>
+          <td><strong>部署与运维参数 4 项必检（ZMQ tcp://* 绑定 / use_layerwise=f…</strong></td>
+          <td><span class="tag t-grn">部署配置与下游 vLLM / vllm-asce…</span></td>
+          <td><span class="tag t-grn">⚙️ 配置踩坑（改参数即可，免改 Motor 核心代码）</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-12-3gen-stress-redlines/">REQ-12 →</a></div></td>
+          <td><span class="tag t-grn">✅ 档位 0</span></td>
+        </tr>
+        <tr>
+          <td><a href="#opt-05" style="font-weight:900;text-decoration:none;">OPT-05</a></td>
+          <td><strong>Ascend/memcache 拒绝 A5 UnifiedBus 协议 (-3000) 及复…</strong></td>
+          <td><span class="tag t-grn">上游 Ascend/memcache 既有代码（…</span></td>
+          <td><span class="tag t-red">🔴 阻塞不可用（仅 A5 启用 device_ub_rtp / device_uboe 协议）</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-07-tiered-l2-topo/">REQ-07 →</a><a class="pill-link pl-req" href="../req-11-vllm-ascend-g7/">REQ-11 →</a></div></td>
+          <td><span class="tag t-amber">🟡 档位 2</span></td>
+        </tr>
+        <tr>
+          <td><a href="#opt-06" style="font-weight:900;text-decoration:none;">OPT-06</a></td>
+          <td><strong>Ascend/memcache MoveBlob 先发 REMOVED 后发 STORED …</strong></td>
+          <td><span class="tag t-grn">上游 Ascend/memcache 既有代码（…</span></td>
+          <td><span class="tag t-amber">🟠 性能抖动 / 多模型串味（缩容切换瞬间或同池多模型）</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-08-e07-zmq-events/">REQ-08 →</a></div></td>
+          <td><span class="tag t-amber">🟡 档位 2</span></td>
+        </tr>
+        <tr>
+          <td><a href="#opt-07" style="font-weight:900;text-decoration:none;">OPT-07</a></td>
+          <td><strong>PR #1622 缩容排空编排 8 坑 + MemCache 假 OOM / 无冷热区分 +…</strong></td>
+          <td><span class="tag t-grn">上游 PR #1622 与 Ascend/mem…</span></td>
+          <td><span class="tag t-red">🔴 缩容功能缺陷（仅开启 K8s KV 缩容排空时触发）</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-09-pool-guard-suite/">REQ-09 →</a></div></td>
+          <td><span class="tag t-amber">🟡 档位 2</span></td>
+        </tr>
+        <tr>
+          <td><a href="#opt-08" style="font-weight:900;text-decoration:none;">OPT-08</a></td>
+          <td><strong>跨机 MemFabric 版本混布拒入 / 跨非 UB 域误开 URMA / HYBM 4K…</strong></td>
+          <td><span class="tag t-grn">上游 MemFabric / HCOM 底层库与…</span></td>
+          <td><span class="tag t-red">🔴 大规模高压红线（235B 高并发写 / 跨机混布 / 缺 2MiB 大页）</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-07-tiered-l2-topo/">REQ-07 →</a><a class="pill-link pl-req" href="../req-09-pool-guard-suite/">REQ-09 →</a><a class="pill-link pl-req" href="../req-12-3gen-stress-redlines/">REQ-12 →</a></div></td>
+          <td><span class="tag t-grn">✅ 档位 0</span></td>
+        </tr>
+        <tr>
+          <td><a href="#opt-09" style="font-weight:900;text-decoration:none;">OPT-09</a></td>
+          <td><strong>vllm-ascend 协议硬编码只认 device_sdma &amp; V4.1 584 超小块…</strong></td>
+          <td><span class="tag t-grn">下游 vllm-ascend 仓既有代码（非己方…</span></td>
+          <td><span class="tag t-red">🔴 仅影响 vllm-ascend 上运行 A5 URMA/UB 或 V4.1 超长文</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-06-v41-smallblock-turbo/">REQ-06 →</a><a class="pill-link pl-req" href="../req-07-tiered-l2-topo/">REQ-07 →</a><a class="pill-link pl-req" href="../req-11-vllm-ascend-g7/">REQ-11 →</a></div></td>
+          <td><span class="tag t-amber">🟡 档位 2</span></td>
+        </tr>
+        <tr>
+          <td><a href="#opt-10" style="font-weight:900;text-decoration:none;">OPT-10</a></td>
+          <td><strong>全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D0…</strong></td>
+          <td><span class="tag t-grn">全新本地扩展探索（非任何历史 Bug，与已合 P…</span></td>
+          <td><span class="tag t-blue">🟢 非 Bug · 纯可选性能优化（不合入系统完全正常）</span></td>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-03-d11-virtual-clock/">REQ-03 →</a><a class="pill-link pl-req" href="../req-04-e08-d02-hot-shield/">REQ-04 →</a><a class="pill-link pl-req" href="../req-05-d01-d05-queue-gate/">REQ-05 →</a><a class="pill-link pl-req" href="../req-06-v41-smallblock-turbo/">REQ-06 →</a><a class="pill-link pl-req" href="../req-07-tiered-l2-topo/">REQ-07 →</a><a class="pill-link pl-req" href="../req-08-e07-zmq-events/">REQ-08 →</a><a class="pill-link pl-req" href="../req-09-pool-guard-suite/">REQ-09 →</a><a class="pill-link pl-req" href="../req-10-r01-agent-hint/">REQ-10 →</a></div></td>
+          <td><span class="tag t-gray">⏸️ 档位 3</span></td>
+        </tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="list">
+    <div class="sec-k">PART 2 · 按决策档位筛选逐条查证（全部附带 git blame、源码直达与可选 Issue 链接）</div>
+    <h2>10 项共享可选修复逐条档案</h2>
+    <div class="filter-bar" id="opt-filters">
+      <button class="fbtn active" onclick="filterOpt('ALL', this)">全部 10 项</button>
+      <button class="fbtn" onclick="filterOpt('TIER0_CONFIG', this)">⚙️ 档位 0：免改代码·仅改配置 (2)</button>
+      <button class="fbtn" onclick="filterOpt('TIER1_RECOMMENDED', this)">✅ 档位 1：极小风险建议优先 (1)</button>
+      <button class="fbtn" onclick="filterOpt('TIER2_CONDITIONAL', this)">🟡 档位 2：仅特定硬件/场景按需 (6)</button>
+      <button class="fbtn" onclick="filterOpt('TIER3_HOLD_CHERRY_PICK', this)">⏸️ 档位 3：非 Bug 可选增强·暂缓 (1)</button>
+    </div>
+    <div id="opt-list">
+      
+        <article class="opt-card tier-2" id="opt-01" data-tier="TIER2_CONDITIONAL" data-reqs="REQ-01,REQ-02">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-01</span>
+            <span class="tag t-grn">✅ 上游既有代码（非己方 #2145~#2149 引入）</span>
+            <span class="tag t-red">🔴 阻塞不可用（仅限 A5 独立池场景）</span>
+            <span class="tag t-amber">🟡 档位 2 · 仅上线 A5 独立池时按需合入</span>
+            <a class="pill-link pl-anc" href="#opt-01">#opt-01</a>
+          </div>
+          <h3 class="opt-t">OPT-01 · A5 独立池启动 4 连坑（强覆协议 / 锁死 2GB / 拒 64GiB 与 # 注释 / worker.py False==0 僵尸锁机 / MultiConnector 原地篡改字典）</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>PR #1847 d9183c8f (2026-12-10) common.sh:L306 / standalone.py:L108 / worker.py:L39 + ac70d9db (2025-12-22) config.py:L113</code> · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：是）</strong>
+              MOTOR-P04 (94b6dd1d, 7 files, +250/-20)
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>此前分别在 REQ-01 称为 P0-4、在 REQ-02 拆为 BUG-09~BUG-12；现统一收口为 1 条 OPT-01，合入 1 笔补丁即可同时解决两个需求！
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">🧾 Issue #11 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/21" target="_blank">🧾 Issue #21 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/22" target="_blank">🧾 Issue #22 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/23" target="_blank">🧾 Issue #23 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/24" target="_blank">🧾 Issue #24 ↗</a>
+          </div>
+        </article>
+        <article class="opt-card tier-2" id="opt-02" data-tier="TIER2_CONDITIONAL" data-reqs="REQ-01,REQ-02">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-02</span>
+            <span class="tag t-grn">✅ 上游既有代码（非己方 #2145~#2149 引入）</span>
+            <span class="tag t-amber">🟠 性能退化（不会崩；仅 A5 独立池+单机多 Pod）</span>
+            <span class="tag t-amber">🟡 档位 2 · 仅上线 A5 独立池多 Pod 时按需合入</span>
+            <a class="pill-link pl-anc" href="#opt-02">#opt-02</a>
+          </div>
+          <h3 class="opt-t">OPT-02 · A5 单机多 Pod 抢锁，common.sh 写死 backend_id=POD_IP 致同机兄弟 Pod 查不到本机 L2 缓存</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>commit f37dd716 (2026-08-24) examples/deployer/startup/common.sh:L293 + PR #1847 d9183c8f (2026-12-10)</code> · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：是）</strong>
+              MOTOR-P03 (85b9c449, 9 files, +251/-25)
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>严格用 a5_mode==&#x27;standalone&#x27; 与可选 host_ip 隔离；不合入时 A2/A3 与单 Pod 零影响，A5 多 Pod 仅兄弟节点 L2 命中退化。
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">🧾 Issue #30 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">🧾 Issue #11 ↗</a>
+          </div>
+        </article>
+        <article class="opt-card tier-1" id="opt-03" data-tier="TIER1_RECOMMENDED" data-reqs="REQ-01,REQ-03,REQ-04">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-03</span>
+            <span class="tag t-grn">✅ 上游既有代码（非己方 #2145~#2149 引入；#2148 未碰分词器）</span>
+            <span class="tag t-amber">🟠 静默亲和失效（不会崩；仅 DeepSeek-V4.1 传 medium/none）</span>
+            <span class="tag t-grn">✅ 档位 1 · 极小爆炸半径（只改 1 文件，建议优先可选合入）</span>
+            <a class="pill-link pl-anc" href="#opt-03">#opt-03</a>
+          </div>
+          <h3 class="opt-t">OPT-03 · DeepSeek-V4.1 分词器传 reasoning_effort=medium/none 抛 ValueError 被吞并静默返回 []</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>commits 70c57001c (2026-07-09) / 632cfe3ac (2026-08-19) / 386774225 (2026-10-30) kv_cache_affinity.py:L1170-L1178</code> · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：是）</strong>
+              MOTOR-V41TOK (6b43dbb4, 2 files, +200/-5, 853 回归全绿)
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>所有在 DeepSeek-V4.1 上测试 L2 亲和或本地调度增强（REQ-01/03/04）都会共用此入口；合入 1 次全线生效，对非 V4.1 模型零触碰。
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-03-d11-virtual-clock/">REQ-03 →</a><a class="pill-link pl-req" href="../req-04-e08-d02-hot-shield/">REQ-04 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">🧾 Issue #41 ↗</a>
+          </div>
+        </article>
+        <article class="opt-card tier-0" id="opt-04" data-tier="TIER0_CONFIG" data-reqs="REQ-01,REQ-02,REQ-12">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-04</span>
+            <span class="tag t-grn">✅ 部署配置与下游 vLLM / vllm-ascend 行为（非 Motor 代码 Bug）</span>
+            <span class="tag t-grn">⚙️ 配置踩坑（改参数即可，免改 Motor 核心代码）</span>
+            <span class="tag t-grn">✅ 档位 0 · 0 代码风险（按运维清单配置即可）</span>
+            <a class="pill-link pl-anc" href="#opt-04">#opt-04</a>
+          </div>
+          <h3 class="opt-t">OPT-04 · 部署与运维参数 4 项必检（ZMQ tcp://* 绑定 / use_layerwise=false / recompute 护盾 / 禁裸调 reset_prefix_cache）</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>vLLM kv_events_config + vllm-ascend 0.34.0 + vllm/v1/core/block_pool.py:L873</code> · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/lib/generator/kv_cache_store.py#L46" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：是）</strong>
+              运维参数清单（及可选 ensure_memcache_drain_resilience 默认注入）
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>跨 REQ-01（ZMQ 0 块）、REQ-02（缩容 -3106 断流）、REQ-12（假成功 Reset）共同命中的配置坑，统一收口为一份部署核对清单。
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-12-3gen-stress-redlines/">REQ-12 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">🧾 Issue #34 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/40" target="_blank">🧾 Issue #40 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank">🧾 Issue #20 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/57" target="_blank">🧾 Issue #57 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/60" target="_blank">🧾 Issue #60 ↗</a>
+          </div>
+        </article>
+        <article class="opt-card tier-2" id="opt-05" data-tier="TIER2_CONDITIONAL" data-reqs="REQ-02,REQ-07,REQ-11">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-05</span>
+            <span class="tag t-grn">✅ 上游 Ascend/memcache 既有代码（非己方 Motor PR 引入）</span>
+            <span class="tag t-red">🔴 阻塞不可用（仅 A5 启用 device_ub_rtp / device_uboe 协议）</span>
+            <span class="tag t-amber">🟡 档位 2 · 仅 A5 UB 复合协议部署时按需合入 memcache 仓</span>
+            <a class="pill-link pl-anc" href="#opt-05">#opt-05</a>
+          </div>
+          <h3 class="opt-t">OPT-05 · Ascend/memcache 拒绝 A5 UnifiedBus 协议 (-3000) 及复合协议 1GB 对齐退化 2MB</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>Ascend/memcache src/memcache/csrc/mmc.cpp:L261 &amp; mmc_smem_bm_helper.h:L36</code> · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/mmc.cpp#L261" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：是）</strong>
+              MC-04 (599279a9, memcache 独立小 PR)
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>此前同时出现在 REQ-02 (BUG-16)、REQ-07 (MC-04) 和 REQ-11 (vllm-ascend 对接) 中；现统一指向 OPT-05 一处维护。
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-07-tiered-l2-topo/">REQ-07 →</a><a class="pill-link pl-req" href="../req-11-vllm-ascend-g7/">REQ-11 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/28" target="_blank">🧾 Issue #28 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/12" target="_blank">🧾 Issue #12 ↗</a>
+          </div>
+        </article>
+        <article class="opt-card tier-2" id="opt-06" data-tier="TIER2_CONDITIONAL" data-reqs="REQ-02,REQ-08">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-06</span>
+            <span class="tag t-grn">✅ 上游 Ascend/memcache 既有代码（非己方 Motor PR 引入）</span>
+            <span class="tag t-amber">🟠 性能抖动 / 多模型串味（缩容切换瞬间或同池多模型）</span>
+            <span class="tag t-amber">🟡 档位 2 · 启用缩容迁移或多模型共享池时按需合入 memcache 仓</span>
+            <a class="pill-link pl-anc" href="#opt-06">#opt-06</a>
+          </div>
+          <h3 class="opt-t">OPT-06 · Ascend/memcache MoveBlob 先发 REMOVED 后发 STORED 致路由黑洞 &amp; 多模型池缺动态 model_name</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>Ascend/memcache src/memcache/csrc/meta_service/mmc_meta_manager.cpp:L3794</code> · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp#L3750" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：是）</strong>
+              MC-06 + MC-07（因果双队列 + 动态 model_name，已合编 74.98 MB .so）
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>此前同时出现在 REQ-02 (BUG-15) 与 REQ-08 (E07/R06)；合并到 OPT-06 统一跟踪。
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-08-e07-zmq-events/">REQ-08 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/27" target="_blank">🧾 Issue #27 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/31" target="_blank">🧾 Issue #31 ↗</a>
+          </div>
+        </article>
+        <article class="opt-card tier-2" id="opt-07" data-tier="TIER2_CONDITIONAL" data-reqs="REQ-02,REQ-09">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-07</span>
+            <span class="tag t-grn">✅ 上游 PR #1622 与 Ascend/memcache 既有代码（非己方 L2 亲和 PR 引入）</span>
+            <span class="tag t-red">🔴 缩容功能缺陷（仅开启 K8s KV 缩容排空时触发）</span>
+            <span class="tag t-amber">🟡 档位 2 · 推进 KV 迁移需求时按路线 B（方案二++ + D08）分批提小 PR</span>
+            <a class="pill-link pl-anc" href="#opt-07">#opt-07</a>
+          </div>
+          <h3 class="opt-t">OPT-07 · PR #1622 缩容排空编排 8 坑 + MemCache 假 OOM / 无冷热区分 + 跨机并发 HTTP Drain 6.9s 断连</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>kv_migration_service.py:L54 / scale_in_migration.py:L41 / kv_migration.py:L29 / migration.py:L302 / mmc_http_server.cpp:L755</code> · <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/controller/fault_tolerance/kv_migration_service.py#L54" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：是）</strong>
+              方案二++ + MC-11 (D08 @ 1a09ff7a)；跨机并发断连先用单机串行 Drain 规避
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>仅影响开启缩容迁移（PR #1622）的场景；若暂不启用缩容排空，不影响正常推理与 L2 亲和。
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-09-pool-guard-suite/">REQ-09 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/13" target="_blank">🧾 Issue #13 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/14" target="_blank">🧾 Issue #14 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/15" target="_blank">🧾 Issue #15 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/16" target="_blank">🧾 Issue #16 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/17" target="_blank">🧾 Issue #17 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/18" target="_blank">🧾 Issue #18 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/19" target="_blank">🧾 Issue #19 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank">🧾 Issue #20 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank">🧾 Issue #25 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/26" target="_blank">🧾 Issue #26 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/53" target="_blank">🧾 Issue #53 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/64" target="_blank">🧾 Issue #64 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">🧾 Issue #71 ↗</a>
+          </div>
+        </article>
+        <article class="opt-card tier-0" id="opt-08" data-tier="TIER0_CONFIG" data-reqs="REQ-02,REQ-07,REQ-09,REQ-12">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-08</span>
+            <span class="tag t-grn">✅ 上游 MemFabric / HCOM 底层库与大页规划（非己方 Motor PR 引入）</span>
+            <span class="tag t-red">🔴 大规模高压红线（235B 高并发写 / 跨机混布 / 缺 2MiB 大页）</span>
+            <span class="tag t-grn">✅ 档位 0 · 运维门禁规避（锁定 MF 版本 + 2MiB 大页公式 + 跨机切 TCP + 池 &gt;=128G）</span>
+            <a class="pill-link pl-anc" href="#opt-08">#opt-08</a>
+          </div>
+          <h3 class="opt-t">OPT-08 · 跨机 MemFabric 版本混布拒入 / 跨非 UB 域误开 URMA / HYBM 4KB 缺页与 235B host_tcp 死锁红线</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>mmc.cpp:L261 / mmc_smem_bm_helper.h:L56 / hybm_conn_based_segment.cpp:L648 &amp; L189 / service_callback.h:L79</code> · <a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/common/mmc_smem_bm_helper.h#L36" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：是）</strong>
+              三代昇腾生产部署红线手册（另配可选 MC-05 拓扑隔离）
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>跨机 A5 (REQ-02)、拓扑选宿 (REQ-07)、存储池保护 (REQ-09) 与三代红线 (REQ-12) 共同触发的底层库红线。
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-02-kv-migration/">REQ-02 →</a><a class="pill-link pl-req" href="../req-07-tiered-l2-topo/">REQ-07 →</a><a class="pill-link pl-req" href="../req-09-pool-guard-suite/">REQ-09 →</a><a class="pill-link pl-req" href="../req-12-3gen-stress-redlines/">REQ-12 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">🧾 Issue #71 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/68" target="_blank">🧾 Issue #68 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/60" target="_blank">🧾 Issue #60 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">🧾 Issue #62 ↗</a>
+          </div>
+        </article>
+        <article class="opt-card tier-2" id="opt-09" data-tier="TIER2_CONDITIONAL" data-reqs="REQ-06,REQ-07,REQ-11">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-09</span>
+            <span class="tag t-grn">✅ 下游 vllm-ascend 仓既有代码（非己方 Motor PR 引入）</span>
+            <span class="tag t-red">🔴 仅影响 vllm-ascend 上运行 A5 URMA/UB 或 V4.1 超长文</span>
+            <span class="tag t-amber">🟡 档位 2 · 独立仓库 vllm-ascend 可选提 PR（不影响 Motor 主仓）</span>
+            <a class="pill-link pl-anc" href="#opt-09">#opt-09</a>
+          </div>
+          <h3 class="opt-t">OPT-09 · vllm-ascend 协议硬编码只认 device_sdma &amp; V4.1 584 超小块单次拉取超时（G7）</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>vllm-ascend memcache_backend.py（仅认死字符串 device_sdma，未按 128 块分批）</code> · <a href="https://github.com/vllm-project/vllm-ascend" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：是）</strong>
+              vllm-ascend PR #23 (42cc009, +446/-6, 70/70 pytest PASS)
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>在独立仓库 vllm-ascend 中维护，与 MindIE-Motor 零耦合，按需决定是否向 vllm-ascend 提交。
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-06-v41-smallblock-turbo/">REQ-06 →</a><a class="pill-link pl-req" href="../req-07-tiered-l2-topo/">REQ-07 →</a><a class="pill-link pl-req" href="../req-11-vllm-ascend-g7/">REQ-11 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/32" target="_blank">🧾 Issue #32 ↗</a>
+          </div>
+        </article>
+        <article class="opt-card tier-3" id="opt-10" data-tier="TIER3_HOLD_CHERRY_PICK" data-reqs="REQ-01,REQ-03,REQ-04,REQ-05,REQ-06,REQ-07,REQ-08,REQ-09,REQ-10">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="tag t-blue">OPT-10</span>
+            <span class="tag t-grn">✅ 全新本地扩展探索（非任何历史 Bug，与已合 PR 零责任纠缠）</span>
+            <span class="tag t-blue">🟢 非 Bug · 纯可选性能优化（不合入系统完全正常）</span>
+            <span class="tag t-gray">⏸️ 档位 3 · 大仓稳定优先，按业务收益逐个筛选，不急着打包合入</span>
+            <a class="pill-link pl-anc" href="#opt-10">#opt-10</a>
+          </div>
+          <h3 class="opt-t">OPT-10 · 全部纯增量性能优化特性（非 Bug：P1-7 超节点加权 / D11 v5 / E08+D02 / D01+D05 / V4.1 加速 / D04 / E06 / R01 v4）</h3>
+
+          <div class="opt-meta-grid">
+            <div class="om-box">
+              <strong>📍 真正源头（git blame / 上游位置）</strong>
+              <code>无历史缺陷；各特性均为独立本地小 PR（9 个 Motor + 13 个 MemCache，默认 opt-in 关闭）</code> · <a href="https://studioaower.github.io/ascend-kv-hub/" target="_blank" style="font-weight:750;">查看源码 ↗</a>
+            </div>
+            <div class="om-box">
+              <strong>🧩 唯一收口补丁 / 对策（不合入己方 PR 也存在：否·纯增量特性）</strong>
+              各需求独立小 PR（默认开关关闭，正逆序 git apply 0 冲突）
+            </div>
+          </div>
+
+          <div class="dedup-bar">
+            <strong>♻️ 跨需求去重维护说明：</strong>统一归类为「可选演进特性池」：您想挑哪个（比如 D11 v5 扛 64c 高峰、或 R01 v4 提速 153×），再单独提单笔小 PR 即可，绝不绑架主干！
+          </div>
+
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">关联需求（合 1 次全生效）：</strong>
+            <a class="pill-link pl-req" href="../req-01-l2-affinity/">REQ-01 →</a><a class="pill-link pl-req" href="../req-03-d11-virtual-clock/">REQ-03 →</a><a class="pill-link pl-req" href="../req-04-e08-d02-hot-shield/">REQ-04 →</a><a class="pill-link pl-req" href="../req-05-d01-d05-queue-gate/">REQ-05 →</a><a class="pill-link pl-req" href="../req-06-v41-smallblock-turbo/">REQ-06 →</a><a class="pill-link pl-req" href="../req-07-tiered-l2-topo/">REQ-07 →</a><a class="pill-link pl-req" href="../req-08-e07-zmq-events/">REQ-08 →</a><a class="pill-link pl-req" href="../req-09-pool-guard-suite/">REQ-09 →</a><a class="pill-link pl-req" href="../req-10-r01-agent-hint/">REQ-10 →</a>
+          </div>
+          <div class="req-chip-row">
+            <strong style="font-size:12.4px;color:var(--ink2);">对应可选 Issue（点击直达）：</strong>
+            <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/75" target="_blank">🧾 Issue #75 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/67" target="_blank">🧾 Issue #67 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/44" target="_blank">🧾 Issue #44 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/45" target="_blank">🧾 Issue #45 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/12" target="_blank">🧾 Issue #12 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/31" target="_blank">🧾 Issue #31 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/33" target="_blank">🧾 Issue #33 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/39" target="_blank">🧾 Issue #39 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/53" target="_blank">🧾 Issue #53 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">🧾 Issue #62 ↗</a>
+          </div>
+        </article>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="../">🏛️ 返回所有需求总览页</a>
+    <a href="../req-01-l2-affinity/">进入 REQ-01 L2 KV 亲和调度 →</a>
+    <a href="../req-02-kv-migration/">进入 REQ-02 KV 迁移 (19 Bug) →</a>
+  </nav>
+</main>
+
+<script>
+function filterOpt(tier, btn) {
+  document.querySelectorAll('#opt-filters .fbtn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('#opt-list .opt-card').forEach(c => {
+    c.style.display = (tier === 'ALL' || c.dataset.tier === tier) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>
