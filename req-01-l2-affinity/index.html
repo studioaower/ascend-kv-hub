@@ -3,899 +3,728 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>REQ-01 总结页 · L2 KV 亲和调度（#2145~#2149 责任边界核查 + 零基础原理 + 逐 Bug 拆解）</title>
+<title>L2 KV 亲和调度 · Ascend KV Engineering Docs</title>
 <style>
 :root {
-  --bg: #F6F8FB;
-  --card: #FFFFFF;
-  --soft: #F8FAFC;
-  --ink: #0F172A;
-  --ink2: #334155;
-  --muted: #64748B;
-  --line: #E2E8F0;
-  --line2: #CBD5E1;
+  --bg: #FFFFFF;
+  --sidebar-bg: #FAFAFB;
+  --surface: #F7F8FA;
+  --code-bg: #F6F8FA;
+  --log-bg: #0F172A;
+  --log-ink: #E2E8F0;
 
-  --blue: #2563EB;   --blue-bg: #EFF6FF;   --blue-bd: #BFDBFE;
-  --green: #059669;  --green-bg: #ECFDF5;  --green-bd: #A7F3D0;
-  --red: #DC2626;    --red-bg: #FEF2F2;    --red-bd: #FECACA;
-  --amber: #D97706;  --amber-bg: #FFFBEB;  --amber-bd: #FDE68A;
-  --purple: #7C3AED; --purple-bg: #F5F3FF; --purple-bd: #DDD6FE;
+  --ink: #111827;
+  --ink-2: #374151;
+  --muted: #6B7280;
+  --subtle: #9CA3AF;
 
-  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --border: #E5E7EB;
+  --border-strong: #D1D5DB;
+
+  --accent: #1D4ED8;
+  --accent-soft: #EFF6FF;
+  --accent-border: #BFDBFE;
+
+  --dot-red: #DC2626;
+  --dot-amber: #D97706;
+  --dot-green: #059669;
+  --dot-blue: #2563EB;
+  --dot-gray: #6B7280;
+
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --sidebar-w: 256px;
+  --toc-w: 212px;
+  --header-h: 56px;
 }
+
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; font-size: 15px; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font-family: var(--sans); font-size: 14.8px; line-height: 1.76;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.75;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
 code {
-  font-family: var(--mono); font-size: 0.86em;
-  background: #EEF2FF; color: #1E3A8A; padding: 1.5px 6px; border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 0.855em;
+  background: var(--surface);
+  color: #1F2937;
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
-a { color: var(--blue); }
 
-.topbar {
-  position: sticky; top: 0; z-index: 60;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+/* Top Header */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--header-h); z-index: 80;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
 }
-.topbar-in {
-  max-width: 1120px; margin: 0 auto; padding: 11px 20px;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none;
+  letter-spacing: -0.01em;
 }
-.crumb { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
-.crumb a { color: var(--blue); text-decoration: none; font-weight: 700; }
-.crumb a:hover { text-decoration: underline; }
-.crumb .sep { color: var(--line2); font-weight: 700; }
-.crumb .cur { color: var(--ink); font-weight: 800; }
-.nav-pills { display: flex; gap: 7px; flex-wrap: wrap; }
-.npill {
-  text-decoration: none; font-size: 12.2px; font-weight: 750; padding: 4px 11px; border-radius: 99px;
-  background: var(--soft); color: var(--ink2); border: 1px solid var(--line2);
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 24px; height: 24px; border-radius: 6px;
+  background: var(--ink); color: #FFFFFF;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
 }
-.npill:hover { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bd); }
-
-.page { max-width: 1120px; margin: 24px auto 80px; padding: 0 20px; }
-
-.hero {
-  background: var(--card); border: 1px solid var(--line);
-  border-top: 5px solid var(--blue); border-radius: 16px;
-  padding: 26px 30px; margin-bottom: 22px;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+.header-right {
+  display: flex; align-items: center; gap: 20px; font-size: 13.5px;
 }
-.hero.is-t1 { border-top-color: var(--green); }
-.hero.is-t2 { border-top-color: var(--blue); }
-.hero.is-t3 { border-top-color: var(--purple); }
-.tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; }
-.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; display: inline-block; line-height: 1.45; }
-.tbl-wrap .tag { border-radius: 8px; }
-.t-blue  { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
-.t-grn   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
-.t-red   { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
-.t-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
-.t-purp  { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd); }
-.t-gray  { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
-
-.hero h1 { margin: 0 0 10px; font-size: 25.5px; font-weight: 850; line-height: 1.35; color: var(--ink); }
-.hero-lead {
-  font-size: 14.8px; color: var(--ink2); margin: 0 0 18px;
-  background: var(--soft); border-left: 4px solid var(--blue);
-  padding: 13px 17px; border-radius: 0 10px 10px 0;
+.header-right a { color: var(--ink-2); font-weight: 500; }
+.header-right a:hover { color: var(--accent); text-decoration: none; }
+.menu-btn {
+  display: none; border: 1px solid var(--border); background: #FFFFFF;
+  border-radius: 6px; padding: 5px 10px; font-size: 13px; color: var(--ink);
+  cursor: pointer; font-family: var(--sans);
 }
-.hero.is-t1 .hero-lead { border-left-color: var(--green); }
 
-.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
-.kpi { border-radius: 12px; padding: 13px 14px; border: 1px solid var(--line); background: var(--soft); }
-.kpi.k-grn { background: var(--green-bg); border-color: var(--green-bd); }
-.kpi.k-blue { background: var(--blue-bg); border-color: var(--blue-bd); }
-.kpi-l { font-size: 11.8px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
-.kpi-v { font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.25; }
-.kpi.k-grn .kpi-v { color: var(--green); }
-.kpi.k-blue .kpi-v { color: var(--blue); }
-.kpi-s { font-size: 11.8px; color: var(--ink2); margin-top: 4px; line-height: 1.45; }
-
-.sec {
-  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-  padding: 24px 28px; margin-bottom: 22px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-  scroll-margin-top: 66px;
+/* 3-Column Shell */
+.layout {
+  display: flex;
+  padding-top: var(--header-h);
+  min-height: 100vh;
 }
-.sec-k { font-size: 11.8px; font-weight: 800; color: var(--blue); letter-spacing: 0.03em; margin-bottom: 4px; }
-.sec h2 {
-  margin: 0 0 14px; font-size: 20px; font-weight: 850; color: var(--ink);
-  padding-bottom: 10px; border-bottom: 2px solid var(--line);
+
+/* Left Sidebar */
+.sidebar {
+  position: fixed; top: var(--header-h); bottom: 0; left: 0;
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 22px 14px 40px;
 }
-.sec h3 { margin: 20px 0 9px; font-size: 16px; font-weight: 800; color: var(--ink); }
-.sec p { margin: 0 0 12px; color: var(--ink2); }
-
-/* Track & Requirement Cards (Hub Page) */
-.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
-.fbtn {
-  appearance: none; cursor: pointer; font-family: var(--sans);
-  font-size: 13px; font-weight: 750; padding: 7px 14px; border-radius: 99px;
-  border: 1.5px solid var(--line2); background: var(--card); color: var(--ink2);
+.nav-group { margin-bottom: 22px; }
+.nav-group-title {
+  font-size: 11.5px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 0 10px 6px;
 }
-.fbtn:hover { border-color: var(--blue); color: var(--blue); }
-.fbtn.active { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
-
-.track-band { margin-bottom: 28px; }
-.track-hd {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line2);
+.nav-item {
+  display: block; padding: 6px 10px; border-radius: 6px;
+  font-size: 13.5px; color: var(--ink-2); font-weight: 450;
+  line-height: 1.45; margin-bottom: 1px;
+  transition: background 0.12s ease, color 0.12s ease;
 }
-.track-hd h2 { margin: 0; font-size: 19px; font-weight: 850; color: var(--ink); }
-.track-hd span { font-size: 12.8px; color: var(--muted); }
-
-.req-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.rcard {
-  background: var(--card); border: 1.5px solid var(--line); border-left: 5px solid var(--blue);
-  border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03); transition: transform 0.14s, border-color 0.14s;
+.nav-item:hover { background: #EFEFF2; color: var(--ink); text-decoration: none; }
+.nav-item.active {
+  background: var(--accent-soft); color: var(--accent); font-weight: 600;
 }
-.rcard:hover { transform: translateY(-2px); border-color: var(--blue-bd); }
-.rcard.t1 { border-left-color: var(--green); }
-.rcard.t3 { border-left-color: var(--purple); }
-.rc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.rc-id { font-family: var(--mono); font-size: 12px; font-weight: 900; color: var(--blue); }
-.rcard.t1 .rc-id { color: var(--green); }
-.rcard.t3 .rc-id { color: var(--purple); }
-.rc-title { font-size: 16.5px; font-weight: 850; color: var(--ink); margin: 4px 0 6px; line-height: 1.38; }
-.rc-desc { font-size: 13.3px; color: var(--ink2); margin: 0; line-height: 1.6; }
-.rc-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
-.rc-foot {
-  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding-top: 10px; border-top: 1px solid var(--line);
+
+/* Main Content */
+.main-wrap {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  margin-right: var(--toc-w);
+  min-width: 0;
 }
-.go-btn {
-  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
-  font-size: 13px; font-weight: 800; padding: 7px 14px; border-radius: 9px;
-  background: var(--blue); color: #FFFFFF;
+.article {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 44px 48px 96px;
 }
-.go-btn:hover { background: #1D4ED8; }
-.rcard.t1 .go-btn { background: var(--green); }
-.rcard.t1 .go-btn:hover { background: #047857; }
-.rcard.t3 .go-btn { background: var(--purple); }
-.rcard.t3 .go-btn:hover { background: #6D28D9; }
 
-/* Figures, Tables, PR Diffs, Highlighted Logs, Bug Cards */
-.fig { margin: 15px 0 18px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #FFF; }
-.fig img { display: block; width: 100%; height: auto; }
-.fig-cap { padding: 10px 15px; background: var(--soft); border-top: 1px solid var(--line); font-size: 12.8px; color: var(--ink2); }
-
-.tbl-wrap { overflow-x: auto; margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 12px; }
-table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
-th { background: #F1F5F9; color: var(--ink); font-weight: 800; text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--line2); }
-td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); line-height: 1.6; }
-tr:last-child td { border-bottom: none; }
-
-.pr-wall { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
-.pr-pill {
-  text-decoration: none; font-size: 12.5px; font-weight: 750; padding: 6px 12px; border-radius: 9px;
-  border: 1px solid var(--green-bd); background: var(--green-bg); color: #047857;
-  display: inline-flex; align-items: center; gap: 5px;
+/* Right TOC */
+.toc {
+  position: fixed; top: var(--header-h); right: 0; bottom: 0;
+  width: var(--toc-w);
+  padding: 36px 20px 40px 14px;
+  overflow-y: auto;
+  font-size: 12.5px;
 }
-.pr-pill:hover { background: var(--green); color: #FFF; }
-.pr-pill.is-open { border-color: var(--blue-bd); background: var(--blue-bg); color: var(--blue); }
-.pr-pill.is-open:hover { background: var(--blue); color: #FFF; }
-
-.code-card { border: 1.5px solid var(--line2); border-radius: 13px; overflow: hidden; margin: 12px 0 16px; background: #0F172A; }
-.code-hd { background: #1E293B; padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.code-file { font-family: var(--mono); font-size: 12.2px; font-weight: 700; color: #E2E8F0; }
-pre.code-pre { margin: 0; padding: 13px 15px; font-family: var(--mono); font-size: 12px; line-height: 1.66; color: #CBD5E1; overflow-x: auto; white-space: pre; }
-.c-del { display: block; background: rgba(239,68,68,0.24); color: #FECACA; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #F87171; }
-.c-add { display: block; background: rgba(16,185,129,0.22); color: #A7F3D0; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #34D399; }
-.c-cmt { color: #94A3B8; font-style: italic; }
-.code-note { background: #F8FAFC; padding: 11px 15px; border-top: 1px solid #334155; font-size: 13.2px; color: var(--ink2); }
-
-.log-box { background: #0B1120; color: #CBD5E1; border-radius: 12px; padding: 14px 16px; margin: 12px 0 14px; border: 1px solid #1E293B; }
-.log-hdr { font-size: 12px; font-weight: 800; color: #94A3B8; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(148,163,184,0.22); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-height: 1.76; white-space: pre; overflow-x: auto; color: #CBD5E1; }
-.hl-red   { background: rgba(239,68,68,0.32);  color: #FECACA; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
-.hl-grn   { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
-.hl-blue  { background: rgba(56,189,248,0.24); color: #BAE6FD; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
-.hl-amber { background: rgba(245,158,11,0.26); color: #FDE68A; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
-
-.chip { display: inline-block; font-family: var(--mono); font-size: 11.4px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
-.ch-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
-.ch-grn { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
-.ch-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
-.ch-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
-
-.bug-card {
-  border: 1.5px solid var(--line2); border-left: 5px solid var(--red);
-  border-radius: 13px; padding: 16px 18px; margin-bottom: 14px; background: #FFF;
+.toc-title {
+  font-size: 11.5px; font-weight: 600; color: var(--muted);
+  margin-bottom: 10px; letter-spacing: 0.02em;
 }
-.bug-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.bug-t { font-size: 15.2px; font-weight: 850; color: var(--ink); margin: 0; }
-.bug-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-.bc { border-radius: 9px; padding: 10px 12px; font-size: 12.8px; line-height: 1.58; }
-.bc.b-why { background: #FFF7F7; border: 1px solid #FECACA; }
-.bc.b-imp { background: #FFFBEB; border: 1px solid #FDE68A; }
-.bc.b-fix { background: #F0FDF4; border: 1px solid #BBF7D0; }
-.bc strong { display: block; margin-bottom: 3px; font-size: 12px; }
-
-.callout { border-radius: 12px; padding: 14px 17px; margin: 14px 0; border: 1px solid var(--blue-bd); background: var(--blue-bg); font-size: 13.6px; color: var(--ink2); }
-.callout.is-grn { border-color: var(--green-bd); background: var(--green-bg); }
-.callout.is-amber { border-color: var(--amber-bd); background: var(--amber-bg); }
-
-.btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
-.btn-sub {
-  text-decoration: none; font-size: 13px; font-weight: 750; padding: 8px 14px; border-radius: 9px;
-  border: 1px solid var(--blue-bd); background: var(--blue-bg); color: var(--blue);
+.toc-list {
+  list-style: none; margin: 0; padding: 0;
+  border-left: 1px solid var(--border);
 }
-.btn-sub:hover { background: var(--blue); color: #FFF; }
-.btn-sub.is-grn { border-color: var(--green-bd); background: var(--green-bg); color: var(--green); }
-.btn-sub.is-grn:hover { background: var(--green); color: #FFF; }
+.toc-list li { margin: 0; }
+.toc-list a {
+  display: block; padding: 4px 0 4px 12px; margin-left: -1px;
+  color: var(--muted); border-left: 2px solid transparent;
+  line-height: 1.45;
+}
+.toc-list a:hover { color: var(--ink); text-decoration: none; }
+.toc-list a.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
 
+/* Editorial Typography */
+.eyebrow {
+  font-size: 12.5px; font-weight: 600; color: var(--accent);
+  letter-spacing: 0.01em; margin-bottom: 8px;
+}
+.article h1 {
+  margin: 0 0 14px; font-size: 30px; font-weight: 750;
+  line-height: 1.28; letter-spacing: -0.02em; color: var(--ink);
+}
+.lead {
+  font-size: 16px; line-height: 1.75; color: var(--ink-2);
+  margin: 0 0 26px;
+}
+.meta-bar {
+  display: flex; flex-wrap: wrap; gap: 8px 18px;
+  padding: 12px 0; margin-bottom: 28px;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  font-size: 13px; color: var(--muted);
+}
+.meta-bar strong { color: var(--ink); font-weight: 600; }
+
+.article h2 {
+  margin: 46px 0 14px; padding-bottom: 8px;
+  font-size: 20.5px; font-weight: 700; letter-spacing: -0.015em;
+  color: var(--ink); border-bottom: 1px solid var(--border);
+  scroll-margin-top: 76px;
+}
+.article h3 {
+  margin: 28px 0 10px; font-size: 16px; font-weight: 650;
+  color: var(--ink); scroll-margin-top: 76px;
+}
+.article p { margin: 0 0 14px; color: var(--ink-2); }
+.article ul, .article ol { margin: 0 0 16px; padding-left: 22px; color: var(--ink-2); }
+.article li { margin-bottom: 6px; }
+
+/* Subtle Callout Note */
+.note {
+  margin: 20px 0 24px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  font-size: 14px; line-height: 1.7; color: var(--ink-2);
+}
+.note.is-warn { border-left-color: var(--dot-amber); background: #FFFDF7; }
+.note.is-ok { border-left-color: var(--dot-green); background: #F7FDF9; }
+.note-title {
+  font-weight: 650; color: var(--ink); margin-bottom: 4px; font-size: 14px;
+}
+
+/* KPI Strip (Quiet, Bordered, Monochrome) */
+.metrics-row {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  margin: 22px 0 30px; background: var(--bg);
+}
+.metric-cell {
+  padding: 14px 16px; border-right: 1px solid var(--border);
+}
+.metric-cell:last-child { border-right: none; }
+.metric-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.metric-value { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.3; letter-spacing: -0.01em; }
+.metric-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+/* Navigation / Feature Cards (Clean White, 1px border, subtle hover) */
+.card-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px; margin: 18px 0 28px;
+}
+.doc-card {
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 18px 20px; border: 1px solid var(--border); border-radius: 8px;
+  background: #FFFFFF; color: inherit; text-decoration: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.doc-card:hover {
+  border-color: var(--accent); box-shadow: 0 4px 14px rgba(17, 24, 39, 0.05);
+  text-decoration: none;
+}
+.dc-kicker { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.dc-title { font-size: 15.5px; font-weight: 650; color: var(--ink); margin: 0 0 6px; line-height: 1.4; }
+.dc-desc { font-size: 13.5px; color: var(--muted); margin: 0 0 12px; line-height: 1.6; }
+.dc-foot { font-size: 12.5px; font-weight: 600; color: var(--accent); }
+
+/* Minimalist Tables (No vertical lines, generous padding, zero ellipsis clutter) */
+.table-wrap {
+  width: 100%; overflow-x: auto; margin: 18px 0 26px;
+}
+table {
+  width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.6;
+}
+th {
+  text-align: left; font-weight: 600; color: var(--ink);
+  padding: 10px 12px; border-bottom: 1.5px solid var(--border-strong);
+  background: var(--sidebar-bg); white-space: nowrap;
+}
+td {
+  padding: 11px 12px; border-bottom: 1px solid var(--border);
+  vertical-align: top; color: var(--ink-2);
+}
+tr:last-child td { border-bottom: 1px solid var(--border); }
+
+/* Quiet Status Dot (replaces rainbow pills!) */
+.status {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 550; color: var(--ink-2); white-space: nowrap;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; }
+.dot-red   { background: var(--dot-red); }
+.dot-amber { background: var(--dot-amber); }
+.dot-green { background: var(--dot-green); }
+.dot-blue  { background: var(--dot-blue); }
+.dot-gray  { background: var(--dot-gray); }
+
+/* Code & Log Blocks */
+.code-block {
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  margin: 18px 0 22px; background: var(--code-bg);
+}
+.code-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 14px; background: #F1F3F6; border-bottom: 1px solid var(--border);
+  font-size: 12px; color: var(--ink-2); font-family: var(--mono); flex-wrap: wrap;
+}
+.code-head a { font-family: var(--sans); font-weight: 600; font-size: 12px; }
+pre.code-pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.4px; line-height: 1.65;
+  color: #1F2937; white-space: pre;
+}
+.d-del { display: block; background: #FEE2E2; color: #991B1B; margin: 0 -16px; padding: 0 16px; }
+.d-add { display: block; background: #DCFCE7; color: #166534; margin: 0 -16px; padding: 0 16px; }
+.d-cmt { color: #6B7280; }
+
+.log-block {
+  border: 1px solid #1E293B; border-radius: 8px; overflow: hidden;
+  margin: 18px 0 22px; background: var(--log-bg);
+}
+.log-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 14px; background: #1E293B; color: #CBD5E1;
+  font-size: 12px; font-family: var(--mono); flex-wrap: wrap;
+}
+.log-head a { color: #93C5FD; font-family: var(--sans); font-weight: 500; }
+pre.log-pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.2px; line-height: 1.68;
+  color: var(--log-ink); white-space: pre;
+}
+.hl-ok   { color: #4ADE80; font-weight: 600; }
+.hl-err  { color: #F87171; font-weight: 600; }
+.hl-warn { color: #FBBF24; font-weight: 600; }
+.hl-key  { color: #60A5FA; font-weight: 600; }
+
+/* Diagram Container */
+.diagram {
+  margin: 22px 0 26px; padding: 20px;
+  border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF;
+}
+.diagram svg { width: 100%; height: auto; display: block; }
+.diagram img { width: 100%; height: auto; display: block; border-radius: 4px; }
+.diagram figcaption {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+  font-size: 12.8px; color: var(--muted); line-height: 1.55;
+}
+
+/* Clean Issue / Bug Entry (Editorial, no heavy card border soup) */
+.entry {
+  padding: 22px 0; border-bottom: 1px solid var(--border);
+  scroll-margin-top: 76px;
+}
+.entry:last-child { border-bottom: none; }
+.entry-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 6px;
+}
+.entry-title {
+  margin: 0; font-size: 16.5px; font-weight: 650; color: var(--ink); line-height: 1.4;
+}
+.entry-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 16px;
+  font-size: 12.5px; color: var(--muted); margin-bottom: 12px;
+}
+.entry-meta a { font-weight: 500; }
+
+/* Subtle Filter Tabs */
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin: 14px 0 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+}
+.tab-btn {
+  border: 1px solid transparent; background: transparent;
+  padding: 5px 12px; border-radius: 6px; font-size: 13px; font-weight: 500;
+  color: var(--muted); cursor: pointer; font-family: var(--sans);
+}
+.tab-btn:hover { background: var(--surface); color: var(--ink); }
+.tab-btn.active {
+  background: var(--accent-soft); color: var(--accent);
+  border-color: var(--accent-border); font-weight: 600;
+}
+
+/* Details / Collapsible */
+details.clean-fold {
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; margin: 12px 0; background: var(--sidebar-bg);
+}
+details.clean-fold summary {
+  cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink);
+}
+details.clean-fold[open] summary { margin-bottom: 10px; }
+
+/* Bottom Pager */
 .pager {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-  padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  font-size: 13.5px;
 }
-.pager a { text-decoration: none; font-weight: 800; font-size: 13.5px; color: var(--blue); }
-.pager a:hover { text-decoration: underline; }
+.pager a { font-weight: 600; color: var(--ink); }
+.pager a:hover { color: var(--accent); }
+.pager-dir { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); }
 
-.metric-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-.mm { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.6px; color: var(--ink2); }
-.mm strong { display: block; color: var(--ink); font-size: 13.2px; margin-bottom: 2px; }
-
-@media (max-width: 820px) {
-  .kpi-grid, .req-grid, .bug-cols, .metric-mini { grid-template-columns: 1fr; }
-  .hero, .sec { padding: 18px 16px; }
+/* Responsive */
+@media (max-width: 1180px) {
+  .toc { display: none; }
+  .main-wrap { margin-right: 0; }
 }
-
-
-.verdict-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin: 14px 0 4px; }
-.vcard {
-  border-radius: 13px; padding: 16px 18px; border: 1.5px solid var(--line); background: var(--soft);
-}
-.vcard.v-grn { background: #ECFDF5; border-color: #6EE7B7; }
-.vcard.v-blue { background: #EFF6FF; border-color: #93C5FD; }
-.vcard.v-amber { background: #FFFBEB; border-color: #FCD34D; }
-.vc-q { font-size: 12.2px; font-weight: 800; color: var(--muted); margin-bottom: 5px; }
-.vc-a { font-size: 17px; font-weight: 900; color: var(--ink); line-height: 1.32; margin-bottom: 7px; }
-.vcard.v-grn .vc-a { color: #047857; }
-.vcard.v-blue .vc-a { color: #1D4ED8; }
-.vcard.v-amber .vc-a { color: #B45309; }
-.vc-d { font-size: 13px; color: var(--ink2); line-height: 1.62; margin: 0; }
-
-.glossary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin: 12px 0 16px; }
-.gcard { background: var(--soft); border: 1px solid var(--line); border-radius: 11px; padding: 13px 14px; }
-.gcard-t { font-size: 13.8px; font-weight: 850; color: var(--ink); margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
-.gcard-b { font-size: 12.8px; color: var(--ink2); line-height: 1.62; margin: 0; }
-
-.flow-strip {
-  display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; margin: 14px 0 18px;
-}
-.fstep {
-  flex: 1 1 170px; background: #FFFFFF; border: 1.5px solid var(--blue-bd); border-radius: 11px;
-  padding: 11px 13px; position: relative;
-}
-.fstep-n { font-size: 11px; font-weight: 900; color: var(--blue); text-transform: uppercase; letter-spacing: 0.04em; }
-.fstep-t { font-size: 13.4px; font-weight: 850; color: var(--ink); margin: 2px 0 4px; }
-.fstep-d { font-size: 12.2px; color: var(--ink2); line-height: 1.55; margin: 0; }
-
-.pill-link {
-  text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
-  font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px;
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
-}
-.pill-link:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(37, 99, 235, 0.16); text-decoration: none; }
-.pl-issue { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd); }
-.pl-src   { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); font-family: var(--mono); font-size: 11.2px; }
-.pl-pr    { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
-.pl-anc   { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; font-family: var(--mono); font-size: 11px; }
-
-.log-anatomy {
-  background: #F8FAFC; border: 1px solid var(--line); border-radius: 10px;
-  padding: 10px 13px; margin: 8px 0 10px; font-size: 12.9px; line-height: 1.68;
-}
-.la-head {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-  font-weight: 800; color: #1E293B; margin-bottom: 6px; padding-bottom: 5px;
-  border-bottom: 1px dashed var(--line2);
-}
-.la-loc {
-  font-size: 12.2px; color: #1E3A8A; background: #EFF6FF; border: 1px solid #BFDBFE;
-  border-radius: 7px; padding: 5px 9px; margin-bottom: 7px;
-}
-.la-loc a { font-weight: 750; text-decoration: none; }
-.la-loc a:hover { text-decoration: underline; }
-.la-list { margin: 0; padding-left: 18px; }
-.la-list li { margin: 3px 0; color: var(--ink2); }
-
-.tier-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-.tcard { border-radius: 12px; padding: 15px 16px; border: 1.5px solid var(--line); background: #FFFFFF; }
-.tcard.t-go { border-color: #6EE7B7; background: #F0FDF4; }
-.tcard.t-cond { border-color: #FCD34D; background: #FFFBEB; }
-.tcard.t-hold { border-color: #CBD5E1; background: #F8FAFC; }
-.tcard h4 { margin: 6px 0 6px; font-size: 14.5px; color: var(--ink); }
-.tcard p { margin: 0; font-size: 12.8px; color: var(--ink2); line-height: 1.65; }
-.issue-wall { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0; }
-
 @media (max-width: 900px) {
-  .verdict-grid, .glossary-grid, .tier-grid { grid-template-columns: 1fr; }
+  .menu-btn { display: inline-block; }
+  .sidebar {
+    transform: translateX(-100%); transition: transform 0.2s ease; z-index: 75;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .main-wrap { margin-left: 0; }
+  .article { padding: 28px 20px 72px; }
+  .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-cell { border-bottom: 1px solid var(--border); }
+  .card-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 <body>
-<header class="topbar">
-  <div class="topbar-in">
-    <nav class="crumb">
-      <a href="../">🏛️ 所有需求总览页</a>
-      <span class="sep">›</span>
-      <span class="cur">REQ-01 · L2 KV 亲和调度（PR #2145~#2149）</span>
-    </nav>
-    <div class="nav-pills">
-      <a class="npill" href="#verdict">0. 结论与归属</a>
-      <a class="npill" href="#primer">1. 零基础名词原理</a>
-      <a class="npill" href="#audit">2. git blame 核账表</a>
-      <a class="npill" href="#bugs">3. 逐条拆解</a>
-      <a class="npill" href="#tiers">4. 防回归分档</a>
-      <a class="npill" href="../optional-fixes/">🧩 公共问题与可选修复池</a>
-    </div>
+<header class="site-header">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">目录</button>
+    <a class="brand" href="../">
+      <span class="brand-mark">KV</span>
+      <span>Ascend KV Engineering Docs</span>
+    </a>
   </div>
+  <nav class="header-right">
+    <a href="../req-01-l2-affinity/">L2 亲和调度</a>
+    <a href="../req-02-kv-migration/">KV 迁移与缩容</a>
+    <a href="../optional-fixes/">上游已知问题</a>
+    <a href="../glossary/">术语表</a>
+    <a href="https://studioaower.github.io/pr-reviewer/" target="_blank">历史归档 ↗</a>
+  </nav>
 </header>
 
-<main class="page">
-  <!-- HERO -->
-  <section class="hero is-t1" id="verdict">
-    <div class="tags">
-      <span class="tag t-grn">T1-UPSTREAM · 官方已合入主线（v3.3.0 #2145~#2149）</span>
-      <span class="tag t-grn">✅ git blame 核实：己方已合代码 0 新 Bug · 重叠行 0</span>
-      <span class="tag t-blue">仓库：Ascend/MindIE-Motor</span>
-    </div>
-    <h1>REQ-01 · L2 KV 亲和调度（先给归属定论 → 再讲原理 → 再逐条核账与防回归分档）</h1>
-    <div class="hero-lead">
-      <strong>一进门先答您最关心的核心问题：</strong>您在 <code>v3.3.0</code> 已合入的 5 笔官方 PR（<code>#2145~#2149</code>，对应 <code>master</code> 待合的 <code>#2140~#2144</code>）<strong>没有引入下面任何一个新 Bug</strong>！经 <code>git blame</code> 逐行交叉核对，真机抓出的 4 个缺陷全部来自上游既有历史代码（2025-12 ~ 2026-12-10 PR <code>#1847</code>）或下游配置——<strong>哪怕一笔都不合入，这些 Bug 也原封不动存在</strong>。
-    </div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-group-title">概览</div><a class="nav-item" href="../">项目概览与架构</a><a class="nav-item" href="../glossary/">核心术语与指标表</a></div><div class="nav-group"><div class="nav-group-title">生产主线特性</div><a class="nav-item active" href="../req-01-l2-affinity/">L2 KV 亲和调度</a><a class="nav-item" href="../req-02-kv-migration/">KV 缓存迁移与缩容</a></div><div class="nav-group"><div class="nav-group-title">跨特性公共知识库</div><a class="nav-item" href="../optional-fixes/">上游已知问题与可选修复</a></div><div class="nav-group"><div class="nav-group-title">进阶性能优化（实验性）</div><a class="nav-item" href="../req-03-d11-virtual-clock/">高并发虚拟时钟调度</a><a class="nav-item" href="../l2-affinity/bug-d11-overload-thrash/">案例分析：过载抖动排查</a><a class="nav-item" href="../req-04-e08-d02-hot-shield/">热前缀防惊群与热保护</a><a class="nav-item" href="../req-05-d01-d05-queue-gate/">短请求分流与队列门控</a><a class="nav-item" href="../req-06-v41-smallblock-turbo/">V4.1 超小块传输加速</a><a class="nav-item" href="../req-07-tiered-l2-topo/">超节点分级拓扑选宿</a><a class="nav-item" href="../req-08-e07-zmq-events/">ZMQ 因果事件与批合并</a><a class="nav-item" href="../req-09-pool-guard-suite/">存储池准入与坏块防护</a><a class="nav-item" href="../req-10-r01-agent-hint/">Agent 软锁高并发优化</a><a class="nav-item" href="../req-11-vllm-ascend-g7/">vllm-ascend 协议适配</a><a class="nav-item" href="../req-12-3gen-stress-redlines/">三代昇腾压测基准与红线</a></div>
+  </aside>
 
-    <!-- LAYER 0: 3-CARD EXECUTIVE VERDICT -->
-    <div class="verdict-grid">
-      <div class="vcard v-grn">
-        <div class="vc-q">问题 1 · 出问题的代码行在我合入的代码里吗？</div>
-        <div class="vc-a">❌ 不在！重叠行数为 0</div>
-        <p class="vc-d">您的 5 笔 PR 只改了 Coordinator 注册生命周期、Rust ZMQ 并发、索引器淘汰误杀和 <code>kv_cache_affinity.py</code> <code>L445–L813</code> 打分公式；<strong>一行都没碰</strong>启动脚本 <code>common.sh</code>、<code>standalone.py</code>、<code>worker.py</code> 或 <code>L1170</code> 分词器代码。</p>
-      </div>
-      <div class="vcard v-blue">
-        <div class="vc-q">问题 2 · 不合入代码也有吗？有无二阶交互？</div>
-        <div class="vc-a">✅ 不合入也 100% 存在</div>
-        <p class="vc-d">4 个缺陷全部是历史既有问题。唯一“显性化”之处：<code>#2145</code> 补齐了 Decode 注册，让原本隐藏在 <code>common.sh:L293</code> + <code>#1847</code> 里的 A5 单机抢锁归属漏洞（<code>P0-3</code>）更容易在真机被定位到，并非引入冲突。</p>
-      </div>
-      <div class="vcard v-amber">
-        <div class="vc-q">问题 3 · 影响级别是什么？会挂死还是只慢？</div>
-        <div class="vc-a">1 组阻塞（仅 A5）· 3 组仅降性能</div>
-        <p class="vc-d">只有 <strong><code>P0-4</code>（#1847 遗留）</strong> 在“A5 独立池”会导致启动崩或僵尸锁机；其余 3 个都不会挂服务，只是让 L2 亲和在特定场景（A5 多 Pod / DeepSeek-V4.1 / 配错参数）失效退化；<strong><code>P1-7</code> 根本不是 Bug</strong>。</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- LAYER 1: ZERO-BACKGROUND GLOSSARY + FLOW + WHAT OUR 5 MERGED PRS DID -->
-  <section class="sec" id="primer">
-    <div class="sec-k">第 1 层 · 零基础名词扫盲与完整上下文（没深接触过这个项目也能 1 分钟看懂）</div>
-    <h2>先把这 6 个高频名词认准，整条 L2 KV 亲和链路一眼就通</h2>
-
-    <div class="glossary-grid">
-      <div class="gcard">
-        <div class="gcard-t">📝 1. KV 缓存（KV Cache）</div>
-        <p class="gcard-b">大模型读完用户发来的几万字前文（如长代码、历史对话）后算出来的“中间笔记”。下一轮追问若直接抄这份笔记，不用重算，<strong>首字等待（TTFT）能快 3～10 倍</strong>。</p>
-      </div>
-      <div class="gcard">
-        <div class="gcard-t">🗄️ 2. L1（HBM 显存） vs L2（MemCache）</div>
-        <p class="gcard-b"><strong>L1</strong> 是 NPU 卡自带显存，最快但空间小；<strong>L2</strong> 是主机大内存（DRAM）拼出的共享缓存池。L1 装不下时，引擎把热笔记 <strong>Offload（卸载）</strong> 到 L2 存着，下次再拉回来。</p>
-      </div>
-      <div class="gcard">
-        <div class="gcard-t">🎭 3. P / D / U 三种节点角色</div>
-        <p class="gcard-b"><strong>Prefill（P）</strong> 专门“读长前文”（最吃缓存命中）；<strong>Decode（D）</strong> 专门“逐字吐答案”；<strong>Union（U）</strong> 一台机同时干 P 和 D。</p>
-      </div>
-      <div class="gcard">
-        <div class="gcard-t">📒 4. KV Conductor（全局缓存账本）</div>
-        <p class="gcard-b">Rust 写的“仓库总管”。通过 <strong>ZMQ（高速消息通道）</strong> 收两路广播：<code>zmq_engine</code>（引擎说“我存了/删了”）与 <code>zmq_pool</code>（内存池说“块现在落在哪个 <code>backend_id</code>”）。</p>
-      </div>
-      <div class="gcard">
-        <div class="gcard-t">🗺️ 5. <code>backend_id</code> 与 <code>hbm_ip_index</code></div>
-        <p class="gcard-b">内存池广播时带一个身份标签 <code>backend_id</code>（默认写 IP）；账本用内部映射表 <code>hbm_ip_index</code> 把这个 IP 翻译成对应的推理节点（Instance + DP Rank）。<strong>IP 对不上，账本就查不到缓存！</strong></p>
-      </div>
-      <div class="gcard">
-        <div class="gcard-t">🚦 6. Coordinator + Tokenizer（派单员）</div>
-        <p class="gcard-b">新请求一进来，Coordinator 先用 <strong>Tokenizer（分词器）</strong> 把文字切成 token 编号、算前缀哈希 → 查账本问“谁存的笔记最多” → 派给命中率最高、又不堵车的机器。</p>
-      </div>
-    </div>
-
-    <div class="flow-strip">
-      <div class="fstep"><div class="fstep-n">STEP 1 · 请求入场</div><div class="fstep-t">Coordinator 分词算哈希</div><p class="fstep-d">调 <code>apply_chat_template</code> 切 token 算块哈希（<code>L2-BUG-3</code> 就卡在这里）</p></div>
-      <div class="fstep"><div class="fstep-n">STEP 2 · 查全局账本</div><div class="fstep-t">问 KV Conductor 谁有缓存</div><p class="fstep-d">账本靠 <code>zmq_engine</code> + <code>zmq_pool</code> 记账（<code>L2-BUG-4</code> 丢事件、<code>L2-BUG-1</code> IP 对不上）</p></div>
-      <div class="fstep"><div class="fstep-n">STEP 3 · 综合打分</div><div class="fstep-t">KvCacheAffinityPolicy 选机</div><p class="fstep-d">您合入的 <code>#2148</code> 修准了本地块计数（<code>P1-7</code> 是这里的可选超节点加权）</p></div>
-      <div class="fstep"><div class="fstep-n">STEP 4 · 拉缓存推理</div><div class="fstep-t">NPU 从 L2 MemCache 读回</div><p class="fstep-d">A5 独立池启动靠 <code>common.sh</code> + <code>worker.py</code>（<code>L2-BUG-2</code> 卡在启动阶段）</p></div>
-    </div>
-
-    <figure class="fig">
-      <img src="../l2-affinity/bug-d11-overload-thrash/assets/fig_01_what_is_l2_affinity.png" alt="零基础原理图：为什么需要 L2 KV 缓存亲和调度" />
-      <figcaption class="fig-cap"><strong>图 1 · 一图看懂 L2 KV 亲和调度：</strong>为什么必须把多轮对话派给本地或 L2 存着历史笔记的节点？</figcaption>
-    </figure>
-
-    <h3 style="margin-top:20px;">您已经合入 <code>v3.3.0</code> 的 5 笔官方 PR（<code>#2145~#2149</code>）到底各自修了什么？</h3>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:20%">官方 PR 链接</th>
-            <th style="width:36%">PR 主题与修改文件范围</th>
-            <th style="width:44%">它修好了什么旧问题？（为何安全、零新 Bug）</th>
-          </tr>
-        </thead>
-        <tbody><tr>
-          <td><a class="pill-link pl-pr" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2145" target="_blank">✅ #2145 (v3.3.0) ↗</a><br/>
-              <a class="pill-link pl-src" style="margin-top:4px;" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2140" target="_blank">🔵 #2140 (master) ↗</a></td>
-          <td><strong>Coordinator 统一 P/D/U KV 亲和注册 + 共享池自愈 + 防同 IP 端口冲突</strong><br/><span style="font-size:12px;color:var(--muted);">修改范围：conductor_api_client.py, instance_manager.py, register.py (7 files, +613/-83)</span></td>
-          <td style="font-size:12.8px;">修好以前只注册 P/U 漏掉 D、删除实例漏注销、并发重注册缺锁的旧坑；自带 _active_pu_npu_urls 防止 Decode 撞上 Prefill ZMQ 端口。 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/api_client/conductor_api_client.py#L29" target="_blank" style="font-weight:750;">查看核心文件 ↗</a></td>
-        </tr><tr>
-          <td><a class="pill-link pl-pr" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2146" target="_blank">✅ #2146 (v3.3.0) ↗</a><br/>
-              <a class="pill-link pl-src" style="margin-top:4px;" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2141" target="_blank">🔵 #2141 (master) ↗</a></td>
-          <td><strong>KV Conductor ZMQ 订阅器与注册表大集群并发加固 + 多 DP 按 DP 回放</strong><br/><span style="font-size:12px;color:var(--muted);">修改范围：kv_conductor/src/{events/vllm.rs, registry.rs, zmq_subscriber.rs} (3 files, +938/-148)</span></td>
-          <td style="font-size:12.8px;">修好大集群下 ZMQ 订阅并发丢事件、连接 Linger 阻塞、多 DP 重启后漏回放的稳定性问题。 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/registry.rs#L1" target="_blank" style="font-weight:750;">查看核心文件 ↗</a></td>
-        </tr><tr>
-          <td><a class="pill-link pl-pr" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2147" target="_blank">✅ #2147 (v3.3.0) ↗</a><br/>
-              <a class="pill-link pl-src" style="margin-top:4px;" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2142" target="_blank">🔵 #2142 (master) ↗</a></td>
-          <td><strong>KV Conductor 修复跨介质淘汰误杀与多 DP 再 offload 幽灵块残留</strong><br/><span style="font-size:12px;color:var(--muted);">修改范围：kv_conductor/src/indexer/mod.rs, events/tests.rs (2 files, +175/-11)</span></td>
-          <td style="font-size:12.8px;">修好 NPU 显存淘汰时误删正在卸载到 L2 的元数据，以及多 DP 反复卸载留下“幽灵假缓存”的账本错账问题。 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/indexer/mod.rs#L1" target="_blank" style="font-weight:750;">查看核心文件 ↗</a></td>
-        </tr><tr>
-          <td><a class="pill-link pl-pr" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2148" target="_blank">✅ #2148 (v3.3.0) ↗</a><br/>
-              <a class="pill-link pl-src" style="margin-top:4px;" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2143" target="_blank">🔵 #2143 (master) ↗</a></td>
-          <td><strong>共享池 global_hit 下精确统计有效全局前缀内真实本地 cpu_blocks / disk_blocks</strong><br/><span style="font-size:12px;color:var(--muted);">修改范围：kv_cache_affinity.py (仅 L445–L813 打分段), indexer/mod.rs, lower_tier.rs, protocols.rs (6 files, +808/-87)</span></td>
-          <td style="font-size:12.8px;">修准共享池开启 global_hit 时的本地块数计算；自带 _has_non_scattered_dp_entry 回退保护，未开远程权重时绝不误算跨机散块。一行未碰分词器代码。 <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L445" target="_blank" style="font-weight:750;">查看核心文件 ↗</a></td>
-        </tr><tr>
-          <td><a class="pill-link pl-pr" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2149" target="_blank">✅ #2149 (v3.3.0) ↗</a><br/>
-              <a class="pill-link pl-src" style="margin-top:4px;" href="https://gitcode.com/Ascend/MindIE-Motor/pull/2144" target="_blank">🔵 #2144 (master) ↗</a></td>
-          <td><strong>完善 PD 分离 + MemCache 共享池配置清单、自检排障与 KV Conductor 设计文档</strong><br/><span style="font-size:12px;color:var(--muted);">修改范围：docs/ 与排障手册（12 个纯 Markdown 文档，0 行业务代码）</span></td>
-          <td style="font-size:12.8px;">纯文档补全，包含 ZMQ 绑定方式与排查清单，零代码回归风险。 <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2149" target="_blank" style="font-weight:750;">查看核心文件 ↗</a></td>
-        </tr></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- LAYER 2: FORENSIC GIT-BLAME ACCOUNTABILITY TABLE -->
-  <section class="sec" id="audit">
-    <div class="sec-k">第 2 层 · 逐条责任归属核账总表（每一条均可点击直达源头代码行与对应 Issue）</div>
-    <h2>5 个发现逐一核账：代码行在谁那？不合入也有吗？影响是什么级别？</h2>
-    <p>下面这张表把 <code>REQ-01</code> 真机测试中发现的全部 <strong>4 个真 Bug + 1 个可选增强</strong> 逐行做了 <code>git blame</code> 溯源，您可以 10 秒内分清“谁的锅、有多严重、需不需要现在动”：</p>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:19%">问题编号与简称</th>
-            <th style="width:18%">在我们合入的<br/><code>#2145~#2149</code> 里吗？</th>
-            <th style="width:25%">真正源头提交（<code>git blame</code>）<br/>与可点击源码行</th>
-            <th style="width:25%">严重级别 &amp; 触发场景</th>
-            <th style="width:13%">对应 Issue</th>
-          </tr>
-        </thead>
-        <tbody><tr>
-              <td><a href="#bug-1" style="font-weight:850;text-decoration:none;">L2-BUG-1</a><br/><span style="font-size:12px;color:var(--ink2);">A5 单机多 Pod 抢锁，同机兄弟 Pod 查不到本机 L2 缓存</span></td>
-              <td><strong style="color:#047857;">否（0 行重叠）</strong><br/><span style="font-size:11.8px;color:var(--muted);">是（不合入 #2145~#2149 也存在）</span></td>
-              <td style="font-size:12px;"><code>commit f37dd716 (2026-08-24) common.sh:L293 + PR #1847 d9183c8f (2026-12-10)</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank" style="font-weight:750;">打开源头代码行 ↗</a></td>
-              <td><span class="tag t-amber">🟠 仅影响性能（不会崩）</span><br/><span style="font-size:11.8px;color:var(--muted);">仅限 A5 独立池 + 单台物理机跑多个 Pod；A2/A3 与单 Pod 完全不受影响。</span></td>
-              <td><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">#30 ↗</a> <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">#11 ↗</a></td>
-            </tr><tr>
-              <td><a href="#bug-2" style="font-weight:850;text-decoration:none;">L2-BUG-2</a><br/><span style="font-size:12px;color:var(--ink2);">A5 独立池启动 4 连坑（硬覆协议 / 锁死 2GB / 拒 64GiB 与 # 注释 / False==0 僵尸锁机）</span></td>
-              <td><strong style="color:#047857;">否（0 行重叠）</strong><br/><span style="font-size:11.8px;color:var(--muted);">是（不合入 #2145~#2149 也存在）</span></td>
-              <td style="font-size:12px;"><code>PR #1847 d9183c8f (2026-12-10) common.sh:L306 / standalone.py:L108 / worker.py:L39 + ac70d9db (2025-12-22) config.py:L113</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank" style="font-weight:750;">打开源头代码行 ↗</a></td>
-              <td><span class="tag t-red">🔴 阻塞不可用（仅 A5 独立池 P0）</span><br/><span style="font-size:11.8px;color:var(--muted);">仅限 A5 独立部署 MemCache DRAM 池模式；普通 A2 / A3 部署不走此分支。</span></td>
-              <td><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">#11 ↗</a> <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/21" target="_blank">#21 ↗</a> <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/22" target="_blank">#22 ↗</a> <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/23" target="_blank">#23 ↗</a> <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/24" target="_blank">#24 ↗</a></td>
-            </tr><tr>
-              <td><a href="#bug-3" style="font-weight:850;text-decoration:none;">L2-BUG-3</a><br/><span style="font-size:12px;color:var(--ink2);">DeepSeek-V4.1 分词器传 reasoning_effort=medium/none 崩溃静默返回 []，亲和全失效</span></td>
-              <td><strong style="color:#047857;">否（#2148 仅改同文件 L445–L813，未碰 L1170 分词器）</strong><br/><span style="font-size:11.8px;color:var(--muted);">是（不合入 #2145~#2149 也存在）</span></td>
-              <td style="font-size:12px;"><code>commits 70c57001c (2026-07-09) / 632cfe3ac (2026-08-19) / 386774225 (2026-10-30) kv_cache_affinity.py:L1170-L1178</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank" style="font-weight:750;">打开源头代码行 ↗</a></td>
-              <td><span class="tag t-amber">🟠 静默失效 / 性能退化（不会崩）</span><br/><span style="font-size:11.8px;color:var(--muted);">仅限 DeepSeek-V4.1 模型且客户端传 reasoning_effort=&#x27;medium&#x27;/&#x27;minimal&#x27;/&#x27;none&#x27;；其他模型（Qwen3 / DeepSeek-V3 等）零影响。</span></td>
-              <td><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">#41 ↗</a></td>
-            </tr><tr>
-              <td><a href="#bug-4" style="font-weight:850;text-decoration:none;">L2-BUG-4</a><br/><span style="font-size:12px;color:var(--ink2);">ZMQ 双端 Connect 静默失联 &amp; vllm-ascend 0.34.0 开 use_layerwise=true 丢 CPU 事件</span></td>
-              <td><strong style="color:#047857;">否（非 Motor 代码问题；您合入的 #2149 文档还专门写了排障指南）</strong><br/><span style="font-size:11.8px;color:var(--muted);">是（不合入 #2145~#2149 也存在）</span></td>
-              <td style="font-size:12px;"><code>部署参数配置（vLLM kv_events_config）+ 下游 vllm-ascend 0.34.0 行为</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L1" target="_blank" style="font-weight:750;">打开源头代码行 ↗</a></td>
-              <td><span class="tag t-amber">🟠 配置/下游踩坑导致 0 命中（改配置立解）</span><br/><span style="font-size:11.8px;color:var(--muted);">任何部署 L2 MemCache 亲和的集群（A2 / A3 / A5 均须遵守正确配置）。</span></td>
-              <td><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">#34 ↗</a> <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/40" target="_blank">#40 ↗</a></td>
-            </tr><tr>
-              <td><a href="#bug-5" style="font-weight:850;text-decoration:none;">L2-ENH-5</a><br/><span style="font-size:12px;color:var(--ink2);">同超节点（SuperPod / UB / HCCS）三级拓扑加权路由（非 Bug，可选扩展）</span></td>
-              <td><strong style="color:#047857;">不是 Bug（与 #2145~#2149 无缺陷关系）</strong><br/><span style="font-size:11.8px;color:var(--muted);">不适用（全新功能特性，不合入系统完全正常工作）</span></td>
-              <td style="font-size:12px;"><code>全新本地扩展特性 c91013e4（16 files, +656/-28，未提上游 PR）</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L445" target="_blank" style="font-weight:750;">打开源头代码行 ↗</a></td>
-              <td><span class="tag t-blue">🟢 非 Bug · 纯新增性能优化特性</span><br/><span style="font-size:11.8px;color:var(--muted);">仅在超大规模“多超节点集群”且单超节点溢流跨机拉取 KV 时才带来额外收益。</span></td>
-              <td><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">#30 ↗</a></td>
-            </tr></tbody>
-      </table>
-    </div>
-    <figure class="fig">
-      <img src="../assets/fig_req01_p03_and_4fixes.png" alt="为什么 5 笔官方 PR 合完后 A5/A3 上还有这 4 个补充项" />
-      <figcaption class="fig-cap"><strong>图 2 · 5 笔已合入官方 PR 与 4 项后续补丁的清晰边界图解</strong>（左侧为已合主线，右侧为上游遗留修补与可选增强）。</figcaption>
-    </figure>
-  </section>
-
-  <!-- LAYER 3: INDIVIDUAL DEEP-DIVE CARDS WITH LOG ANATOMY & CODE LOCATIONS -->
-  <section class="sec" id="bugs">
-    <div class="sec-k">第 3 层 · 逐条深度拆解（每条均含：归属核查 + 日志逐属性含义 + 代码位置 + 对应 Issue）</div>
-    <h2>把 4 个 Bug 与 1 个可选增强逐个摊开讲明白</h2>
-
-    <div class="filter-bar" id="r1-filters">
-      <button class="fbtn active" onclick="filterR1('ALL', this)">全部 5 项</button>
-      <button class="fbtn" onclick="filterR1('blocker', this)">🔴 只看阻塞不可用 (1 项 · 仅 A5 独立池)</button>
-      <button class="fbtn" onclick="filterR1('perf', this)">🟠 只看性能退化 / 静默失效 (2 项)</button>
-      <button class="fbtn" onclick="filterR1('config', this)">⚙️ 只看部署配置踩坑 (1 项 · 免改代码)</button>
-      <button class="fbtn" onclick="filterR1('enh', this)">🟢 只看非 Bug 可选增强 (1 项 · 建议暂缓)</button>
-    </div>
-
-    <div id="r1-list">
+  <div class="main-wrap">
+    <main class="article">
       
-        <article class="bug-card" id="bug-1" data-kind="perf">
-          <div class="bug-hd">
-            <div style="width:100%;">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-                <a class="pill-link pl-pr" href="../optional-fixes/#opt-02">🧩 公共问题 OPT-02（与 REQ-02 共用）→</a>
-                <span class="tag t-grn">✅ 非己方 PR 引入 · 上游既有</span>
-                <span class="tag t-amber">🟠 仅影响性能（不会崩）</span>
-                <span class="tag t-amber">档位 2 · 仅上 A5 独立池时再合</span>
-                <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">🧾 对应 Issue #30 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">🧾 对应 Issue #11 ↗</a>
-                <a class="pill-link pl-src" href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank">📄 源码：examples/deployer/startup/common.sh:L293 ↗</a>
-                <a class="pill-link pl-anc" href="#bug-1">#bug-1</a>
-              </div>
-              <h3 class="bug-t">L2-BUG-1 · P0-3 · A5 单机多 Pod 抢锁，同机兄弟 Pod 查不到本机 L2 缓存</h3>
-            </div>
-          </div>
+    <div class="eyebrow">生产主线特性 · MindIE-Motor</div>
+    <h1>L2 KV 亲和调度</h1>
+    <p class="lead">
+      L2 KV 亲和调度使 MindIE-Motor 能够在 PD 分离与 MemCache 共享内存池架构下，准确追踪全集群 L1（HBM）与 L2（主机 DRAM）的缓存分布，并将多轮长对话请求路由至本地命中收益最高的健康推理节点。本特性的核心修复与增强已通过 5 笔官方 PR 合入 <code>v3.3.0</code> 主干（对应 <code>master</code> 分支评审中）。
+    </p>
 
-          <div style="background:#F0FDF4;border:1px solid #A7F3D0;border-radius:8px;padding:8px 11px;font-size:12.6px;margin:6px 0 8px;color:#065F46;">
-            <strong>🔎 责任归属核查（<code>git blame</code>）：</strong>
-            是否在我们合入的 <code>#2145~#2149</code> 代码行里？<strong>否（0 行重叠）</strong> ｜
-            不合入也存在吗？<strong>是（不合入 #2145~#2149 也存在）</strong> ｜
-            二阶交互说明：无引入新 Bug；仅因 #2145 补齐了 Decode 注册，让原本隐藏在 common.sh + #1847 的抢锁归属漏洞更容易在真机被观测定位。
-          </div>
-
-          <div class="log-box" style="margin:6px 0 8px;padding:10px 13px;">
-<pre class="log-pre"><span class="hl-red">[问题现场]</span> [Arm A · 官方主干 83e4cdd6] zmq_engine=received=37 | zmq_pool=received=34 | kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 34 (仅锁胜者 P0=34，同机兄弟 P1=0!)
-<span class="hl-grn">[修复/对策]</span> [Arm B · 打上 P0-3 补丁 85b9c449] zmq_engine=received=37 | zmq_pool=received=34 | kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 68 (P0=34 + P1=34 精确翻倍 2.0x!)</pre>
-          </div>
-
-          <div class="log-anatomy">
-            <div class="la-head">
-              <span>🔎 日志逐属性拆解 &amp; 代码触发位置</span>
-              <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank" style="font-size:12px;font-weight:750;text-decoration:none;">直接打开 GitCode 源头代码行 →</a>
-            </div>
-            <div class="la-loc">
-              <strong>📍 日志/状态出现在代码中的位置：</strong>Ascend/MindIE-Motor · examples/deployer/startup/common.sh:L293（写死 local _backend_id=&quot;${POD_IP:-}&quot;）+ motor/kv_conductor/src/backend.rs:L44-L68（MatchMode::IpOnly 按 backend_id 查 hbm_ip_index）
-              （<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank">查看源码 ↗</a>）
-            </div>
-            <ul class="la-list"><li><code>backend_id = POD_IP (common.sh:L293)</code>：MemCache 广播给 kv-conductor 的节点身份标签；A5 独立池整机只有 1 个 Provider，填成抢锁赢家的 POD_IP 后，全机 DRAM 缓存全挂到这 1 个 Pod 名下。</li><li><code>hbm_ip_index (backend.rs:L68 / registry.rs)</code>：kv-conductor 里将 IP 映射到所有对应推理 DP 的索引表；同机兄弟 Pod 只有自己的 POD_IP，查不到赢家 IP，导致命中数为 0。</li><li><code>kv_conductor_index_blocks{tier=&quot;cpu&quot;}</code>：账本里记录的本地 L2 DRAM 块总数；真 A3 双实例实测打上 P0-3（改用宿主机 NODE_IP + host_ip 别名扇出）后从 34 精准翻倍到 68。</li></ul>
-          </div>
-
-          <div class="bug-cols">
-            <div class="bc b-why"><strong>❌ 怎么产生的（原理）？</strong>A5 独立池模式下 1 台物理机通过 provider.lock 选 1 个 Pod 启动全机共享 MemCache 池，但上游 common.sh 仍把 backend_id 填成单 Pod IP，导致全机缓存在账本中绑定死在锁胜者身上。</div>
-            <div class="bc b-imp"><strong>💥 严重级别与触发范围</strong>仅限 A5 独立池 + 单台物理机跑多个 Pod；A2/A3 与单 Pod 完全不受影响。<br/>推理服务照常运行不会崩溃，但同机兄弟 Prefill Pod 查账本永远显示 0 块（L2 亲和失效）；若恰好 Decode 抢到锁，整台物理机的 Prefill 节点都会失明。</div>
-            <div class="bc b-fix"><strong>✅ 怎么解决 &amp; 风险边界</strong>本地小 PR MOTOR-P03 (85b9c449, 9 files, +251/-25)：A5 独立池改用宿主机 NODE_IP/HOST_IP，并通过可选字段 host_ip 在 kv-conductor 建立别名扇出；非 A5 场景 0 触碰。</div>
-          </div>
-        </article>
-        <article class="bug-card" id="bug-2" data-kind="blocker">
-          <div class="bug-hd">
-            <div style="width:100%;">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-                <a class="pill-link pl-pr" href="../optional-fixes/#opt-01">🧩 公共问题 OPT-01（与 REQ-02 BUG-09~12 去重合并）→</a>
-                <span class="tag t-grn">✅ 非己方 PR 引入 · 上游 #1847 遗留</span>
-                <span class="tag t-red">🔴 阻塞不可用（仅 A5 独立池 P0）</span>
-                <span class="tag t-amber">档位 2 · 仅上 A5 独立池时再合</span>
-                <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">🧾 对应 Issue #11 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/21" target="_blank">🧾 对应 Issue #21 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/22" target="_blank">🧾 对应 Issue #22 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/23" target="_blank">🧾 对应 Issue #23 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/24" target="_blank">🧾 对应 Issue #24 ↗</a>
-                <a class="pill-link pl-src" href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank">📄 源码：motor/node_manager/core/services/memcache/worker.py:L37 ↗</a>
-                <a class="pill-link pl-anc" href="#bug-2">#bug-2</a>
-              </div>
-              <h3 class="bug-t">L2-BUG-2 · P0-4 · A5 独立池启动 4 连坑（硬覆协议 / 锁死 2GB / 拒 64GiB 与 # 注释 / False==0 僵尸锁机）</h3>
-            </div>
-          </div>
-
-          <div style="background:#F0FDF4;border:1px solid #A7F3D0;border-radius:8px;padding:8px 11px;font-size:12.6px;margin:6px 0 8px;color:#065F46;">
-            <strong>🔎 责任归属核查（<code>git blame</code>）：</strong>
-            是否在我们合入的 <code>#2145~#2149</code> 代码行里？<strong>否（0 行重叠）</strong> ｜
-            不合入也存在吗？<strong>是（不合入 #2145~#2149 也存在）</strong> ｜
-            二阶交互说明：完全独立于 #2145~#2149；属于 2026-12-10 官方 PR #1847 及更早 MultiConnector 代码自身的启动缺陷。
-          </div>
-
-          <div class="log-box" style="margin:6px 0 8px;padding:10px 13px;">
-<pre class="log-pre"><span class="hl-red">[问题现场]</span> common.sh 强覆 protocol=device_urma &amp; dram=2GB | standalone.py 遇 &#x27;64GiB&#x27;/&#x27;#&#x27; 抛 ValueError | worker.py init(0)=False 时 False!=0 为 False -&gt; 变僵尸永久锁死宿主机！
-<span class="hl-grn">[修复/对策]</span> 保留用户协议 + 自适应 clamp(avail/4, 2, 64)GB | 支持 GiB 与 &#x27;#&#x27; 注释 | isinstance(status, bool) 立刻抛 RuntimeError 释放文件锁！</pre>
-          </div>
-
-          <div class="log-anatomy">
-            <div class="la-head">
-              <span>🔎 日志逐属性拆解 &amp; 代码触发位置</span>
-              <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank" style="font-size:12px;font-weight:750;text-decoration:none;">直接打开 GitCode 源头代码行 →</a>
-            </div>
-            <div class="la-loc">
-              <strong>📍 日志/状态出现在代码中的位置：</strong>Ascend/MindIE-Motor · common.sh:L306-311 (强覆协议/2GB) + standalone.py:L108 (_size 单位正则) + worker.py:L37-40 (status != 0) + backends/vllm/config.py:L113 (MultiConnector 原地 pop)
-              （<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank">查看源码 ↗</a>）
-            </div>
-            <ul class="la-list"><li><code>dram.size = 2GB / protocol = device_urma (common.sh:L306-311)</code>：PR #1847 启动脚本强行删掉用户配的协议并覆盖成 device_urma，且默认内存池被写死为仅 2GB。</li><li><code>re.fullmatch(... [KMGT]?B?) (standalone.py:L108)</code>：容量单位正则没写可选字母 &#x27;i&#x27;，导致标准 IEC 单位 &#x27;64GiB&#x27; 直接抛 ValueError 崩退；且未剥离行尾 &#x27;#&#x27; 注释。</li><li><code>if status != 0 (worker.py:L39)</code>：Python 里 bool 是 int 子类（False == 0 为 True）！底层初始化失败返回 False 时误判成功，进程进入永久 wait 锁死整机文件锁。</li><li><code>caller_dict_mutated (backends/vllm/config.py:L113)</code>：渲染 MultiConnector 子配置时原地 pop(&#x27;engine_id&#x27;)，污染调用方共享字典，多 DP 连续初始化时后续实例缺字段失败。</li></ul>
-          </div>
-
-          <div class="bug-cols">
-            <div class="bc b-why"><strong>❌ 怎么产生的（原理）？</strong>PR #1847 上线 A5 独立池时在配置解析、shell 渲染和 Python bool 返回值校验上遗留了 4 处硬编码边界缺陷。</div>
-            <div class="bc b-imp"><strong>💥 严重级别与触发范围</strong>仅限 A5 独立部署 MemCache DRAM 池模式；普通 A2 / A3 部署不走此分支。<br/>在 A5 独立池场景下属于 P0 阻塞：运维写标准 64GiB 或注释直接起不来；初始化异常时变僵尸进程锁死整机；即便侥幸启动也被硬锁在 2GB 玩具容量。</div>
-            <div class="bc b-fix"><strong>✅ 怎么解决 &amp; 风险边界</strong>本地小 PR MOTOR-P04 (94b6dd1d, 7 files, +250/-20)：全部逻辑严格限定在 A5 standalone 与安全校验内，详见 REQ-02 里的 BUG-09~BUG-12。</div>
-          </div>
-        </article>
-        <article class="bug-card" id="bug-3" data-kind="perf">
-          <div class="bug-hd">
-            <div style="width:100%;">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-                <a class="pill-link pl-pr" href="../optional-fixes/#opt-03">🧩 公共问题 OPT-03（与 REQ-03/04 共用）→</a>
-                <span class="tag t-grn">✅ 非己方 PR 引入 · 上游既有</span>
-                <span class="tag t-amber">🟠 静默失效 / 性能退化（不会崩）</span>
-                <span class="tag t-grn">★ 档位 1 · 极小风险建议优先合</span>
-                <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">🧾 对应 Issue #41 ↗</a>
-                <a class="pill-link pl-src" href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank">📄 源码：motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170 ↗</a>
-                <a class="pill-link pl-anc" href="#bug-3">#bug-3</a>
-              </div>
-              <h3 class="bug-t">L2-BUG-3 · DeepSeek-V4.1 分词器传 reasoning_effort=medium/none 崩溃静默返回 []，亲和全失效</h3>
-            </div>
-          </div>
-
-          <div style="background:#F0FDF4;border:1px solid #A7F3D0;border-radius:8px;padding:8px 11px;font-size:12.6px;margin:6px 0 8px;color:#065F46;">
-            <strong>🔎 责任归属核查（<code>git blame</code>）：</strong>
-            是否在我们合入的 <code>#2145~#2149</code> 代码行里？<strong>否（#2148 仅改同文件 L445–L813，未碰 L1170 分词器）</strong> ｜
-            不合入也存在吗？<strong>是（不合入 #2145~#2149 也存在）</strong> ｜
-            二阶交互说明：零耦合；纯属上游 DeepSeek-V4.1 分词器适配代码（2026-07 / 2026-10）未清洗 OpenAI 常见入参所致。
-          </div>
-
-          <div class="log-box" style="margin:6px 0 8px;padding:10px 13px;">
-<pre class="log-pre"><span class="hl-red">[问题现场]</span> ERROR kv_affinity dsv4 tokenize failed; returning []: ValueError: DeepSeek V4.1 reasoning_effort must be low, high, xhigh, max, or an integer within [1, 100]
-<span class="hl-grn">[修复/对策]</span> [打上 MOTOR-V41TOK @ 6b43dbb4] medium/minimal -&gt; &#x27;low&#x27;, none -&gt; enable_thinking=False -&gt; 100% 恢复前缀哈希与 L2 亲和命中！(853 回归全绿)</pre>
-          </div>
-
-          <div class="log-anatomy">
-            <div class="la-head">
-              <span>🔎 日志逐属性拆解 &amp; 代码触发位置</span>
-              <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank" style="font-size:12px;font-weight:750;text-decoration:none;">直接打开 GitCode 源头代码行 →</a>
-            </div>
-            <div class="la-loc">
-              <strong>📍 日志/状态出现在代码中的位置：</strong>Ascend/MindIE-Motor · motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1166-L1178（apply_chat_template 调 L1171 _apply_chat_template_dsv4，异常被 L1175-L1178 捕获打印日志后直接 return []）
-              （<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank">查看源码 ↗</a>）
-            </div>
-            <ul class="la-list"><li><code>reasoning_effort=&#x27;medium&#x27; / &#x27;none&#x27;</code>：OpenAI 兼容客户端（如标准 SDK、Agent 框架）经常默认传递的推理深度参数；但 V4.1 分词器只认 low/high/xhigh/max。</li><li><code>kv_affinity dsv4 tokenize failed; returning []</code>：Coordinator 日志里极具迷惑性的静默失败：由于捕了异常返回空列表 []，请求不会报错中断，但算不出任何块哈希。</li><li><code>853 项调度器回归全绿</code>：修复补丁 MOTOR-V41TOK 仅在 _apply_chat_template_dsv4 入口清洗非法值，对非 V4.1 模型与合法入参零修改。</li></ul>
-          </div>
-
-          <div class="bug-cols">
-            <div class="bc b-why"><strong>❌ 怎么产生的（原理）？</strong>DeepSeek-V4.1 分词器对 reasoning_effort 做白名单强校验，上游适配代码直接把客户端透传值喂给分词器，报错后又在 except 里吞掉返回 []。</div>
-            <div class="bc b-imp"><strong>💥 严重级别与触发范围</strong>仅限 DeepSeek-V4.1 模型且客户端传 reasoning_effort=&#x27;medium&#x27;/&#x27;minimal&#x27;/&#x27;none&#x27;；其他模型（Qwen3 / DeepSeek-V3 等）零影响。<br/>极隐蔽的性能退化：用户请求完全正常返回、不报 500，但实际上 L2 亲和路由 100% 失明、彻底退化成盲目轮询，白白浪费大内存池。</div>
-            <div class="bc b-fix"><strong>✅ 怎么解决 &amp; 风险边界</strong>本地极小 PR MOTOR-V41TOK (6b43dbb4, 2 files, +200/-5)：仅归一化 medium/minimal→low、none→enable_thinking=False + 单次防御重试，爆炸半径最小，建议优先提 PR。</div>
-          </div>
-        </article>
-        <article class="bug-card" id="bug-4" data-kind="config">
-          <div class="bug-hd">
-            <div style="width:100%;">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-                <a class="pill-link pl-pr" href="../optional-fixes/#opt-04">🧩 公共问题 OPT-04（与 REQ-02/12 共用配置清单）→</a>
-                <span class="tag t-grn">✅ 非 Motor 代码 Bug · 部署配置与下游镜像</span>
-                <span class="tag t-amber">🟠 配置/下游踩坑导致 0 命中（改配置立解）</span>
-                <span class="tag t-grn">✅ 无需改 Motor 代码 · 配对参数即可</span>
-                <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">🧾 对应 Issue #34 ↗</a><a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/40" target="_blank">🧾 对应 Issue #40 ↗</a>
-                <a class="pill-link pl-src" href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L1" target="_blank">📄 源码：motor/kv_conductor/src/zmq_subscriber.rs:L1 ↗</a>
-                <a class="pill-link pl-anc" href="#bug-4">#bug-4</a>
-              </div>
-              <h3 class="bug-t">L2-BUG-4 · ZMQ 双端 Connect 静默失联 &amp; vllm-ascend 0.34.0 开 use_layerwise=true 丢 CPU 事件</h3>
-            </div>
-          </div>
-
-          <div style="background:#F0FDF4;border:1px solid #A7F3D0;border-radius:8px;padding:8px 11px;font-size:12.6px;margin:6px 0 8px;color:#065F46;">
-            <strong>🔎 责任归属核查（<code>git blame</code>）：</strong>
-            是否在我们合入的 <code>#2145~#2149</code> 代码行里？<strong>否（非 Motor 代码问题；您合入的 #2149 文档还专门写了排障指南）</strong> ｜
-            不合入也存在吗？<strong>是（不合入 #2145~#2149 也存在）</strong> ｜
-            二阶交互说明：无代码冲突；纯属部署配置写法与下游 vllm-ascend 镜像默认行为不匹配。
-          </div>
-
-          <div class="log-box" style="margin:6px 0 8px;padding:10px 13px;">
-<pre class="log-pre"><span class="hl-red">[问题现场]</span> zmq_engine=received=0 | zmq_pool=received=34 -&gt; 全部卡在 pending_pool，kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 0（亲和收益归零!）
-<span class="hl-grn">[修复/对策]</span> 配 endpoint=&quot;tcp://*:&lt;port&gt;&quot; + &quot;use_layerwise&quot;: false -&gt; zmq_engine=received=37 &amp; zmq_pool=received=34 双通道全通，L2 亲和立即生效！</pre>
-          </div>
-
-          <div class="log-anatomy">
-            <div class="la-head">
-              <span>🔎 日志逐属性拆解 &amp; 代码触发位置</span>
-              <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L1" target="_blank" style="font-size:12px;font-weight:750;text-decoration:none;">直接打开 GitCode 源头代码行 →</a>
-            </div>
-            <div class="la-loc">
-              <strong>📍 日志/状态出现在代码中的位置：</strong>观测入口：kv-conductor 指标接口（zmq_engine_events_received vs zmq_pool_events_received）；相关配置说明已合入您 PR #2149 的部署排障文档。
-              （<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L1" target="_blank">查看源码 ↗</a>）
-            </div>
-            <ul class="la-list"><li><code>tcp://*:&lt;port&gt; vs 具体 IP</code>：vLLM 侧传具体 IP 时底层调 ZMQ connect()，而 kv-conductor 也在 connect()，两边都在“拨号”没人“接听”；传通配符 * 才会正确 bind() 监听。</li><li><code>use_layerwise: false</code>：vllm-ascend 0.34.0 开启逐层卸载（use_layerwise=true）时会漏发 medium=cpu 的 Offload 事件，导致账本永远等不到引擎确认。</li><li><code>pending_pool</code>：账本只收到内存池消息、没收到引擎确认消息时的暂存队列；如果引擎计数长期为 0、块全堆在 pending_pool，就是中了这两条配置坑。</li></ul>
-          </div>
-
-          <div class="bug-cols">
-            <div class="bc b-why"><strong>❌ 怎么产生的（原理）？</strong>① 引擎侧 ZMQ 地址未配通配符导致双端 connect；② 下游 vllm-ascend 镜像在 use_layerwise=true 路径漏发 CPU 卸载事件。</div>
-            <div class="bc b-imp"><strong>💥 严重级别与触发范围</strong>任何部署 L2 MemCache 亲和的集群（A2 / A3 / A5 均须遵守正确配置）。<br/>不会报错也不崩溃，但账本里本地 L2 缓存永远是 0 块，L2 亲和调度完全空转。无需改 Motor 源码，按规范改 2 行部署配置立刻恢复。</div>
-            <div class="bc b-fix"><strong>✅ 怎么解决 &amp; 风险边界</strong>部署清单强约束：kv_events_config 强制 tcp://*:&lt;port&gt;，MemCache connector 强制 &quot;use_layerwise&quot;: false，上线前核验双通道计数均 &gt; 0。</div>
-          </div>
-        </article>
-        <article class="bug-card" id="bug-5" data-kind="enh">
-          <div class="bug-hd">
-            <div style="width:100%;">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-                <a class="pill-link pl-pr" href="../optional-fixes/#opt-10">🧩 公共问题 OPT-10（收口至全站可选增强池）→</a>
-                <span class="tag t-blue">🔵 本地增量增强（非缺陷）</span>
-                <span class="tag t-blue">🟢 非 Bug · 纯新增性能优化特性</span>
-                <span class="tag t-gray">⏸️ 档位 3 · 稳定优先建议暂缓</span>
-                <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">🧾 对应 Issue #30 ↗</a>
-                <a class="pill-link pl-src" href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L445" target="_blank">📄 源码：motor/coordinator/scheduler/policy/kv_cache_affinity.py:L445 ↗</a>
-                <a class="pill-link pl-anc" href="#bug-5">#bug-5</a>
-              </div>
-              <h3 class="bug-t">L2-ENH-5 · P1-7 · 同超节点（SuperPod / UB / HCCS）三级拓扑加权路由（非 Bug，可选扩展）</h3>
-            </div>
-          </div>
-
-          <div style="background:#F0FDF4;border:1px solid #A7F3D0;border-radius:8px;padding:8px 11px;font-size:12.6px;margin:6px 0 8px;color:#065F46;">
-            <strong>🔎 责任归属核查（<code>git blame</code>）：</strong>
-            是否在我们合入的 <code>#2145~#2149</code> 代码行里？<strong>不是 Bug（与 #2145~#2149 无缺陷关系）</strong> ｜
-            不合入也存在吗？<strong>不适用（全新功能特性，不合入系统完全正常工作）</strong> ｜
-            二阶交互说明：涉及 16 个文件（含 Rust 索引器 + 协议 + Python 评分），大仓稳定性优先阶段建议先留本地备选，切勿仓促合入。
-          </div>
-
-          <div class="log-box" style="margin:6px 0 8px;padding:10px 13px;">
-<pre class="log-pre"><span class="hl-red">[问题现场]</span> [不打 P1-7] 同超节点邻居 (sp-0) 与跨超节点远端机 (sp-1) 评分权重相同 -&gt; 可能把请求派去慢速跨超节点机器。
-<span class="hl-grn">[修复/对策]</span> [打上 P1-7] P2_SAME_SP(sp-0): cpu_superpod_blocks=34, cost=1593.0 &lt; P3_DIFF_SP(sp-1): superpod_hit=0, cost=3334.0 (同超节点成本低 2.09x!)</pre>
-          </div>
-
-          <div class="log-anatomy">
-            <div class="la-head">
-              <span>🔎 日志逐属性拆解 &amp; 代码触发位置</span>
-              <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L445" target="_blank" style="font-size:12px;font-weight:750;text-decoration:none;">直接打开 GitCode 源头代码行 →</a>
-            </div>
-            <div class="la-loc">
-              <strong>📍 日志/状态出现在代码中的位置：</strong>本地分支 fix/a5-l2-provider-node-ip-and-dram-cap @ c91013e4（改及 kv_conductor/src/{indexer,protocols,registry,events/pool}.rs 与 coordinator/scheduler/policy/kv_cache_affinity.py）
-              （<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L445" target="_blank">查看源码 ↗</a>）
-            </div>
-            <ul class="la-list"><li><code>cpu_superpod_blocks=34</code>：命中同超节点（UB/HCCS 高速互联域内）其他节点 DRAM 池的 KV 块数。</li><li><code>cost=1593.0 vs 3334.0</code>：KvCacheAffinityPolicy 算出的综合路由成本（越低越优先）；同超节点成本直降 2.09×。</li><li><code>为何建议暂缓合入</code>：该特性改了 16 个跨语言（Rust+Python）文件，且不属于缺陷修复；在大仓控风险阶段先保留在本地备选池最稳妥。</li></ul>
-          </div>
-
-          <div class="bug-cols">
-            <div class="bc b-why"><strong>❌ 怎么产生的（原理）？</strong>上游调度器原本只有“本机 vs 全局共享池”两档权重，不区分“同超节点高速互联”和“跨超节点慢速网络”。</div>
-            <div class="bc b-imp"><strong>💥 严重级别与触发范围</strong>仅在超大规模“多超节点集群”且单超节点溢流跨机拉取 KV 时才带来额外收益。<br/>完全不是故障：不合入此特性，L2 亲和调度照常工作无任何异常；仅在多超节点大规模混布时可作为二期提速选项。</div>
-            <div class="bc b-fix"><strong>✅ 怎么解决 &amp; 风险边界</strong>保留在本地分支与 REGISTRY.json（标记为 ALTERNATIVE / 暂缓），待核心主线完全稳定后再单独评估立项。</div>
-          </div>
-        </article>
-    </div>
-  </section>
-
-  <!-- LAYER 4: CODE DIFFS & REAL A3 LOG ANATOMY -->
-  <section class="sec" id="code-logs">
-    <div class="sec-k">第 4 层 · 核心代码修复 Diff 与真 A3 端到端高亮日志全解剖</div>
-    <h2>最小改动代码对照 &amp; 真实压测日志（附逐属性含义与源码位置）</h2>
-
-    <div class="code-card">
-      <div class="code-hd">
-        <span class="code-file">档位 1 优先推荐 · V4.1 分词器修复 (<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank">kv_cache_affinity.py:L1170 ↗</a> · MOTOR-V41TOK @ 6b43dbb4)</span>
-        <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41 ↗</a>
-      </div>
-      <pre class="code-pre"><span class="c-cmt"># 仅作用于 DeepSeek-V4.1 的 _apply_chat_template_dsv4 入口，其他模型零触碰</span>
-<span class="c-add">+ _DSV41_VALID_REASONING_EFFORTS = frozenset({"low", "high", "xhigh", "max"})</span>
-<span class="c-add">+ _DSV41_REASONING_EFFORT_ALIASES = {"minimal": "low", "medium": "low"}</span>
-<span class="c-add">+ def _sanitize_dsv41_reasoning_effort(kwargs: dict) -&gt; None:</span>
-<span class="c-add">+     # "none" -&gt; 保留 enable_thinking=False 并剔除非法键；"medium"/"minimal" -&gt; 映射为 "low"</span></pre>
-      <div class="code-note"><strong>🔍 防回归评估：</strong>只改 1 个业务文件（+200/-5 含单测），853 项调度器回归全绿，绝不影响任何其他模型或已有路径。</div>
+    <div class="meta-bar">
+      <span><strong>代码仓库：</strong>Ascend/MindIE-Motor</span>
+      <span><strong>已合入（v3.3.0）：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2145" target="_blank">#2145</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2146" target="_blank">#2146</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2147" target="_blank">#2147</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2148" target="_blank">#2148</a> · <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2149" target="_blank">#2149</a></span>
+      <span><strong>待合入（master）：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2140" target="_blank">#2140</a>–<a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2144" target="_blank">#2144</a></span>
     </div>
 
-    <div class="code-card">
-      <div class="code-hd">
-        <span class="code-file">档位 2 按需合入 · P0-3 A5 单机多 Pod 宿主机归属 (<a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank">common.sh:L293 ↗</a> · MOTOR-P03 @ 85b9c449)</span>
-        <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a>
-      </div>
-      <pre class="code-pre"><span class="c-cmt"># examples/deployer/startup/common.sh：仅在 a5_mode == "standalone" 时生效，普通模式保持 POD_IP 不变！</span>
-<span class="c-del">- local _backend_id="${POD_IP:-}"   # ❌ 上游 2026-08-24 旧行：A5 整机缓存全记在抢锁赢家 1 个 Pod 名下</span>
-<span class="c-add">+ if [ "$a5_mode" = "standalone" ]; then</span>
-<span class="c-add">+     _backend_id="${NODE_IP:-${HOST_IP:-${POD_IP:-}}}"  # ✅ 改为宿主机 IP，同机兄弟 Pod 全部共享</span>
-<span class="c-add">+ fi</span></pre>
-      <div class="code-note"><strong>🔍 防回归评估：</strong>严格用 <code>if [ "$a5_mode" = "standalone" ]</code> 与可选字段 <code>host_ip: str | None = None</code> 隔离，非 A5 场景 0 触碰。</div>
-    </div>
+    <h2 id="mechanism">1. 工作原理与核心链路</h2>
+    <p>
+      在启用 MemCache L2 共享池后，推理集群由 <strong>Coordinator（调度网关）</strong>、<strong>KV Conductor（Rust 全局缓存账本）</strong>、<strong>推理引擎节点（P/D/U）</strong> 以及 <strong>L2 MemCache 内存池</strong> 四个模块协同工作。单条长对话请求进入系统后按以下四步完成亲和调度：
+    </p>
 
-    <div class="log-box">
-      <div class="log-hdr">
-        <span>真 A3 双实例 ZMQ 端到端 A/B 实测原文（官方主干 83e4cdd6 vs 补丁 c91013e4 · <a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank" style="color:#93C5FD;">Issue #30 ↗</a> / <a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank" style="color:#93C5FD;">Issue #41 ↗</a>）</span>
-        <span>每个彩色字段在下表均有含义与源码定位</span>
-      </div>
-<pre class="log-pre"># [1] P0-3 兄弟 Pod 缓存归属对比（真 A3 配对双卡 Qwen3-8B + 真实 MemCache ZMQ）
-[Arm A · 官方主干 83e4cdd6] zmq_engine=<span class="hl-blue">received=37</span> | zmq_pool=<span class="hl-blue">received=34</span> | <span class="hl-red">kv_conductor_index_blocks{tier="cpu"} = 34</span> (仅锁胜者 P0，兄弟 P1=0!)
-[Arm B · 打上 P0-3+P1-7]    zmq_engine=<span class="hl-grn">received=37</span> | zmq_pool=<span class="hl-grn">received=34</span> | <span class="hl-grn">kv_conductor_index_blocks{tier="cpu"} = 68</span> (P0=34 + P1=34 精准翻倍 2.0x!)
+    <figure class="diagram">
+      
+<svg viewBox="0 0 740 168" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, PingFang SC, sans-serif">
+  <defs>
+    <marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#1D4ED8"/>
+    </marker>
+  </defs>
 
-# [2] 可选增强 P1-7 同超节点三级拓扑打分对比（溢流场景实时 KvCacheAffinityPolicy 路由成本，越低越好）
-[Arm B · P1-7 三级权重] <span class="hl-grn">P2_SAME_SP(sp-0): cpu_superpod_blocks=34, cost=1593.0</span>  &lt;  <span class="hl-amber">P3_DIFF_SP(sp-1): superpod_hit=0, cost=3334.0</span> (成本低 2.09x)
+  <rect x="8" y="20" width="164" height="118" rx="6" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
+  <text x="22" y="42" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 1</text>
+  <text x="22" y="61" font-size="13" font-weight="650" fill="#111827">分词计算前缀哈希</text>
+  <text x="22" y="82" font-size="11" fill="#4B5563">Coordinator 调用分词器</text>
+  <text x="22" y="99" font-size="11" fill="#4B5563">将对话前缀切块并生成</text>
+  <text x="22" y="116" font-size="11" fill="#4B5563">Block Hash 序列。</text>
 
-# [3] DeepSeek-V4.1 分词器真机抓虫原文（Issue #41）
-<span class="hl-red">ValueError: DeepSeek V4.1 reasoning_effort must be low, high, xhigh, max, or an integer within [1, 100]</span> -&gt; apply_chat_template() 返回 <span class="hl-red">[]</span> (亲和失效!)
-<span class="hl-grn">[打上 PR MOTOR-V41TOK 后] medium/minimal -&gt; "low", none -&gt; enable_thinking=False -&gt; 100% 恢复前缀哈希匹配!</span></pre>
-    </div>
+  <line x1="172" y1="79" x2="194" y2="79" stroke="#1D4ED8" stroke-width="1.4" marker-end="url(#fa)"/>
 
-    <div class="tbl-wrap">
+  <rect x="197" y="20" width="164" height="118" rx="6" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
+  <text x="211" y="42" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 2</text>
+  <text x="211" y="61" font-size="13" font-weight="650" fill="#111827">查询全局缓存账本</text>
+  <text x="211" y="82" font-size="11" fill="#4B5563">向 KV Conductor 查询</text>
+  <text x="211" y="99" font-size="11" fill="#4B5563">各节点持有的 NPU /</text>
+  <text x="211" y="116" font-size="11" fill="#4B5563">CPU / Disk 命中块数。</text>
+
+  <line x1="361" y1="79" x2="383" y2="79" stroke="#1D4ED8" stroke-width="1.4" marker-end="url(#fa)"/>
+
+  <rect x="386" y="20" width="164" height="118" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.3"/>
+  <text x="400" y="42" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 3</text>
+  <text x="400" y="61" font-size="13" font-weight="650" fill="#1E3A8A">亲和与负载综合打分</text>
+  <text x="400" y="82" font-size="11" fill="#374151">按分级权重计算有效</text>
+  <text x="400" y="99" font-size="11" fill="#374151">命中收益，平衡当前</text>
+  <text x="400" y="116" font-size="11" fill="#374151">节点排队与显存水位。</text>
+
+  <line x1="550" y1="79" x2="572" y2="79" stroke="#1D4ED8" stroke-width="1.4" marker-end="url(#fa)"/>
+
+  <rect x="575" y="20" width="157" height="118" rx="6" fill="#FAFAFB" stroke="#D1D5DB" stroke-width="1.2"/>
+  <text x="589" y="42" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 4</text>
+  <text x="589" y="61" font-size="13" font-weight="650" fill="#111827">命中复用与回写记账</text>
+  <text x="589" y="82" font-size="11" fill="#4B5563">引擎从 HBM 或 L2 池</text>
+  <text x="589" y="99" font-size="11" fill="#4B5563">直接读取历史 KV，并</text>
+  <text x="589" y="116" font-size="11" fill="#4B5563">经 ZMQ 更新账本。</text>
+</svg>
+
+      <figcaption><strong>图 1 · L2 KV 亲和调度请求路径：</strong>调度准确性依赖三个前提——分词哈希稳定、ZMQ 引擎与内存池双通道事件不丢不错、节点标识 <code>backend_id</code> 与 <code>hbm_ip_index</code> 精确对齐。</figcaption>
+    </figure>
+
+    <p>
+      其中，KV Conductor 内部同时消费两路 ZMQ 广播：引擎侧（<code>zmq_engine</code>）上报块在 HBM 显存中的写入、卸载与淘汰状态；内存池侧（<code>zmq_pool</code>）上报块在主机 DRAM 中的物理归属（标识字段为 <code>backend_id</code>）。收到内存池事件后，账本通过 <code>hbm_ip_index</code> 映射表将 <code>backend_id</code> 解析为对应的推理实例与 DP Rank，供 Coordinator 在路由打分时计算各节点的有效本地命中块数（<code>npu_blocks</code>、<code>cpu_blocks</code>、<code>disk_blocks</code>）。
+    </p>
+
+    <h2 id="merged-prs">2. 已合入的核心改动（PR #2145–#2149）</h2>
+    <p>
+      在原生代码中，PD 分离叠加共享内存池部署存在四类账本与生命周期缺陷：Decode 实例未纳入注册表导致部分池事件丢失、大集群高并发下 ZMQ 订阅器丢消息、NPU 显存淘汰误删在途下刷元数据，以及开启共享池全局命中（<code>global_hit</code>）后本地块数统计失真。上述问题已拆分为 5 笔边界清晰、互相解耦的官方 PR 合入 <code>v3.3.0</code>：
+    </p>
+
+    <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th style="width:22%">日志属性名</th>
-            <th style="width:18%">实测对比值</th>
-            <th style="width:35%">这个属性代表什么？怎么看正不正常？</th>
-            <th style="width:25%">日志 / 状态出现在代码中的位置</th>
+            <th style="width:16%">PR 编号</th>
+            <th style="width:28%">修改范围</th>
+            <th style="width:56%">解决的问题与核心改动</th>
           </tr>
         </thead>
-        <tbody><tr>
-          <td><span class="chip ch-blue">zmq_engine / zmq_pool received</span></td>
-          <td><strong>37 / 34（双通道均 &gt; 0）</strong></td>
-          <td>kv-conductor 从推理引擎与 MemCache 内存池两条 ZMQ 通道收到的真实事件条数；若 engine=0 说明踩了双端 connect 或 use_layerwise=true。</td>
-          <td style="font-size:12px;"><code>motor/kv_conductor/src/zmq_subscriber.rs (ZMQ 双通道事件接收计数)</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L1" target="_blank" style="font-weight:750;">查看源码 ↗</a></td>
-        </tr><tr>
-          <td><span class="chip ch-grn">kv_conductor_index_blocks{tier=&quot;cpu&quot;}</span></td>
-          <td><strong>主干 34 → 打 P0-3 后 68 (2.0×)</strong></td>
-          <td>账本里实际记录在案的本地 L2 DRAM 块总数；同机双实例下从 34 精准翻倍到 68，铁证同机兄弟 Pod 全部共享了宿主机缓存。</td>
-          <td style="font-size:12px;"><code>motor/kv_conductor/src/registry.rs (hbm_ip_index) &amp; common.sh:L293</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank" style="font-weight:750;">查看源码 ↗</a></td>
-        </tr><tr>
-          <td><span class="chip ch-grn">cpu_superpod_blocks / cost</span></td>
-          <td><strong>34 块 · cost 1593 vs 3334 (低 2.09×)</strong></td>
-          <td>可选增强 P1-7 的三级拓扑打分结果（越低越优），证明同超节点比跨超节点优先被选中。</td>
-          <td style="font-size:12px;"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L445 (KvCacheAffinityPolicy 评分函数)</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L445" target="_blank" style="font-weight:750;">查看源码 ↗</a></td>
-        </tr><tr>
-          <td><span class="chip ch-red">ValueError: reasoning_effort → []</span></td>
-          <td><strong>修复前静默返 [] → 修复后 100% 命中</strong></td>
-          <td>DeepSeek-V4.1 遇到 medium/none 参数时分词器抛错被吞掉返回空列表，导致表面不报错但亲和路由全瘫痪。</td>
-          <td style="font-size:12px;"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170-L1178 (apply_chat_template)</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank" style="font-weight:750;">查看源码 ↗</a></td>
-        </tr></tbody>
+        <tbody>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2145" target="_blank"><strong>#2145</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2140" target="_blank">#2140</a> (master)</td>
+            <td><code>conductor_api_client.py</code><br/><code>instance_manager.py</code><br/><code>register.py</code></td>
+            <td>将 P、D、U 角色统一纳入 KV Conductor 注册表，补齐缩容/集合变更时的实例注销，增加并发状态锁与同 IP 端口冲突防护（<code>_active_pu_npu_urls</code>）。</td>
+          </tr>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2146" target="_blank"><strong>#2146</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2141" target="_blank">#2141</a> (master)</td>
+            <td><code>kv_conductor/src/registry.rs</code><br/><code>zmq_subscriber.rs</code><br/><code>events/vllm.rs</code></td>
+            <td>加固大集群高并发下的 ZMQ 订阅器与注册表锁机制，消除连接 Linger 阻塞，并实现多 DP 场景下按 DP 独立触发启动回放。</td>
+          </tr>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2147" target="_blank"><strong>#2147</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2142" target="_blank">#2142</a> (master)</td>
+            <td><code>kv_conductor/src/indexer/mod.rs</code><br/><code>events/tests.rs</code></td>
+            <td>修复 NPU 显存淘汰事件误删正在向 L2 卸载的在途元数据问题，同时消除多 DP 重复卸载后再淘汰导致的“幽灵缓存块”残留。</td>
+          </tr>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2148" target="_blank"><strong>#2148</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2143" target="_blank">#2143</a> (master)</td>
+            <td><code>kv_cache_affinity.py</code> (L445–L813)<br/><code>indexer/mod.rs</code> · <code>lower_tier.rs</code><br/><code>protocols.rs</code></td>
+            <td>在共享池 <code>global_hit</code> 模式下精确统计有效全局前缀内的真实本地 <code>cpu_blocks</code> 与 <code>disk_blocks</code>；未开启远程权重时自动钳制回本地连续覆盖，避免误计跨机散块。</td>
+          </tr>
+          <tr>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2149" target="_blank"><strong>#2149</strong></a> (v3.3.0)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2144" target="_blank">#2144</a> (master)</td>
+            <td>设计文档、配置清单与排障指南（12 份文档，无业务代码变更）</td>
+            <td>补充 PD 分离与 MemCache 共享池的完整配置规范、ZMQ 双通道排查清单与 KV Conductor 架构文档。</td>
+          </tr>
+        </tbody>
       </table>
     </div>
-  </section>
 
-  <!-- LAYER 5: ANTI-REGRESSION 3-TIER MERGE STRATEGY & CLICKABLE ISSUES -->
-  <section class="sec" id="tiers">
-    <div class="sec-k">第 5 层 · 大仓防回归三档合入决策 &amp; 全部双向直达 Issue</div>
-    <h2>大仓库怕“修一个带出新坑”？按爆炸半径严格分三档决策</h2>
-    <div class="tier-grid">
-      <div class="tcard t-go">
-        <span class="tag t-grn">✅ 档位 1 · 极小风险建议优先合</span>
-        <h4><code>MOTOR-V41TOK</code> (6b43dbb4)</h4>
-        <p>只改 1 个业务文件分词器入口，仅对 DeepSeek-V4.1 非法 <code>reasoning_effort</code> 生效，其他模型零触碰，853 项调度器回归全绿，投入产出比最高、风险趋近于 0。</p>
+    <h2 id="verification">3. 真机验证与关键日志解读</h2>
+    <p>
+      在真实 A3 双实例集群（Qwen3-8B + 真实 MemCache ZMQ 链路）与 A3 8-Die DeepSeek-V4.1-Flash 环境上，对调度器与账本全链路进行了端到端实测。下方为关键观测日志原文及逐字段源码定位：
+    </p>
+
+    <div class="log-block">
+      <div class="log-head">
+        <span>A3 双实例 ZMQ 端到端观测与 DeepSeek-V4.1 现场抓虫日志</span>
+        <span>关联工单：<a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41 ↗</a></span>
       </div>
-      <div class="tcard t-cond">
-        <span class="tag t-amber">🟡 档位 2 · 仅上 A5 独立池时再合</span>
-        <h4><code>MOTOR-P04</code> + <code>MOTOR-P03</code></h4>
-        <p>专门修 <code>#1847</code> 的 A5 独立池启动硬伤与单机多 Pod 共享归属；均严格用 <code>a5_mode=="standalone"</code> 与可选 <code>host_ip</code> 隔离，不影响 A2/A3。如果近期不上 A5 独立池，可先不动。</p>
-      </div>
-      <div class="tcard t-hold">
-        <span class="tag t-gray">⏸️ 档位 3 · 暂缓保留在本地备选</span>
-        <h4><code>P1-7</code> (c91013e4 · 16 文件)</h4>
-        <p><strong>不是 Bug</strong>，而是跨 Rust+Python 16 个文件的增量拓扑加权优化。在“保证大仓稳定、绝不引入新坑”的原则下，先留在本地路线库供二期筛选，<strong>当前不要急着合入主干</strong>。</p>
-      </div>
+<pre class="log-pre"># 1. 双通道事件接收与同机双实例 L2 索引对比（A3 配对实验）
+[上游主干基线]  zmq_engine=<span class="hl-key">received=37</span> | zmq_pool=<span class="hl-key">received=34</span> | <span class="hl-err">kv_conductor_index_blocks{tier="cpu"} = 34</span>  (仅锁胜者 P0=34，同机兄弟 P1=0)
+[叠加 P0-3 修复] zmq_engine=<span class="hl-ok">received=37</span> | zmq_pool=<span class="hl-ok">received=34</span> | <span class="hl-ok">kv_conductor_index_blocks{tier="cpu"} = 68</span>  (P0=34 + P1=34 精准翻倍)
+
+# 2. DeepSeek-V4.1 分词器遇到 OpenAI 常见参数时的异常日志
+<span class="hl-err">ERROR kv_affinity dsv4 tokenize failed; returning []: ValueError: DeepSeek V4.1 reasoning_effort must be low, high, xhigh, max, or an integer within [1, 100]</span>
+<span class="hl-ok">[叠加分词器入参清洗补丁后] medium/minimal -> "low", none -> enable_thinking=False -> 前缀哈希恢复 100% 匹配</span></pre>
     </div>
 
-    <div class="callout is-grn" style="margin-top:16px;">
-      <strong>🧾 本需求关联的全部 GitCode Issue（点击直达原帖，原帖顶部可一键返回本页）：</strong>
-      <div class="issue-wall">
-        <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30：A3 双实例 P0-3 + P1-7 真机验证 ↗</a>
-        <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41：DeepSeek-V4.1 分词器崩溃抓虫 ↗</a>
-        <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">Issue #11：A5 独立池 P0-3/P0-4 体检 ↗</a>
-        <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">Issue #34：ZMQ 双端 connect 排障 ↗</a>
-        <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/40" target="_blank">Issue #40：vllm-ascend use_layerwise 丢事件 ↗</a>
-        <a class="pill-link pl-issue" href="https://gitcode.com/aower/agent-bridge/issues/67" target="_blank">Issue #67：8×910B3 32c 因果消融 ↗</a>
-      </div>
-      <div class="btn-row" style="margin-top:8px;">
-        <a class="btn-sub" href="https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity/" target="_blank">📖 历史归档：L2 DRAM 共享池统一 P/D/U 白皮书 ↗</a>
-        <a class="btn-sub" href="https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity-demo/" target="_blank">🎬 历史归档：L2 DRAM 交互演示页 ↗</a>
-      </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:24%">日志字段</th>
+            <th style="width:18%">实测观测值</th>
+            <th style="width:34%">字段含义与正常判据</th>
+            <th style="width:24%">代码位置</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>zmq_engine / zmq_pool received</code></td>
+            <td><code>37 / 34</code></td>
+            <td>引擎与内存池两条 ZMQ 通道收到的事件计数。二者均应大于 0；若引擎侧长期为 0，通常由 ZMQ 双端 connect 或 <code>use_layerwise=true</code> 导致。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L1" target="_blank"><code>zmq_subscriber.rs</code> ↗</a></td>
+          </tr>
+          <tr>
+            <td><code>kv_conductor_index_blocks&#123;tier="cpu"&#125;</code></td>
+            <td><code>34 → 68</code></td>
+            <td>账本中生效的本地 L2 DRAM 块数。同机双实例下由 34 翻倍至 68，表明宿主机共享缓存已同时映射到所有同机兄弟 Pod。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>common.sh:L293</code> ↗</a><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/registry.rs#L1" target="_blank"><code>registry.rs</code> ↗</a></td>
+          </tr>
+          <tr>
+            <td><code>dsv4 tokenize failed; returning []</code></td>
+            <td>异常返 <code>[]</code> → 修复后正常</td>
+            <td>Coordinator 对 DeepSeek-V4.1 分词失败后静默返回空 token 列表。此时推理请求不会报错，但前缀哈希为空，L2 亲和路由静默退化。</td>
+            <td><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>kv_cache_affinity.py:L1170</code> ↗</a></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-  </section>
 
-  <nav class="pager">
-    <a href="../">🏛️ 返回所有需求总览页</a>
-    <a href="../req-02-kv-migration/">下一个需求：REQ-02 KV 迁移 (19 Bug 全拆解) →</a>
-  </nav>
-</main>
+    <h2 id="boundaries">4. 代码边界核查与关联上游已知问题</h2>
+    <p>
+      在 A3 与 A5 真机联调期间，共定位到 4 项影响 L2 亲和效果或 A5 独立池启动的外部依赖问题，以及 1 项超节点拓扑增强需求。经对 <code>#2145–#2149</code> 全部修改文件执行逐行 <code>git blame</code> 交叉核对，<strong>这 4 项问题均源自上游既有历史代码或部署配置，与 <code>#2145–#2149</code> 修改行无任何重叠</strong>——即便未合入该组 PR，这些问题也同样存在。
+    </p>
+    <p>
+      由于其中多项问题会同时影响 KV 迁移、高并发调度等其他特性，本站已将其统一收敛至 <a href="../optional-fixes/"><strong>上游已知问题与可选修复库</strong></a> 进行单点维护。下表给出本特性涉及条目的简要概览，点击编号可查看完整根因与跨特性影响范围：
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:11%">公共编号</th>
+            <th style="width:29%">问题简述</th>
+            <th style="width:22%">源头提交与代码行</th>
+            <th style="width:22%">严重级别与触发条件</th>
+            <th style="width:16%">参考链接</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="../optional-fixes/#opt-03"><strong>OPT-03</strong></a></td>
+            <td>DeepSeek-V4.1 分词器遇到 <code>reasoning_effort=medium/none</code> 抛错并静默返回 <code>[]</code>。</td>
+            <td><code>70c57001</code> / <code>38677422</code><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>kv_cache_affinity.py:L1170</code> ↗</a></td>
+            <td><span class="status"><span class="dot dot-amber"></span>性能退化（不崩溃）</span><br/>仅 DeepSeek-V4.1 传非法值</td>
+            <td><a href="../optional-fixes/#opt-03">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41 ↗</a></td>
+          </tr>
+          <tr>
+            <td><a href="../optional-fixes/#opt-01"><strong>OPT-01</strong></a></td>
+            <td>A5 独立池启动 4 项缺陷：强覆协议、锁死 2GB、拒 <code>64GiB</code>/`#` 注释、<code>worker.py</code> <code>False==0</code> 僵尸占锁。</td>
+            <td>PR <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/1847" target="_blank">#1847</a> (<code>d9183c8f</code>)<br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>worker.py:L37</code> ↗</a></td>
+            <td><span class="status"><span class="dot dot-red"></span>阻塞不可用</span><br/>仅 A5 Standalone 独立池</td>
+            <td><a href="../optional-fixes/#opt-01">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">Issue #11 ↗</a></td>
+          </tr>
+          <tr>
+            <td><a href="../optional-fixes/#opt-02"><strong>OPT-02</strong></a></td>
+            <td>A5 单机多 Pod 抢锁启动唯一 Provider，但 <code>backend_id</code> 写死单 Pod IP，导致同机兄弟 Pod 查不到本机 L2 缓存。</td>
+            <td><code>f37dd716</code> + <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/1847" target="_blank">#1847</a><br/><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>common.sh:L293</code> ↗</a></td>
+            <td><span class="status"><span class="dot dot-amber"></span>性能退化（不崩溃）</span><br/>仅 A5 独立池 + 单机多 Pod</td>
+            <td><a href="../optional-fixes/#opt-02">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a></td>
+          </tr>
+          <tr>
+            <td><a href="../optional-fixes/#opt-04"><strong>OPT-04</strong></a></td>
+            <td>引擎 ZMQ 地址未配通配符导致双端 connect，或 <code>vllm-ascend</code> 开启 <code>use_layerwise=true</code> 漏发 CPU 卸载事件。</td>
+            <td>部署配置与下游 <code>vllm-ascend 0.34.0</code></td>
+            <td><span class="status"><span class="dot dot-green"></span>配置问题（免改代码）</span><br/>按规范修改参数即可恢复</td>
+            <td><a href="../optional-fixes/#opt-04">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">Issue #34 ↗</a></td>
+          </tr>
+          <tr>
+            <td><a href="../optional-fixes/#opt-10"><strong>OPT-10</strong></a></td>
+            <td>多超节点三级拓扑加权路由（内部代号 P1-7）：非缺陷，属于面向大规模跨超节点集群的增量优化。</td>
+            <td>本地扩展分支 <code>c91013e4</code>（16 文件，未提上游）</td>
+            <td><span class="status"><span class="dot dot-blue"></span>非缺陷 · 可选增强</span><br/>不合入不影响任何现有功能</td>
+            <td><a href="../optional-fixes/#opt-10">详情</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note is-ok">
+      <div class="note-title">关于二阶交互的补充说明</div>
+      PR <code>#2145</code> 将 Decode 节点统一纳入了注册表（原版仅注册 Prefill）。因此，在 A5 独立池单机多 Pod 环境下，若恰好由 Decode Pod 抢到宿主机 <code>provider.lock</code>，原本被丢弃的缓存事件会转而挂在 Decode 名下，从而使 <code>common.sh:L293</code> 的既有归属缺陷（<code>OPT-02</code>）在真机上更易被直接观测到。该现象并非 <code>#2145</code> 引入的新缺陷。
+    </div>
+
+    <h2 id="rollout">5. 防回归分级合入建议与核心修复 Diff</h2>
+    <p>
+      在大型代码仓中，修复外部依赖问题应严格控制改动爆炸半径，避免因过度重构引入回归。针对上述关联问题，建议按以下三档策略决策：
+    </p>
+    <ol>
+      <li><strong>优先合入（极低风险）：</strong><code>OPT-03</code>（DeepSeek-V4.1 分词器入参清洗）。仅修改单个业务文件的分词入口，且只针对 V4.1 非法 <code>reasoning_effort</code> 值生效，对其他模型与原有路径零触碰，853 项调度器回归用例全部通过。</li>
+      <li><strong>按需合入（仅当部署 A5 独立池时）：</strong><code>OPT-01</code> 与 <code>OPT-02</code>。代码变更均通过 <code>a5_mode == "standalone"</code> 与可选字段 <code>host_ip: str | None = None</code> 严格隔离，不影响 A2/A3 与普通部署模式。</li>
+      <li><strong>暂缓评估（保留本地备选）：</strong>多超节点三级拓扑加权（<code>P1-7</code>）。该项非缺陷修复，涉及 Rust 索引器与 Python 调度器共 16 个文件，在稳定性优先阶段建议暂不合入主干。</li>
+    </ol>
+
+    <div class="code-block">
+      <div class="code-head">
+        <span>可选修复示例（OPT-03）：motor/coordinator/scheduler/policy/kv_cache_affinity.py</span>
+        <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank">查看上游源码 ↗</a>
+      </div>
+<pre class="code-pre"><span class="d-cmt"># 仅作用于 DeepSeek-V4.1 的 _apply_chat_template_dsv4 入口，其他模型零触碰</span>
+<span class="d-add">+ _DSV41_VALID_REASONING_EFFORTS = frozenset({"low", "high", "xhigh", "max"})</span>
+<span class="d-add">+ _DSV41_REASONING_EFFORT_ALIASES = {"minimal": "low", "medium": "low"}</span>
+<span class="d-add">+ def _sanitize_dsv41_reasoning_effort(kwargs: dict) -&gt; None:</span>
+<span class="d-add">+     # "none" -&gt; 保留 enable_thinking=False 并剔除非法键；"medium"/"minimal" -&gt; 映射为 "low"</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-head">
+        <span>可选修复示例（OPT-02）：examples/deployer/startup/common.sh</span>
+        <a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank">查看上游源码 ↗</a>
+      </div>
+<pre class="code-pre"><span class="d-cmt"># 仅在 A5 独立池模式下将 backend_id 切换为宿主机 IP，普通部署维持 POD_IP 不变</span>
+<span class="d-del">- local _backend_id="${POD_IP:-}"</span>
+<span class="d-add">+ local _backend_id="${POD_IP:-}"</span>
+<span class="d-add">+ if [ "$a5_mode" = "standalone" ]; then</span>
+<span class="d-add">+     _backend_id="${NODE_IP:-${HOST_IP:-${POD_IP:-}}}"</span>
+<span class="d-add">+ fi</span></pre>
+    </div>
+    
+      <nav class="pager">
+        <a href="../glossary/"><span class="pager-dir">上一篇</span>← 核心术语与指标表</a>
+        <a href="../req-02-kv-migration/" style="text-align:right;"><span class="pager-dir">下一篇</span>KV 缓存迁移与缩容 →</a>
+      </nav>
+    </main>
+  </div>
+
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#mechanism">1. 工作原理与核心链路</a></li><li><a href="#merged-prs">2. 已合入的核心改动</a></li><li><a href="#verification">3. 真机验证与日志解读</a></li><li><a href="#boundaries">4. 代码边界与上游已知问题</a></li><li><a href="#rollout">5. 分级合入建议与 Diff</a></li></ul></aside>
+</div>
 
 <script>
-function filterR1(kind, btn) {
-  document.querySelectorAll('#r1-filters .fbtn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  document.querySelectorAll('#r1-list .bug-card').forEach(c => {
-    c.style.display = (kind === 'ALL' || c.dataset.kind === kind) ? '' : 'none';
-  });
-}
+// Highlight active section in right TOC on scroll
+(function() {
+  const links = Array.from(document.querySelectorAll('.toc-list a'));
+  if (!links.length) return;
+  const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  function update() {
+    let cur = targets[0];
+    const y = window.scrollY + 110;
+    for (const el of targets) {
+      if (el.offsetTop <= y) cur = el;
+    }
+    links.forEach(a => a.classList.toggle('active', cur && a.getAttribute('href') === '#' + cur.id));
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+})();
+
 </script>
 </body>
 </html>

@@ -3,400 +3,526 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>REQ-12 总结页 · 三代昇腾（A5 / A3 / A2）AgentX 极限压测、长稳零泄漏与 7 条生产运维红线</title>
+<title>三代昇腾满载压测基准与生产红线 · Ascend KV Engineering Docs</title>
 <style>
 :root {
-  --bg: #F6F8FB;
-  --card: #FFFFFF;
-  --soft: #F8FAFC;
-  --ink: #0F172A;
-  --ink2: #334155;
-  --muted: #64748B;
-  --line: #E2E8F0;
-  --line2: #CBD5E1;
+  --bg: #FFFFFF;
+  --sidebar-bg: #FAFAFB;
+  --surface: #F7F8FA;
+  --code-bg: #F6F8FA;
+  --log-bg: #0F172A;
+  --log-ink: #E2E8F0;
 
-  --blue: #2563EB;   --blue-bg: #EFF6FF;   --blue-bd: #BFDBFE;
-  --green: #059669;  --green-bg: #ECFDF5;  --green-bd: #A7F3D0;
-  --red: #DC2626;    --red-bg: #FEF2F2;    --red-bd: #FECACA;
-  --amber: #D97706;  --amber-bg: #FFFBEB;  --amber-bd: #FDE68A;
-  --purple: #7C3AED; --purple-bg: #F5F3FF; --purple-bd: #DDD6FE;
+  --ink: #111827;
+  --ink-2: #374151;
+  --muted: #6B7280;
+  --subtle: #9CA3AF;
 
-  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --border: #E5E7EB;
+  --border-strong: #D1D5DB;
+
+  --accent: #1D4ED8;
+  --accent-soft: #EFF6FF;
+  --accent-border: #BFDBFE;
+
+  --dot-red: #DC2626;
+  --dot-amber: #D97706;
+  --dot-green: #059669;
+  --dot-blue: #2563EB;
+  --dot-gray: #6B7280;
+
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --sidebar-w: 256px;
+  --toc-w: 212px;
+  --header-h: 56px;
 }
+
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; font-size: 15px; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font-family: var(--sans); font-size: 14.8px; line-height: 1.76;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.75;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
 code {
-  font-family: var(--mono); font-size: 0.86em;
-  background: #EEF2FF; color: #1E3A8A; padding: 1.5px 6px; border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 0.855em;
+  background: var(--surface);
+  color: #1F2937;
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
-a { color: var(--blue); }
 
-.topbar {
-  position: sticky; top: 0; z-index: 60;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+/* Top Header */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--header-h); z-index: 80;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
 }
-.topbar-in {
-  max-width: 1120px; margin: 0 auto; padding: 11px 20px;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none;
+  letter-spacing: -0.01em;
 }
-.crumb { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
-.crumb a { color: var(--blue); text-decoration: none; font-weight: 700; }
-.crumb a:hover { text-decoration: underline; }
-.crumb .sep { color: var(--line2); font-weight: 700; }
-.crumb .cur { color: var(--ink); font-weight: 800; }
-.nav-pills { display: flex; gap: 7px; flex-wrap: wrap; }
-.npill {
-  text-decoration: none; font-size: 12.2px; font-weight: 750; padding: 4px 11px; border-radius: 99px;
-  background: var(--soft); color: var(--ink2); border: 1px solid var(--line2);
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 24px; height: 24px; border-radius: 6px;
+  background: var(--ink); color: #FFFFFF;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
 }
-.npill:hover { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bd); }
-
-.page { max-width: 1120px; margin: 24px auto 80px; padding: 0 20px; }
-
-.hero {
-  background: var(--card); border: 1px solid var(--line);
-  border-top: 5px solid var(--blue); border-radius: 16px;
-  padding: 26px 30px; margin-bottom: 22px;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+.header-right {
+  display: flex; align-items: center; gap: 20px; font-size: 13.5px;
 }
-.hero.is-t1 { border-top-color: var(--green); }
-.hero.is-t2 { border-top-color: var(--blue); }
-.hero.is-t3 { border-top-color: var(--purple); }
-.tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; }
-.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; display: inline-block; line-height: 1.45; }
-.tbl-wrap .tag { border-radius: 8px; }
-.t-blue  { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
-.t-grn   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
-.t-red   { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
-.t-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
-.t-purp  { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd); }
-.t-gray  { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
-
-.hero h1 { margin: 0 0 10px; font-size: 25.5px; font-weight: 850; line-height: 1.35; color: var(--ink); }
-.hero-lead {
-  font-size: 14.8px; color: var(--ink2); margin: 0 0 18px;
-  background: var(--soft); border-left: 4px solid var(--blue);
-  padding: 13px 17px; border-radius: 0 10px 10px 0;
+.header-right a { color: var(--ink-2); font-weight: 500; }
+.header-right a:hover { color: var(--accent); text-decoration: none; }
+.menu-btn {
+  display: none; border: 1px solid var(--border); background: #FFFFFF;
+  border-radius: 6px; padding: 5px 10px; font-size: 13px; color: var(--ink);
+  cursor: pointer; font-family: var(--sans);
 }
-.hero.is-t1 .hero-lead { border-left-color: var(--green); }
 
-.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
-.kpi { border-radius: 12px; padding: 13px 14px; border: 1px solid var(--line); background: var(--soft); }
-.kpi.k-grn { background: var(--green-bg); border-color: var(--green-bd); }
-.kpi.k-blue { background: var(--blue-bg); border-color: var(--blue-bd); }
-.kpi-l { font-size: 11.8px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
-.kpi-v { font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.25; }
-.kpi.k-grn .kpi-v { color: var(--green); }
-.kpi.k-blue .kpi-v { color: var(--blue); }
-.kpi-s { font-size: 11.8px; color: var(--ink2); margin-top: 4px; line-height: 1.45; }
-
-.sec {
-  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-  padding: 24px 28px; margin-bottom: 22px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-  scroll-margin-top: 66px;
+/* 3-Column Shell */
+.layout {
+  display: flex;
+  padding-top: var(--header-h);
+  min-height: 100vh;
 }
-.sec-k { font-size: 11.8px; font-weight: 800; color: var(--blue); letter-spacing: 0.03em; margin-bottom: 4px; }
-.sec h2 {
-  margin: 0 0 14px; font-size: 20px; font-weight: 850; color: var(--ink);
-  padding-bottom: 10px; border-bottom: 2px solid var(--line);
+
+/* Left Sidebar */
+.sidebar {
+  position: fixed; top: var(--header-h); bottom: 0; left: 0;
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 22px 14px 40px;
 }
-.sec h3 { margin: 20px 0 9px; font-size: 16px; font-weight: 800; color: var(--ink); }
-.sec p { margin: 0 0 12px; color: var(--ink2); }
-
-/* Track & Requirement Cards (Hub Page) */
-.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
-.fbtn {
-  appearance: none; cursor: pointer; font-family: var(--sans);
-  font-size: 13px; font-weight: 750; padding: 7px 14px; border-radius: 99px;
-  border: 1.5px solid var(--line2); background: var(--card); color: var(--ink2);
+.nav-group { margin-bottom: 22px; }
+.nav-group-title {
+  font-size: 11.5px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 0 10px 6px;
 }
-.fbtn:hover { border-color: var(--blue); color: var(--blue); }
-.fbtn.active { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
-
-.track-band { margin-bottom: 28px; }
-.track-hd {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line2);
+.nav-item {
+  display: block; padding: 6px 10px; border-radius: 6px;
+  font-size: 13.5px; color: var(--ink-2); font-weight: 450;
+  line-height: 1.45; margin-bottom: 1px;
+  transition: background 0.12s ease, color 0.12s ease;
 }
-.track-hd h2 { margin: 0; font-size: 19px; font-weight: 850; color: var(--ink); }
-.track-hd span { font-size: 12.8px; color: var(--muted); }
-
-.req-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.rcard {
-  background: var(--card); border: 1.5px solid var(--line); border-left: 5px solid var(--blue);
-  border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03); transition: transform 0.14s, border-color 0.14s;
+.nav-item:hover { background: #EFEFF2; color: var(--ink); text-decoration: none; }
+.nav-item.active {
+  background: var(--accent-soft); color: var(--accent); font-weight: 600;
 }
-.rcard:hover { transform: translateY(-2px); border-color: var(--blue-bd); }
-.rcard.t1 { border-left-color: var(--green); }
-.rcard.t3 { border-left-color: var(--purple); }
-.rc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.rc-id { font-family: var(--mono); font-size: 12px; font-weight: 900; color: var(--blue); }
-.rcard.t1 .rc-id { color: var(--green); }
-.rcard.t3 .rc-id { color: var(--purple); }
-.rc-title { font-size: 16.5px; font-weight: 850; color: var(--ink); margin: 4px 0 6px; line-height: 1.38; }
-.rc-desc { font-size: 13.3px; color: var(--ink2); margin: 0; line-height: 1.6; }
-.rc-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
-.rc-foot {
-  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding-top: 10px; border-top: 1px solid var(--line);
+
+/* Main Content */
+.main-wrap {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  margin-right: var(--toc-w);
+  min-width: 0;
 }
-.go-btn {
-  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
-  font-size: 13px; font-weight: 800; padding: 7px 14px; border-radius: 9px;
-  background: var(--blue); color: #FFFFFF;
+.article {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 44px 48px 96px;
 }
-.go-btn:hover { background: #1D4ED8; }
-.rcard.t1 .go-btn { background: var(--green); }
-.rcard.t1 .go-btn:hover { background: #047857; }
-.rcard.t3 .go-btn { background: var(--purple); }
-.rcard.t3 .go-btn:hover { background: #6D28D9; }
 
-/* Figures, Tables, PR Diffs, Highlighted Logs, Bug Cards */
-.fig { margin: 15px 0 18px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #FFF; }
-.fig img { display: block; width: 100%; height: auto; }
-.fig-cap { padding: 10px 15px; background: var(--soft); border-top: 1px solid var(--line); font-size: 12.8px; color: var(--ink2); }
-
-.tbl-wrap { overflow-x: auto; margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 12px; }
-table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
-th { background: #F1F5F9; color: var(--ink); font-weight: 800; text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--line2); }
-td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); line-height: 1.6; }
-tr:last-child td { border-bottom: none; }
-
-.pr-wall { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
-.pr-pill {
-  text-decoration: none; font-size: 12.5px; font-weight: 750; padding: 6px 12px; border-radius: 9px;
-  border: 1px solid var(--green-bd); background: var(--green-bg); color: #047857;
-  display: inline-flex; align-items: center; gap: 5px;
+/* Right TOC */
+.toc {
+  position: fixed; top: var(--header-h); right: 0; bottom: 0;
+  width: var(--toc-w);
+  padding: 36px 20px 40px 14px;
+  overflow-y: auto;
+  font-size: 12.5px;
 }
-.pr-pill:hover { background: var(--green); color: #FFF; }
-.pr-pill.is-open { border-color: var(--blue-bd); background: var(--blue-bg); color: var(--blue); }
-.pr-pill.is-open:hover { background: var(--blue); color: #FFF; }
-
-.code-card { border: 1.5px solid var(--line2); border-radius: 13px; overflow: hidden; margin: 12px 0 16px; background: #0F172A; }
-.code-hd { background: #1E293B; padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.code-file { font-family: var(--mono); font-size: 12.2px; font-weight: 700; color: #E2E8F0; }
-pre.code-pre { margin: 0; padding: 13px 15px; font-family: var(--mono); font-size: 12px; line-height: 1.66; color: #CBD5E1; overflow-x: auto; white-space: pre; }
-.c-del { display: block; background: rgba(239,68,68,0.24); color: #FECACA; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #F87171; }
-.c-add { display: block; background: rgba(16,185,129,0.22); color: #A7F3D0; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #34D399; }
-.c-cmt { color: #94A3B8; font-style: italic; }
-.code-note { background: #F8FAFC; padding: 11px 15px; border-top: 1px solid #334155; font-size: 13.2px; color: var(--ink2); }
-
-.log-box { background: #0B1120; color: #CBD5E1; border-radius: 12px; padding: 14px 16px; margin: 12px 0 14px; border: 1px solid #1E293B; }
-.log-hdr { font-size: 12px; font-weight: 800; color: #94A3B8; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(148,163,184,0.22); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-height: 1.76; white-space: pre; overflow-x: auto; color: #CBD5E1; }
-.hl-red   { background: rgba(239,68,68,0.32);  color: #FECACA; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
-.hl-grn   { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
-.hl-blue  { background: rgba(56,189,248,0.24); color: #BAE6FD; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
-.hl-amber { background: rgba(245,158,11,0.26); color: #FDE68A; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
-
-.chip { display: inline-block; font-family: var(--mono); font-size: 11.4px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
-.ch-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
-.ch-grn { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
-.ch-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
-.ch-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
-
-.bug-card {
-  border: 1.5px solid var(--line2); border-left: 5px solid var(--red);
-  border-radius: 13px; padding: 16px 18px; margin-bottom: 14px; background: #FFF;
+.toc-title {
+  font-size: 11.5px; font-weight: 600; color: var(--muted);
+  margin-bottom: 10px; letter-spacing: 0.02em;
 }
-.bug-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.bug-t { font-size: 15.2px; font-weight: 850; color: var(--ink); margin: 0; }
-.bug-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-.bc { border-radius: 9px; padding: 10px 12px; font-size: 12.8px; line-height: 1.58; }
-.bc.b-why { background: #FFF7F7; border: 1px solid #FECACA; }
-.bc.b-imp { background: #FFFBEB; border: 1px solid #FDE68A; }
-.bc.b-fix { background: #F0FDF4; border: 1px solid #BBF7D0; }
-.bc strong { display: block; margin-bottom: 3px; font-size: 12px; }
-
-.callout { border-radius: 12px; padding: 14px 17px; margin: 14px 0; border: 1px solid var(--blue-bd); background: var(--blue-bg); font-size: 13.6px; color: var(--ink2); }
-.callout.is-grn { border-color: var(--green-bd); background: var(--green-bg); }
-.callout.is-amber { border-color: var(--amber-bd); background: var(--amber-bg); }
-
-.btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
-.btn-sub {
-  text-decoration: none; font-size: 13px; font-weight: 750; padding: 8px 14px; border-radius: 9px;
-  border: 1px solid var(--blue-bd); background: var(--blue-bg); color: var(--blue);
+.toc-list {
+  list-style: none; margin: 0; padding: 0;
+  border-left: 1px solid var(--border);
 }
-.btn-sub:hover { background: var(--blue); color: #FFF; }
-.btn-sub.is-grn { border-color: var(--green-bd); background: var(--green-bg); color: var(--green); }
-.btn-sub.is-grn:hover { background: var(--green); color: #FFF; }
+.toc-list li { margin: 0; }
+.toc-list a {
+  display: block; padding: 4px 0 4px 12px; margin-left: -1px;
+  color: var(--muted); border-left: 2px solid transparent;
+  line-height: 1.45;
+}
+.toc-list a:hover { color: var(--ink); text-decoration: none; }
+.toc-list a.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
 
+/* Editorial Typography */
+.eyebrow {
+  font-size: 12.5px; font-weight: 600; color: var(--accent);
+  letter-spacing: 0.01em; margin-bottom: 8px;
+}
+.article h1 {
+  margin: 0 0 14px; font-size: 30px; font-weight: 750;
+  line-height: 1.28; letter-spacing: -0.02em; color: var(--ink);
+}
+.lead {
+  font-size: 16px; line-height: 1.75; color: var(--ink-2);
+  margin: 0 0 26px;
+}
+.meta-bar {
+  display: flex; flex-wrap: wrap; gap: 8px 18px;
+  padding: 12px 0; margin-bottom: 28px;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  font-size: 13px; color: var(--muted);
+}
+.meta-bar strong { color: var(--ink); font-weight: 600; }
+
+.article h2 {
+  margin: 46px 0 14px; padding-bottom: 8px;
+  font-size: 20.5px; font-weight: 700; letter-spacing: -0.015em;
+  color: var(--ink); border-bottom: 1px solid var(--border);
+  scroll-margin-top: 76px;
+}
+.article h3 {
+  margin: 28px 0 10px; font-size: 16px; font-weight: 650;
+  color: var(--ink); scroll-margin-top: 76px;
+}
+.article p { margin: 0 0 14px; color: var(--ink-2); }
+.article ul, .article ol { margin: 0 0 16px; padding-left: 22px; color: var(--ink-2); }
+.article li { margin-bottom: 6px; }
+
+/* Subtle Callout Note */
+.note {
+  margin: 20px 0 24px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  font-size: 14px; line-height: 1.7; color: var(--ink-2);
+}
+.note.is-warn { border-left-color: var(--dot-amber); background: #FFFDF7; }
+.note.is-ok { border-left-color: var(--dot-green); background: #F7FDF9; }
+.note-title {
+  font-weight: 650; color: var(--ink); margin-bottom: 4px; font-size: 14px;
+}
+
+/* KPI Strip (Quiet, Bordered, Monochrome) */
+.metrics-row {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  margin: 22px 0 30px; background: var(--bg);
+}
+.metric-cell {
+  padding: 14px 16px; border-right: 1px solid var(--border);
+}
+.metric-cell:last-child { border-right: none; }
+.metric-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.metric-value { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.3; letter-spacing: -0.01em; }
+.metric-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+/* Navigation / Feature Cards (Clean White, 1px border, subtle hover) */
+.card-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px; margin: 18px 0 28px;
+}
+.doc-card {
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 18px 20px; border: 1px solid var(--border); border-radius: 8px;
+  background: #FFFFFF; color: inherit; text-decoration: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.doc-card:hover {
+  border-color: var(--accent); box-shadow: 0 4px 14px rgba(17, 24, 39, 0.05);
+  text-decoration: none;
+}
+.dc-kicker { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.dc-title { font-size: 15.5px; font-weight: 650; color: var(--ink); margin: 0 0 6px; line-height: 1.4; }
+.dc-desc { font-size: 13.5px; color: var(--muted); margin: 0 0 12px; line-height: 1.6; }
+.dc-foot { font-size: 12.5px; font-weight: 600; color: var(--accent); }
+
+/* Minimalist Tables (No vertical lines, generous padding, zero ellipsis clutter) */
+.table-wrap {
+  width: 100%; overflow-x: auto; margin: 18px 0 26px;
+}
+table {
+  width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.6;
+}
+th {
+  text-align: left; font-weight: 600; color: var(--ink);
+  padding: 10px 12px; border-bottom: 1.5px solid var(--border-strong);
+  background: var(--sidebar-bg); white-space: nowrap;
+}
+td {
+  padding: 11px 12px; border-bottom: 1px solid var(--border);
+  vertical-align: top; color: var(--ink-2);
+}
+tr:last-child td { border-bottom: 1px solid var(--border); }
+
+/* Quiet Status Dot (replaces rainbow pills!) */
+.status {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 550; color: var(--ink-2); white-space: nowrap;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; }
+.dot-red   { background: var(--dot-red); }
+.dot-amber { background: var(--dot-amber); }
+.dot-green { background: var(--dot-green); }
+.dot-blue  { background: var(--dot-blue); }
+.dot-gray  { background: var(--dot-gray); }
+
+/* Code & Log Blocks */
+.code-block {
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  margin: 18px 0 22px; background: var(--code-bg);
+}
+.code-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 14px; background: #F1F3F6; border-bottom: 1px solid var(--border);
+  font-size: 12px; color: var(--ink-2); font-family: var(--mono); flex-wrap: wrap;
+}
+.code-head a { font-family: var(--sans); font-weight: 600; font-size: 12px; }
+pre.code-pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.4px; line-height: 1.65;
+  color: #1F2937; white-space: pre;
+}
+.d-del { display: block; background: #FEE2E2; color: #991B1B; margin: 0 -16px; padding: 0 16px; }
+.d-add { display: block; background: #DCFCE7; color: #166534; margin: 0 -16px; padding: 0 16px; }
+.d-cmt { color: #6B7280; }
+
+.log-block {
+  border: 1px solid #1E293B; border-radius: 8px; overflow: hidden;
+  margin: 18px 0 22px; background: var(--log-bg);
+}
+.log-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 14px; background: #1E293B; color: #CBD5E1;
+  font-size: 12px; font-family: var(--mono); flex-wrap: wrap;
+}
+.log-head a { color: #93C5FD; font-family: var(--sans); font-weight: 500; }
+pre.log-pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.2px; line-height: 1.68;
+  color: var(--log-ink); white-space: pre;
+}
+.hl-ok   { color: #4ADE80; font-weight: 600; }
+.hl-err  { color: #F87171; font-weight: 600; }
+.hl-warn { color: #FBBF24; font-weight: 600; }
+.hl-key  { color: #60A5FA; font-weight: 600; }
+
+/* Diagram Container */
+.diagram {
+  margin: 22px 0 26px; padding: 20px;
+  border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF;
+}
+.diagram svg { width: 100%; height: auto; display: block; }
+.diagram img { width: 100%; height: auto; display: block; border-radius: 4px; }
+.diagram figcaption {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+  font-size: 12.8px; color: var(--muted); line-height: 1.55;
+}
+
+/* Clean Issue / Bug Entry (Editorial, no heavy card border soup) */
+.entry {
+  padding: 22px 0; border-bottom: 1px solid var(--border);
+  scroll-margin-top: 76px;
+}
+.entry:last-child { border-bottom: none; }
+.entry-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 6px;
+}
+.entry-title {
+  margin: 0; font-size: 16.5px; font-weight: 650; color: var(--ink); line-height: 1.4;
+}
+.entry-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 16px;
+  font-size: 12.5px; color: var(--muted); margin-bottom: 12px;
+}
+.entry-meta a { font-weight: 500; }
+
+/* Subtle Filter Tabs */
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin: 14px 0 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+}
+.tab-btn {
+  border: 1px solid transparent; background: transparent;
+  padding: 5px 12px; border-radius: 6px; font-size: 13px; font-weight: 500;
+  color: var(--muted); cursor: pointer; font-family: var(--sans);
+}
+.tab-btn:hover { background: var(--surface); color: var(--ink); }
+.tab-btn.active {
+  background: var(--accent-soft); color: var(--accent);
+  border-color: var(--accent-border); font-weight: 600;
+}
+
+/* Details / Collapsible */
+details.clean-fold {
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; margin: 12px 0; background: var(--sidebar-bg);
+}
+details.clean-fold summary {
+  cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink);
+}
+details.clean-fold[open] summary { margin-bottom: 10px; }
+
+/* Bottom Pager */
 .pager {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-  padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  font-size: 13.5px;
 }
-.pager a { text-decoration: none; font-weight: 800; font-size: 13.5px; color: var(--blue); }
-.pager a:hover { text-decoration: underline; }
+.pager a { font-weight: 600; color: var(--ink); }
+.pager a:hover { color: var(--accent); }
+.pager-dir { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); }
 
-.metric-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-.mm { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.6px; color: var(--ink2); }
-.mm strong { display: block; color: var(--ink); font-size: 13.2px; margin-bottom: 2px; }
-
-@media (max-width: 820px) {
-  .kpi-grid, .req-grid, .bug-cols, .metric-mini { grid-template-columns: 1fr; }
-  .hero, .sec { padding: 18px 16px; }
+/* Responsive */
+@media (max-width: 1180px) {
+  .toc { display: none; }
+  .main-wrap { margin-right: 0; }
+}
+@media (max-width: 900px) {
+  .menu-btn { display: inline-block; }
+  .sidebar {
+    transform: translateX(-100%); transition: transform 0.2s ease; z-index: 75;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .main-wrap { margin-left: 0; }
+  .article { padding: 28px 20px 72px; }
+  .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-cell { border-bottom: 1px solid var(--border); }
+  .card-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 <body>
-<header class="topbar">
-  <div class="topbar-in">
-    <nav class="crumb">
-      <a href="../">🏛️ 所有需求总览页</a>
-      <span class="sep">›</span>
-      <span class="cur">REQ-12 · 三代昇腾（A5 / A3 / A2）AgentX 极限压测、长稳零泄漏与…</span>
-    </nav>
-    <div class="nav-pills">
-      <a class="npill" href="#shared-opts">0. 归属与公共问题</a>
-      <a class="npill" href="#routes">多路线/版本筛选</a>
-      
-      <a class="npill" href="#logs">高亮日志+源码</a>
-      <a class="npill" href="#bugs">逐 Bug 讲解</a>
-      <a class="npill" href="../optional-fixes/">🧩 公共问题池</a>
-    </div>
+<header class="site-header">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">目录</button>
+    <a class="brand" href="../">
+      <span class="brand-mark">KV</span>
+      <span>Ascend KV Engineering Docs</span>
+    </a>
   </div>
+  <nav class="header-right">
+    <a href="../req-01-l2-affinity/">L2 亲和调度</a>
+    <a href="../req-02-kv-migration/">KV 迁移与缩容</a>
+    <a href="../optional-fixes/">上游已知问题</a>
+    <a href="../glossary/">术语表</a>
+    <a href="https://studioaower.github.io/pr-reviewer/" target="_blank">历史归档 ↗</a>
+  </nav>
 </header>
 
-<main class="page">
-  <section class="hero is-t3">
-    <div class="tags">
-      <span class="tag t-blue">T3-LOCAL-STORAGE</span>
-      <span class="tag t-gray">仓库：全栈联合实战（A5 14 卡 × A3 48 Die × A2 48 卡 = 110 芯）</span>
-      <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
-    </div>
-    <h1>REQ-12 · 三代昇腾（A5 / A3 / A2）AgentX 极限压测、长稳零泄漏与 7 条生产运维红线</h1>
-    <div class="hero-lead"><strong>30 秒看懂本需求：</strong>用开源真实 AI 编程助手轨迹把三代昇腾压到 90~100% 满载连续跑 30 分钟~2 小时，创下 75.50% 自然 L2 / A5 195.68·344.46 tok/s / 2 小时 1 MB 零泄漏纪录，并现场抓出 4 大生产级硬件/框架致命 Bug。</div>
-    <div class="kpi-grid"><div class="kpi k-grn"><div class="kpi-l">全三代 L2 世界纪录</div><div class="kpi-v">75.50% (零 Reset)</div><div class="kpi-s">A2 0.85/48c 1h · 624,544 零错 DRAM 命中</div></div><div class="kpi k-blue"><div class="kpi-l">Ascend A5 峰值吞吐</div><div class="kpi-v">195.7 / 344.5 tok/s</div><div class="kpi-s">单 4 卡 195.68 · 6 卡合算 344.46 (峰 511.5)</div></div><div class="kpi k-grn"><div class="kpi-l">2 小时极限零泄漏</div><div class="kpi-v">极差仅 1 MB</div><div class="kpi-s">1,439/1,439 OK · 83.61M tok · +1.78 MB/hr</div></div><div class="kpi "><div class="kpi-l">110 芯安全清场</div><div class="kpi-v">110/110 归零释放</div><div class="kpi-s">14 A5 + 48 A3 Die + 48 A2 卡 0 残留</div></div></div>
-  </section>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-group-title">概览</div><a class="nav-item" href="../">项目概览与架构</a><a class="nav-item" href="../glossary/">核心术语与指标表</a></div><div class="nav-group"><div class="nav-group-title">生产主线特性</div><a class="nav-item" href="../req-01-l2-affinity/">L2 KV 亲和调度</a><a class="nav-item" href="../req-02-kv-migration/">KV 缓存迁移与缩容</a></div><div class="nav-group"><div class="nav-group-title">跨特性公共知识库</div><a class="nav-item" href="../optional-fixes/">上游已知问题与可选修复</a></div><div class="nav-group"><div class="nav-group-title">进阶性能优化（实验性）</div><a class="nav-item" href="../req-03-d11-virtual-clock/">高并发虚拟时钟调度</a><a class="nav-item" href="../l2-affinity/bug-d11-overload-thrash/">案例分析：过载抖动排查</a><a class="nav-item" href="../req-04-e08-d02-hot-shield/">热前缀防惊群与热保护</a><a class="nav-item" href="../req-05-d01-d05-queue-gate/">短请求分流与队列门控</a><a class="nav-item" href="../req-06-v41-smallblock-turbo/">V4.1 超小块传输加速</a><a class="nav-item" href="../req-07-tiered-l2-topo/">超节点分级拓扑选宿</a><a class="nav-item" href="../req-08-e07-zmq-events/">ZMQ 因果事件与批合并</a><a class="nav-item" href="../req-09-pool-guard-suite/">存储池准入与坏块防护</a><a class="nav-item" href="../req-10-r01-agent-hint/">Agent 软锁高并发优化</a><a class="nav-item" href="../req-11-vllm-ascend-g7/">vllm-ascend 协议适配</a><a class="nav-item active" href="../req-12-3gen-stress-redlines/">三代昇腾压测基准与红线</a></div>
+  </aside>
 
-  
-        <section class="sec" id="shared-opts">
-          <div class="sec-k">第 0 层 · 责任归属说明 &amp; 关联的公共问题概览（点击跳转公共问题池查看完整细节）</div>
-          <h2>本需求涉及哪些跨需求「公共问题 / 可选修复」？（全部非己方已合代码引入）</h2>
-          <div class="callout is-grn" style="margin-bottom:12px;">
-            <strong>✅ 责任边界说明：</strong>本需求属于 <code>T3-LOCAL-STORAGE</code>（本地全新扩展特性，尚未改动上游主干）；下列多个需求都会撞到的上游既有问题，全部统一收口在 <a href="../optional-fixes/"><strong>🧩 公共问题与可选修复池</strong></a> 中集中维护。本页先做粗略介绍，点编号可一键跳转查 <code>git blame</code>、源码行与全部关联 Issue。
-          </div>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th style="width:11%">公共编号</th><th style="width:35%">粗略介绍（是什么问题 &amp; 为什么共用）</th><th style="width:18%">代码归属</th><th style="width:20%">严重级别</th><th style="width:16%">共同涉及需求</th></tr></thead>
-              <tbody><tr>
-              <td><a href="../optional-fixes/#opt-04" style="font-weight:850;text-decoration:none;">OPT-04 详情 →</a></td>
-              <td><strong>部署与运维参数 4 项必检（ZMQ tcp://* 绑定 / use_layerwise=false / recom…</strong><br/><span style="font-size:12px;color:var(--muted);">粗略说明：跨 REQ-01（ZMQ 0 块）、REQ-02（缩容 -3106 断流）、REQ-12（假成功 Reset）共同命中的配置坑，统一收口为一份部署核对清单。</span></td>
-              <td><span class="tag t-grn">部署配置与下游 vLLM / vllm-as…</span></td>
-              <td><span class="tag t-amber">⚙️ 配置踩坑（改参数即可，免改 Motor 核心代码）</span></td>
-              <td style="font-size:12px;">REQ-01, REQ-02, REQ-12</td>
-            </tr><tr>
-              <td><a href="../optional-fixes/#opt-08" style="font-weight:850;text-decoration:none;">OPT-08 详情 →</a></td>
-              <td><strong>跨机 MemFabric 版本混布拒入 / 跨非 UB 域误开 URMA / HYBM 4KB 缺页与 235B h…</strong><br/><span style="font-size:12px;color:var(--muted);">粗略说明：跨机 A5 (REQ-02)、拓扑选宿 (REQ-07)、存储池保护 (REQ-09) 与三代红线 (REQ-12) 共同触发的底层库红线。</span></td>
-              <td><span class="tag t-grn">上游 MemFabric / HCOM 底层…</span></td>
-              <td><span class="tag t-amber">🔴 大规模高压红线（235B 高并发写 / 跨机混布 / 缺 2MiB 大页）</span></td>
-              <td style="font-size:12px;">REQ-02, REQ-07, REQ-09, REQ-12</td>
-            </tr></tbody>
-            </table>
-          </div>
-        </section>
+  <div class="main-wrap">
+    <main class="article">
+      
+        <div class="eyebrow">实机压测基准与生产红线 · 参考编号 REQ-12</div>
+        <h1>三代昇腾满载压测基准与生产红线</h1>
+        <p class="lead">用开源真实 AI 编程助手轨迹把三代昇腾压到 90~100% 满载连续跑 30 分钟~2 小时，创下 75.50% 自然 L2 / A5 195.68·344.46 tok/s / 2 小时 1 MB 零泄漏纪录，并现场抓出 4 大生产级硬件/框架致命 Bug。</p>
 
-  <section class="sec">
-    <div class="sec-k">PART 1 · 官方 PR 链接与需求原理讲解</div>
-    <h2>关联官方 PR &amp; 原理图解</h2>
-    <p style="font-size:13.2px;color:var(--muted);margin-bottom:8px;">所属主线定义：全新本地扩展需求 · Ascend/memcache 存储池 + vllm-ascend + 三代真机压测红线（暂无官方 PR，供筛选后再提）</p>
-    <div class="callout is-amber"><strong>📌 PR 状态明确标注：</strong>本需求属于本地新开发的扩展优化需求，<strong>目前尚无官方 GitCode PR 链接</strong>；代码与补丁已全部在本地验证通过并保存在工作区，等您筛选决定哪些值得提交后再逐一提上游 PR。</div>
-    <figure class="fig"><img src="../assets/fig_req12_redlines_overview.png" alt="图 1 · 110 颗三代昇腾满载硬核纪录 + 现场抓出的 4 条必防生产红线" loading="lazy" /><figcaption class="fig-cap"><strong>图 1 · 110 颗三代昇腾满载硬核纪录 + 现场抓出的 4 条必防生产红线</strong></figcaption></figure>
-  </section>
+        <div class="meta-bar">
+          <span><strong>目标仓库：</strong><code>全栈联合实战（A5 14 卡 × A3 48 Die × A2 48 卡 = 110 芯）</code></span>
+          <span><strong>上游 PR 状态：</strong>本地验证完成（可选特性，未修改上游主干）</span>
+          <span><strong>当前状态：</strong><code>COMPLETED_110_NPU_RELEASED</code></span>
+        </div>
 
-  <section class="sec" id="routes">
-    <div class="sec-k">PART 2 · 多版本 / 多技术路线对比（全部保留供您筛选）</div>
-    <h2>本需求下保留的全部技术路线、版本演进与本地补丁清单</h2>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr><th style="width:16%">角色标签</th><th style="width:32%">版本 / 技术路线（分支与提交）</th><th style="width:52%">包含补丁 / 实测收益与选型说明</th></tr></thead>
-        <tbody><tr><td><span class="tag t-grn">★ 当前主推</span></td><td><strong>★ 110 芯收官全套实证（Word/PDF 执行报告 + 7 条生产黄金部署法则）</strong><br/><span style='font-size:12px;color:var(--muted);'>—</span></td><td>含 19 页 A4 PDF &amp; Word 报告，全部 110/110 张 NPU 已验证释放归零。</td></tr></tbody>
-      </table>
-    </div>
-    <div class="btn-row"><a class="btn-sub" href="https://studioaower.github.io/pr-reviewer/reports/a3-a5-l2-affinity-and-nextgen-features/" target="_blank">旧版单页大合集（Wave 4 终版 · 待拆分为多级页后移入归档） ↗</a></div>
-  </section>
+        <div class="metrics-row"><div class="metric-cell"><div class="metric-label">全三代 L2 世界纪录</div><div class="metric-value">75.50% (零 Reset)</div><div class="metric-sub">A2 0.85/48c 1h · 624,544 零错 DRAM 命中</div></div><div class="metric-cell"><div class="metric-label">Ascend A5 峰值吞吐</div><div class="metric-value">195.7 / 344.5 tok/s</div><div class="metric-sub">单 4 卡 195.68 · 6 卡合算 344.46 (峰 511.5)</div></div><div class="metric-cell"><div class="metric-label">2 小时极限零泄漏</div><div class="metric-value">极差仅 1 MB</div><div class="metric-sub">1,439/1,439 OK · 83.61M tok · +1.78 MB/hr</div></div><div class="metric-cell"><div class="metric-label">110 芯安全清场</div><div class="metric-value">110/110 归零释放</div><div class="metric-sub">14 A5 + 48 A3 Die + 48 A2 卡 0 残留</div></div></div>
+        
+        <figure class="diagram"><img src="../assets/fig_req12_redlines_overview.png" alt="图 1 · 110 颗三代昇腾满载硬核纪录 + 现场抓出的 4 条必防生产红线" loading="lazy" /><figcaption>图 1 · 110 颗三代昇腾满载硬核纪录 + 现场抓出的 4 条必防生产红线</figcaption></figure>
 
-  
-  
-        <section class="sec" id="logs">
-          <div class="sec-k">PART 4 · 真实压测日志高亮 &amp; 逐个属性拆解 &amp; 代码位置</div>
-          <h2>真实日志长什么样？关键属性含义与源码位置一一讲明白</h2>
-          <div class="log-box">
-            <div class="log-hdr"><span>现场捕获的 4 大致命生产红线原始报错日志（Issue #68 / #60 / #62 / #57）</span><span>彩色高亮与下表属性、源码位置一一对应</span></div>
+        <h2 id="versions">演进版本与本地补丁清单</h2>
+        <p>为便于对比筛选，本特性保留全部技术演进版本与独立小 PR 补丁记录，默认开关关闭、支持按需独立合入或回滚。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th style="width:16%">角色</th><th style="width:32%">版本与分支</th><th style="width:52%">补丁内容与验证结论</th></tr></thead>
+            <tbody><tr><td><span class="status"><span class="dot dot-green"></span>当前推荐</span></td><td><strong>110 芯收官全套实证（Word/PDF 执行报告 + 7 条生产黄金部署法则）</strong><br/><span style="font-size:12px;color:var(--muted);">—</span></td><td>含 19 页 A4 PDF &amp; Word 报告，全部 110/110 张 NPU 已验证释放归零。</td></tr></tbody>
+          </table>
+        </div>
+
+        
+        
+            <h2 id="logs">真机实测日志与字段解读</h2>
+            <div class="log-block">
+              <div class="log-head"><span>现场捕获的 4 大致命生产红线原始报错日志（Issue #68 / #60 / #62 / #57）</span><span>原始实测摘要</span></div>
 <pre class="log-pre"># [红线 1 · P0 永久死锁 · Issue #68] Qwen3-235B 256G/192G@24c host_tcp 突发写级联挂死：
-[08:53:31] <span class="hl-red">35x HCOM service_callback.h:79 IO timeout</span> -> <span class="hl-red">BatchWriteLD2RH ret: -1</span> -> <span class="hl-red">SendBackupForRank ret=-3102</span>
-[W9..W19 连续 330s] <span class="hl-red">aicore_avg_pct = 0.0%, ok = 0, dram_used 冻结 126.65 GiB -> 16/16 请求 450s 超时！</span>
+[08:53:31] <span class="hl-err">35x HCOM service_callback.h:79 IO timeout</span> -> <span class="hl-err">BatchWriteLD2RH ret: -1</span> -> <span class="hl-err">SendBackupForRank ret=-3102</span>
+[W9..W19 连续 330s] <span class="hl-err">aicore_avg_pct = 0.0%, ok = 0, dram_used 冻结 126.65 GiB -> 16/16 请求 450s 超时！</span>
 
 # [红线 2 · P1 -3016 雪崩与 192G 逆转 · Issue #60] 64 GiB 池被 5.875 MiB 大块打穿 vs 扩容 192 GiB：
-[64 GiB 池]  <span class="hl-red">Alloc blob failed error code=-3016 (28x) | evict=55796 | 写放大 30.1:1 | L2 命中仅 1.14%!</span>
-[192 GiB 池] <span class="hl-grn">error -3016: 28 -> 0 次 | L2 命中: 1.14% -> 25.25% (暴涨 22.24x!) | 写放大骤降 32.9x (0.91:1)</span>
+[64 GiB 池]  <span class="hl-err">Alloc blob failed error code=-3016 (28x) | evict=55796 | 写放大 30.1:1 | L2 命中仅 1.14%!</span>
+[192 GiB 池] <span class="hl-ok">error -3016: 28 -> 0 次 | L2 命中: 1.14% -> 25.25% (暴涨 22.24x!) | 写放大骤降 32.9x (0.91:1)</span>
 
 # [红线 3 · 上游 HYBM 99.8% 未缺页 4KB 源码 Bug · Issue #62]
-hybm_conn_based_segment.cpp:648 <span class="hl-red">error: 12 (ENOMEM) 回退 4KB 页</span> -> L189 <span class="hl-red">硬编码 2MB 步长预热仅触碰 0.2%，遗留 1,674 万张未缺页！</span>
+hybm_conn_based_segment.cpp:648 <span class="hl-err">error: 12 (ENOMEM) 回退 4KB 页</span> -> L189 <span class="hl-err">硬编码 2MB 步长预热仅触碰 0.2%，遗留 1,674 万张未缺页！</span>
 
 # [红线 4 · 三代通杀假成功 Reset · Issue #57/#59/#60]
-<span class="hl-red">HTTP/1.1 200 OK {"success": false}</span> | vllm.log: <span class="hl-red">block_pool.py:873 Failed to reset prefix cache (7708 blocks not freed yet)</span></pre>
-          </div>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th style="width:22%">日志属性名</th><th style="width:18%">实测对比值</th><th style="width:36%">这个属性代表什么？怎么看正不正常？</th><th style="width:24%">日志 / 状态出现在代码中的位置</th></tr></thead>
-              <tbody><tr><td><span class="chip ch-red">HCOM IO timeout -&gt; ret=-3102</span></td><td><strong>330s 0.0% 算力挂死</strong></td><td>235B 走 host_tcp 写高峰引发连接器死锁；必须用硬件直通或配 2 MiB 大页 + 控并发 &lt;=16c + 连接器超时熔断。</td><td style="font-size:12px;"><code>HCOM service_callback.h:L79 (IO timeout) → MemCache SendBackupForRank ret=-3102</code><br/><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc" target="_blank" style="font-weight:750;">查看源码 ↗</a></td></tr><tr><td><span class="chip ch-red">error code=-3016</span></td><td><strong>64G 28 次 → 192G 0 次</strong></td><td>MemCache 分配失败码；非 MLA 大模型（单块 4–6 MiB）单机池须 &gt;= 96–128 GiB 起步。</td><td style="font-size:12px;"><code>Ascend/memcache · src/memcache/csrc/meta_service/mmc_meta_manager.cpp (Alloc blob failed -3016)</code><br/><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp" target="_blank" style="font-weight:750;">查看源码 ↗</a></td></tr><tr><td><span class="chip ch-amber">HYBM error:12 + L189</span></td><td><strong>遗漏 99.8% 缺页</strong></td><td>4-NUMA 2 MiB 大页公式：Total = 卡数 × (每卡池 + 1 GiB) × 1.10（例：8 卡 64G 配 80G = 每 NUMA 10,240 页）。</td><td style="font-size:12px;"><code>MemFabric HYBM · hybm_conn_based_segment.cpp:L648 (ENOMEM 回退 4KB) &amp; L189 (2MB 步长预热漏页)</code><br/><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc" target="_blank" style="font-weight:750;">查看源码 ↗</a></td></tr><tr><td><span class="chip ch-red">block_pool.py:873</span></td><td><strong>HTTP 200 但 success=false</strong></td><td>有在途请求时绝对不能裸调 /reset_prefix_cache；须先控制面优雅排空并校验 JSON success 字段。</td><td style="font-size:12px;"><code>vLLM Core · vllm/v1/core/block_pool.py:L873 (reset_prefix_cache 仍有未释放活跃块)</code><br/><a href="https://github.com/vllm-project/vllm" target="_blank" style="font-weight:750;">查看源码 ↗</a></td></tr></tbody>
-            </table>
-          </div>
-        </section>
-  
-        <section class="sec" id="bugs">
-          <div class="sec-k">PART 5 · 本需求抓出的全部 Bug 挨个拆解（每条均标对应 Issue）</div>
-          <h2>本需求真机实测抓出了哪些 Bug？（现象 → 后果 → 解决 → 对应 Issue）</h2>
-          
-            <article class="bug-card" id="bug-1">
-              <div class="bug-hd"><h3 class="bug-t">STRESS-BUG-1 · P0 死锁：Qwen3-235B 256G/192G@24c host_tcp 触发 35× HCOM 60s IO timeout → ret=-3102 → 连续 330s 0% 算力挂死</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/68" target="_blank">🧾 对应 Issue #68 ↗</a></div></div>
-              <p style="margin:6px 0 0;font-size:13.4px;"><strong>✅ 修复与对策：</strong>硬件直通 + 2 MiB 大页 + 连接器超时熔断红线</p>
-            </article>
-            <article class="bug-card" id="bug-2">
-              <div class="bug-hd"><h3 class="bug-t">STRESS-BUG-2 · P1 雪崩：Qwen3-235B 64 GiB 池报 28 次 -3016 OOM、30.1:1 写放大（L2 仅 1.14%）</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/60" target="_blank">🧾 对应 Issue #60 ↗</a></div></div>
-              <p style="margin:6px 0 0;font-size:13.4px;"><strong>✅ 修复与对策：</strong>扩至 192 GiB 根治（-3016 28→0、L2 暴涨 22.24× 至 25.25%）</p>
-            </article>
-            <article class="bug-card" id="bug-3">
-              <div class="bug-hd"><h3 class="bug-t">STRESS-BUG-3 · 上游 HYBM 源码 Bug（hybm_conn_based_segment.cpp:189,648）：大页回退 4KB 后按 2MB 预热遗漏 99.8% 缺页炸弹</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">🧾 对应 Issue #62 ↗</a></div></div>
-              <p style="margin:6px 0 0;font-size:13.4px;"><strong>✅ 修复与对策：</strong>4-NUMA 2 MiB 大页预分配公式（8 卡 64G 配 80G 大页）</p>
-            </article>
-            <article class="bug-card" id="bug-4">
-              <div class="bug-hd"><h3 class="bug-t">STRESS-BUG-4 · 三代通杀假成功：有活跃请求时调 /reset_prefix_cache 返 HTTP 200 {&quot;success&quot;:false}（block_pool.py:873）</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/57" target="_blank">🧾 对应 Issue #57 ↗</a></div></div>
-              <p style="margin:6px 0 0;font-size:13.4px;"><strong>✅ 修复与对策：</strong>先经控制面优雅排空再 Reset + 强校验 JSON success</p>
-            </article>
-            <article class="bug-card" id="bug-5">
-              <div class="bug-hd"><h3 class="bug-t">STRESS-BUG-5 · 8 卡 A5 V4.1 0.90/8192 因 +5.1 GiB 激活台阶 OOM (99.84%) + 前 120s JIT 卡顿 145s</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/65" target="_blank">🧾 对应 Issue #65 ↗</a></div></div>
-              <p style="margin:6px 0 0;font-size:13.4px;"><strong>✅ 修复与对策：</strong>调 0.82/4096（886/886 零错、185.96 tok/s、4–15 MB 零泄漏）</p>
-            </article>
-          
-        </section>
+<span class="hl-err">HTTP/1.1 200 OK {"success": false}</span> | vllm.log: <span class="hl-err">block_pool.py:873 Failed to reset prefix cache (7708 blocks not freed yet)</span></pre>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th style="width:22%">日志字段</th><th style="width:18%">实测对比</th><th style="width:36%">字段含义与判据</th><th style="width:24%">代码位置</th></tr></thead>
+                <tbody><tr><td><code>HCOM IO timeout -&gt; ret=-3102</code></td><td><strong>330s 0.0% 算力挂死</strong></td><td>235B 走 host_tcp 写高峰引发连接器死锁；必须用硬件直通或配 2 MiB 大页 + 控并发 &lt;=16c + 连接器超时熔断。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc" target="_blank"><code>HCOM service_callback.h:L79</code> ↗</a></td></tr><tr><td><code>error code=-3016</code></td><td><strong>64G 28 次 → 192G 0 次</strong></td><td>MemCache 分配失败码；非 MLA 大模型（单块 4–6 MiB）单机池须 &gt;= 96–128 GiB 起步。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc/meta_service/mmc_meta_manager.cpp" target="_blank"><code>Ascend/memcache · src/memcache/csrc/meta_service/mmc_meta_manager.cpp</code> ↗</a></td></tr><tr><td><code>HYBM error:12 + L189</code></td><td><strong>遗漏 99.8% 缺页</strong></td><td>4-NUMA 2 MiB 大页公式：Total = 卡数 × (每卡池 + 1 GiB) × 1.10（例：8 卡 64G 配 80G = 每 NUMA 10,240 页）。</td><td><a href="https://gitcode.com/Ascend/memcache/blob/master/src/memcache/csrc" target="_blank"><code>MemFabric HYBM · hybm_conn_based_segment.cpp:L648</code> ↗</a></td></tr><tr><td><code>block_pool.py:873</code></td><td><strong>HTTP 200 但 success=false</strong></td><td>有在途请求时绝对不能裸调 /reset_prefix_cache；须先控制面优雅排空并校验 JSON success 字段。</td><td><a href="https://github.com/vllm-project/vllm" target="_blank"><code>vLLM Core · vllm/v1/core/block_pool.py:L873</code> ↗</a></td></tr></tbody>
+              </table>
+            </div>
+        <h2 id="findings">实测定位的关键缺陷与处理</h2><ul><li><strong>STRESS-BUG-1 · P0 死锁：Qwen3-235B 256G/192G@24c host_tcp 触发 35× HCOM 60s IO timeout → ret=-3102 → 连续 330s 0% 算力挂死</strong>（<a href="https://gitcode.com/aower/agent-bridge/issues/68" target="_blank">Issue #68 ↗</a>）— 硬件直通 + 2 MiB 大页 + 连接器超时熔断红线</li><li><strong>STRESS-BUG-2 · P1 雪崩：Qwen3-235B 64 GiB 池报 28 次 -3016 OOM、30.1:1 写放大（L2 仅 1.14%）</strong>（<a href="https://gitcode.com/aower/agent-bridge/issues/60" target="_blank">Issue #60 ↗</a>）— 扩至 192 GiB 根治（-3016 28→0、L2 暴涨 22.24× 至 25.25%）</li><li><strong>STRESS-BUG-3 · 上游 HYBM 源码 Bug（hybm_conn_based_segment.cpp:189,648）：大页回退 4KB 后按 2MB 预热遗漏 99.8% 缺页炸弹</strong>（<a href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">Issue #62 ↗</a>）— 4-NUMA 2 MiB 大页预分配公式（8 卡 64G 配 80G 大页）</li><li><strong>STRESS-BUG-4 · 三代通杀假成功：有活跃请求时调 /reset_prefix_cache 返 HTTP 200 {&quot;success&quot;:false}（block_pool.py:873）</strong>（<a href="https://gitcode.com/aower/agent-bridge/issues/57" target="_blank">Issue #57 ↗</a>）— 先经控制面优雅排空再 Reset + 强校验 JSON success</li><li><strong>STRESS-BUG-5 · 8 卡 A5 V4.1 0.90/8192 因 +5.1 GiB 激活台阶 OOM (99.84%) + 前 120s JIT 卡顿 145s</strong>（<a href="https://gitcode.com/aower/agent-bridge/issues/65" target="_blank">Issue #65 ↗</a>）— 调 0.82/4096（886/886 零错、185.96 tok/s、4–15 MB 零泄漏）</li></ul>
+        
+            <h2 id="common-issues">关联上游已知问题与公共红线</h2>
+            <p>以下跨特性共用的上游问题或部署红线统一维护在 <a href="../optional-fixes/">上游已知问题与可选修复库</a> 中：</p>
+            <ul><li><a href="../optional-fixes/#opt-04"><strong>OPT-04</strong></a> — 部署与运维参数 4 项必检（ZMQ tcp://* 绑定 / use_layerwise=false / recompute 护盾 / 禁裸调 reset_prefix_cache）（部署配置与下游 vLLM / vllm-ascend 行为（非 Motor 代码 Bug）；跨 REQ-01（ZMQ 0 块）、REQ-02（缩容 -3106 断流）、REQ-12（假成功 Reset）共同命中的配置坑，统一收口为一份部署核对清单。）</li><li><a href="../optional-fixes/#opt-08"><strong>OPT-08</strong></a> — 跨机 MemFabric 版本混布拒入 / 跨非 UB 域误开 URMA / HYBM 4KB 缺页与 235B host_tcp 死锁红线（上游 MemFabric / HCOM 底层库与大页规划（非己方 Motor PR 引入）；跨机 A5 (REQ-02)、拓扑选宿 (REQ-07)、存储池保护 (REQ-09) 与三代红线 (REQ-12) 共同触发的底层库红线。）</li></ul>
 
-  <section class="sec" id="issues">
-    <div class="sec-k">PART 6 · 对应工单档案（Pages ↔ GitCode Issue 一键双向互跳）</div>
-    <h2>本需求关联的全部 GitCode Issue（点击直达原帖，原帖顶部可一键返回本页）</h2>
-    <div class="callout">
-      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;"><strong>★ 有效主闭环 Issue：</strong><a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/57" target="_blank">🧾 Issue #57 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/58" target="_blank">🧾 Issue #58 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/60" target="_blank">🧾 Issue #60 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">🧾 Issue #62 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/65" target="_blank">🧾 Issue #65 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/66" target="_blank">🧾 Issue #66 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/68" target="_blank">🧾 Issue #68 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/70" target="_blank">🧾 Issue #70 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/72" target="_blank">🧾 Issue #72 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/73" target="_blank">🧾 Issue #73 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/74" target="_blank">🧾 Issue #74 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/76" target="_blank">🧾 Issue #76 ↗</a> <a class="tag t-purp" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/77" target="_blank">🧾 Issue #77 ↗</a></div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;"><strong>📜 前置 / 历史过程 Issue：</strong><a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/42" target="_blank">#42 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/48" target="_blank">#48 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/50" target="_blank">#50 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/52" target="_blank">#52 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/56" target="_blank">#56 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/59" target="_blank">#59 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/61" target="_blank">#61 ↗</a> <a class="tag t-gray" style="text-decoration:none;" href="https://gitcode.com/aower/agent-bridge/issues/63" target="_blank">#63 ↗</a></div>
-      <span style="font-size:12.5px;color:var(--muted);">注：每个 Issue 均对应原始复现参数、完整运行日志与精确代码 Diff，可直接点击直达 GitCode 查证。</span>
-    </div>
-  </section>
+        <h2 id="refs">取证工单与参考链接</h2>
+        <ul>
+          <li><strong>主验证工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/57" target="_blank">Issue #57 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/58" target="_blank">Issue #58 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/60" target="_blank">Issue #60 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/62" target="_blank">Issue #62 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/65" target="_blank">Issue #65 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/66" target="_blank">Issue #66 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/68" target="_blank">Issue #68 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/70" target="_blank">Issue #70 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/72" target="_blank">Issue #72 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/73" target="_blank">Issue #73 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/74" target="_blank">Issue #74 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/76" target="_blank">Issue #76 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/77" target="_blank">Issue #77 ↗</a></li>
+          <li><strong>前置过程工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/42" target="_blank">#42 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/48" target="_blank">#48 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/50" target="_blank">#50 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/52" target="_blank">#52 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/56" target="_blank">#56 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/59" target="_blank">#59 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/61" target="_blank">#61 ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/issues/63" target="_blank">#63 ↗</a></li>
+          <li><strong>历史详细归档：</strong><a href="https://studioaower.github.io/pr-reviewer/reports/a3-a5-l2-affinity-and-nextgen-features/" target="_blank">旧版单页大合集（Wave 4 终版 · 待拆分为多级页后移入归档） ↗</a></li>
+        </ul>
+        
+      <nav class="pager">
+        <a href="../req-11-vllm-ascend-g7/"><span class="pager-dir">上一篇</span>← vllm-ascend 协议适配</a>
+        <span></span>
+      </nav>
+    </main>
+  </div>
 
-  <nav class="pager">
-    <a href="../req-11-vllm-ascend-g7/">← 上一个需求：REQ-11</a>
-    <a href="../">🏛️ 返回所有需求总览页</a>
-    <a href="../">返回所有需求总览页 ↗</a>
-  </nav>
-</main>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#versions">演进版本与补丁清单</a></li><li><a href="#logs">真机日志与字段解读</a></li><li><a href="#findings">实测定位的缺陷</a></li><li><a href="#common-issues">关联上游已知问题</a></li><li><a href="#refs">取证工单与参考</a></li></ul></aside>
+</div>
+
+<script>
+// Highlight active section in right TOC on scroll
+(function() {
+  const links = Array.from(document.querySelectorAll('.toc-list a'));
+  if (!links.length) return;
+  const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  function update() {
+    let cur = targets[0];
+    const y = window.scrollY + 110;
+    for (const el of targets) {
+      if (el.offsetTop <= y) cur = el;
+    }
+    links.forEach(a => a.classList.toggle('active', cur && a.getAttribute('href') === '#' + cur.id));
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+})();
+
+</script>
 </body>
 </html>
