@@ -895,6 +895,44 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 }
 .tri-box strong { display: block; font-size: 12.4px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
 
+/* Spacious 2-Row Bug Story Layout (Full-width Trigger Chain + 2-Col Impact/Fix) */
+.bug-story { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.bs-trigger {
+  background: var(--surface); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px; padding: 14px 17px;
+  font-size: 13.8px; line-height: 1.74; color: var(--ink-2);
+}
+.bs-trigger .bs-head {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12.8px; font-weight: 700; color: var(--accent); margin-bottom: 8px;
+}
+.bs-steps {
+  margin: 0; padding-left: 18px;
+}
+.bs-steps li { margin-bottom: 5px; }
+.bs-steps li:last-child { margin-bottom: 0; }
+.bs-steps strong { color: var(--ink); font-weight: 600; }
+.bs-pair {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.bs-box {
+  border-radius: 12px; padding: 13px 16px;
+  border: 1px solid var(--border); background: var(--surface);
+  font-size: 13.5px; line-height: 1.68; color: var(--ink-2);
+}
+.bs-box.is-impact { background: var(--amber-bg); border-color: var(--amber-bd); }
+.bs-box.is-fix    { background: var(--teal-bg);  border-color: var(--teal-bd); }
+.bs-box .bs-head {
+  display: block; font-size: 12.6px; font-weight: 700; color: var(--ink); margin-bottom: 6px;
+}
+.bs-box.is-impact .bs-head { color: var(--amber); }
+.bs-box.is-fix    .bs-head { color: var(--teal); }
+.bs-diff-link {
+  display: inline-block; margin-top: 7px; font-size: 12.6px; font-weight: 600;
+}
+
 /* Level-3 Signature react.dev LAVENDER DEEP DIVE Drawer */
 .sub-anatomy {
   border: 1px solid var(--purple-bd); border-radius: 14px; background: var(--purple-bg);
@@ -1029,7 +1067,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   .sidebar.open { transform: translateX(0); }
   .article { padding: 26px 24px 80px; }
   .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cb-list, .card-grid, .ba-grid, .tri-grid { grid-template-columns: 1fr; }
+  .cb-list, .card-grid, .ba-grid, .tri-grid, .bs-pair { grid-template-columns: 1fr; }
 }
 
 /* 4. Mobile Phones (<= 640px: iPhone SE 375px / iPhone Pro 390px / Android 360px) */

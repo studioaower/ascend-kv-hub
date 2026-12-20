@@ -895,6 +895,44 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 }
 .tri-box strong { display: block; font-size: 12.4px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
 
+/* Spacious 2-Row Bug Story Layout (Full-width Trigger Chain + 2-Col Impact/Fix) */
+.bug-story { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.bs-trigger {
+  background: var(--surface); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px; padding: 14px 17px;
+  font-size: 13.8px; line-height: 1.74; color: var(--ink-2);
+}
+.bs-trigger .bs-head {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12.8px; font-weight: 700; color: var(--accent); margin-bottom: 8px;
+}
+.bs-steps {
+  margin: 0; padding-left: 18px;
+}
+.bs-steps li { margin-bottom: 5px; }
+.bs-steps li:last-child { margin-bottom: 0; }
+.bs-steps strong { color: var(--ink); font-weight: 600; }
+.bs-pair {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.bs-box {
+  border-radius: 12px; padding: 13px 16px;
+  border: 1px solid var(--border); background: var(--surface);
+  font-size: 13.5px; line-height: 1.68; color: var(--ink-2);
+}
+.bs-box.is-impact { background: var(--amber-bg); border-color: var(--amber-bd); }
+.bs-box.is-fix    { background: var(--teal-bg);  border-color: var(--teal-bd); }
+.bs-box .bs-head {
+  display: block; font-size: 12.6px; font-weight: 700; color: var(--ink); margin-bottom: 6px;
+}
+.bs-box.is-impact .bs-head { color: var(--amber); }
+.bs-box.is-fix    .bs-head { color: var(--teal); }
+.bs-diff-link {
+  display: inline-block; margin-top: 7px; font-size: 12.6px; font-weight: 600;
+}
+
 /* Level-3 Signature react.dev LAVENDER DEEP DIVE Drawer */
 .sub-anatomy {
   border: 1px solid var(--purple-bd); border-radius: 14px; background: var(--purple-bg);
@@ -1029,7 +1067,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   .sidebar.open { transform: translateX(0); }
   .article { padding: 26px 24px 80px; }
   .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cb-list, .card-grid, .ba-grid, .tri-grid { grid-template-columns: 1fr; }
+  .cb-list, .card-grid, .ba-grid, .tri-grid, .bs-pair { grid-template-columns: 1fr; }
 }
 
 /* 4. Mobile Phones (<= 640px: iPhone SE 375px / iPhone Pro 390px / Android 360px) */
@@ -1987,15 +2025,27 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
         <span class="bc-chev">详情</span>
       </summary>
       <div class="bc-body">
-        <div class="bc-links"><span><strong>归属：</strong>上游既有代码（commits 70c57001 / 38677422，与 #2145–#2149 重叠 0 行）</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-03">OPT-03 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</code> ↗</a></span><span><strong>工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41 ↗</a></span></div>
+        <div class="bc-links"><span><strong>归属：</strong>上游既有代码（commits 70c57001 / 38677422，与 #2145–#2149 重叠 0 行）</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-03">OPT-03 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L1170" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py:L1170</code> ↗</a></span><span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">Issue #41 ↗</a></span></div>
         <div class="ba-grid">
           <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>ERROR kv_affinity dsv4 tokenize failed; returning []: ValueError: DeepSeek V4.1 reasoning_effort must be low, high, xhigh, max...</div>
           <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>MOTOR-V41TOK (6b43dbb4): medium/minimal -&gt; &#x27;low&#x27;, none -&gt; enable_thinking=False -&gt; 100% 恢复前缀哈希与 L2 亲和匹配（853 回归全绿）</div>
         </div>
-        <div class="tri-grid">
-          <div class="tri-box"><strong>产生原理</strong>OpenAI 客户端常默认传 reasoning_effort=&#x27;medium&#x27; 或 &#x27;none&#x27;，但 V4.1 分词器只认 low/high/xhigh/max；原代码捕获 ValueError 后静默 return []。</div>
-          <div class="tri-box"><strong>业务影响</strong>推理请求照常返回不报错，但无法生成前缀块哈希，L2 亲和调度静默退化为随机轮询。</div>
-          <div class="tri-box"><strong>修复与隔离方案</strong>仅在 _apply_chat_template_dsv4 入口清洗非法值（单文件修改），对其他模型与原有路径零触碰。</div>
+        
+        <div class="bug-story">
+          <div class="bs-trigger">
+            <div class="bs-head">触发链路 · 一步步为什么会撞上这个 Bug</div>
+            <ol class="bs-steps"><li>OpenAI SDK 或业务网关发请求时，经常会默认带上 <code>reasoning_effort='medium'</code> 或 <code>'none'</code>。</li><li>请求进入调度器计算缓存前缀哈希时，调用 DeepSeek-V4.1 分词器模板，但 V4.1 分词器只认 <code>low / high / xhigh / max</code>，遇到 <code>medium/none</code> 直接抛出 <code>ValueError</code>。</li><li>原代码捕获异常后为了不让请求报错，选择<strong>静默返回空列表 <code>[]</code></strong>——后面拿空列表算不出任何块哈希，直接跳过了整个 L2 缓存查询。</li></ol>
+          </div>
+          <div class="bs-pair">
+            <div class="bs-box is-impact">
+              <span class="bs-head">如果不修，线上会怎样</span>
+              推理请求表面照常返回不报错，但 L2 亲和调度完全失效并静默退化为随机轮询，买大内存池的收益白白蒸发。
+            </div>
+            <div class="bs-box is-fix">
+              <span class="bs-head">修复与隔离方案</span>
+              仅在 <code>_apply_chat_template_dsv4</code> 入口把 <code>medium/minimal</code> 归一化为 <code>'low'</code>、<code>none</code> 映射为 <code>enable_thinking=False</code>（单文件小改动，对其他模型零触碰）。<br/><a class="bs-diff-link" href="https://gitcode.com/aower/agent-bridge/issues/41" target="_blank">查看精确代码 Diff 与完整复现 → Issue #41 ↗</a>
+            </div>
+          </div>
         </div>
         <details class="sub-anatomy">
           <summary>展开日志关键字段与源码定位</summary>
@@ -2017,15 +2067,27 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
         <span class="bc-chev">详情</span>
       </summary>
       <div class="bc-body">
-        <div class="bc-links"><span><strong>归属：</strong>上游 PR #1847 (d9183c8f, 2026-12-10) 与 ac70d9db (2025-12-22)，与 #2145–#2149 重叠 0 行</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-01">OPT-01 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:L37</code> ↗</a></span><span><strong>工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">Issue #11 ↗</a></span></div>
+        <div class="bc-links"><span><strong>归属：</strong>上游 PR #1847 (d9183c8f, 2026-12-10) 与 ac70d9db (2025-12-22)，与 #2145–#2149 重叠 0 行</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-01">OPT-01 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/node_manager/core/services/memcache/worker.py#L37" target="_blank"><code>motor/node_manager/core/services/memcache/worker.py:L37</code> ↗</a></span><span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">Issue #11 ↗</a></span></div>
         <div class="ba-grid">
           <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>common.sh 强覆 protocol=device_urma &amp; dram=2GB | standalone.py 遇 &#x27;64GiB&#x27;/&#x27;#&#x27; 抛 ValueError | worker.py init(0)=False 误判成功变僵尸锁死整机</div>
           <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>MOTOR-P04 (94b6dd1d): 保留用户协议 + 自适应 2~64GB 容量 + 支持 GiB/注释 + 拦截 isinstance(status, bool) 立即释放锁</div>
         </div>
-        <div class="tri-grid">
-          <div class="tri-box"><strong>产生原理</strong>PR #1847 在 shell 模板覆写、正则单位校验与 Python bool==int（False==0）判断上遗留边界缺陷；MultiConnector 渲染原地 pop 污染共享字典。</div>
-          <div class="tri-box"><strong>业务影响</strong>仅影响 A5 Standalone 独立池模式：配标准 64GiB 或注释即启动崩退，初始化返回 False 时霸占宿主机文件锁。</div>
-          <div class="tri-box"><strong>修复与隔离方案</strong>通过 MOTOR-P04 统一收口（同时修复 REQ-02 中的 BUG-09~12），严格隔离在 standalone 路径内。</div>
+        
+        <div class="bug-story">
+          <div class="bs-trigger">
+            <div class="bs-head">触发链路 · 一步步为什么会撞上这个 Bug</div>
+            <ol class="bs-steps"><li>在 Ascend A5 上以 Standalone（独立缓存池）模式启动时，配置需要经过 <code>common.sh</code>、<code>standalone.py</code> 与 <code>worker.py</code> 三层校验。</li><li><code>common.sh</code> 会强行覆盖用户协议与容量（锁死 2GB）；<code>standalone.py</code> 不认 IEC 写法 <code>64GiB</code> 也不剥离行内 <code>#</code> 注释，直接抛 <code>ValueError</code>。</li><li>若底层 <code>init(0)</code> 失败返回布尔值 <code>False</code>，<code>worker.py</code> 的 <code>if status != 0</code> 踩中 Python <code>False == 0</code> 陷阱将其误放行，写出假锁文件进入死等。</li></ol>
+          </div>
+          <div class="bs-pair">
+            <div class="bs-box is-impact">
+              <span class="bs-head">如果不修，线上会怎样</span>
+              仅影响 A5 独立池部署：写标准配置即启动崩退，最严重时初始化失败反变僵尸锁死整台宿主机。
+            </div>
+            <div class="bs-box is-fix">
+              <span class="bs-head">修复与隔离方案</span>
+              通过 <code>MOTOR-P04</code> 统一收口（同时修复 REQ-02 中的 BUG-09～12），严格隔离在 standalone 路径内。<br/><a class="bs-diff-link" href="https://gitcode.com/aower/agent-bridge/issues/11" target="_blank">查看精确代码 Diff 与完整复现 → Issue #11 ↗</a>
+            </div>
+          </div>
         </div>
         <details class="sub-anatomy">
           <summary>展开日志关键字段与源码定位</summary>
@@ -2047,15 +2109,27 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
         <span class="bc-chev">详情</span>
       </summary>
       <div class="bc-body">
-        <div class="bc-links"><span><strong>归属：</strong>上游 commit f37dd716 (2026-08-24) + PR #1847 (2026-12-10)，与 #2145–#2149 重叠 0 行</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-02">OPT-02 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>examples/deployer/startup/common.sh:L293</code> ↗</a></span><span><strong>工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a></span></div>
+        <div class="bc-links"><span><strong>归属：</strong>上游 commit f37dd716 (2026-08-24) + PR #1847 (2026-12-10)，与 #2145–#2149 重叠 0 行</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-02">OPT-02 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/examples/deployer/startup/common.sh#L293" target="_blank"><code>examples/deployer/startup/common.sh:L293</code> ↗</a></span><span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">Issue #30 ↗</a></span></div>
         <div class="ba-grid">
           <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 34 (全机 DRAM 缓存全记在抢锁赢家 P0 名下，同机兄弟 P1 = 0)</div>
           <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>MOTOR-P03 (85b9c449): 改用宿主机 NODE_IP + host_ip 别名扇出 -&gt; kv_conductor_index_blocks{tier=&quot;cpu&quot;} = 68 (精准翻倍 2.0x)</div>
         </div>
-        <div class="tri-grid">
-          <div class="tri-box"><strong>产生原理</strong>A5 独立池整机仅拉起 1 个 MemCache 进程，但 common.sh 将其 backend_id 填为抢锁赢家的单 Pod IP，导致同机其他 Pod 查 hbm_ip_index 失配。</div>
-          <div class="tri-box"><strong>业务影响</strong>服务正常运行不崩溃，但同机兄弟节点 L2 亲和失效；若 Decode 抢到锁，同机 Prefill 均查不到本地 L2 缓存。</div>
-          <div class="tri-box"><strong>修复与隔离方案</strong>仅在 a5_mode == &#x27;standalone&#x27; 下使用宿主机 IP 并透传可选 host_ip 建别名索引，A2/A3 与普通模式零触碰。</div>
+        
+        <div class="bug-story">
+          <div class="bs-trigger">
+            <div class="bs-head">触发链路 · 一步步为什么会撞上这个 Bug</div>
+            <ol class="bs-steps"><li>A5 独立池模式下，同一台物理机上跑了多个推理 Pod（如 P0、P1），但整机只通过抢文件锁拉起 <strong>1 个共享 MemCache 进程</strong>。</li><li><code>common.sh</code> 启动这个共享进程时，把它的身份标签 <code>backend_id</code> 写死了成「抢到锁的那个 Pod（如 P0）的 <code>POD_IP</code>」。</li><li>于是整台物理机的 L2 缓存上报事件全记在了 P0 名下，同机共享这块内存的兄弟 Pod（P1）按自己的 IP 去账本查时返回 0 命中。</li></ol>
+          </div>
+          <div class="bs-pair">
+            <div class="bs-box is-impact">
+              <span class="bs-head">如果不修，线上会怎样</span>
+              服务正常运行不崩溃，但同机兄弟节点 L2 亲和完全失效；若刚好是 Decode 抢到锁，同机 Prefill 全部查不到本地 L2 缓存。
+            </div>
+            <div class="bs-box is-fix">
+              <span class="bs-head">修复与隔离方案</span>
+              仅在 <code>a5_mode == 'standalone'</code> 下改用宿主机 <code>NODE_IP</code> 并透传可选 <code>host_ip</code> 建别名扇出索引，普通模式零触碰。<br/><a class="bs-diff-link" href="https://gitcode.com/aower/agent-bridge/issues/30" target="_blank">查看精确代码 Diff 与完整复现 → Issue #30 ↗</a>
+            </div>
+          </div>
         </div>
         <details class="sub-anatomy">
           <summary>展开日志关键字段与源码定位</summary>
@@ -2077,15 +2151,27 @@ INFO [scheduler][scheduler_client.py:2098] scheduled role=prefill input_tokens=<
         <span class="bc-chev">详情</span>
       </summary>
       <div class="bc-body">
-        <div class="bc-links"><span><strong>归属：</strong>部署参数写法与下游 vllm-ascend 0.34.0 镜像行为（非 Motor 代码缺陷）</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-04">OPT-04 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs:L334</code> ↗</a></span><span><strong>工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">Issue #34 ↗</a></span></div>
+        <div class="bc-links"><span><strong>归属：</strong>部署参数写法与下游 vllm-ascend 0.34.0 镜像行为（非 Motor 代码缺陷）</span><span><strong>公共问题：</strong><a href="../optional-fixes/#opt-04">OPT-04 →</a></span><span><strong>源码行：</strong><a href="https://gitcode.com/Ascend/MindIE-Motor/blob/master/motor/kv_conductor/src/zmq_subscriber.rs#L334" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs:L334</code> ↗</a></span><span><strong>精确 Diff 工单：</strong><a href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">Issue #34 ↗</a></span></div>
         <div class="ba-grid">
           <div class="ba-box is-before"><span class="ba-lbl">问题现场（修复前）</span>zmq_engine received=0 | zmq_pool received=34 -&gt; 块全部滞留在 pending_pool，L2 索引为 0</div>
           <div class="ba-box is-after"><span class="ba-lbl">修复效果（修复后）</span>配置 endpoint=&quot;tcp://*:&lt;port&gt;&quot; + &quot;use_layerwise&quot;: false -&gt; 双通道计数均 &gt; 0，L2 亲和立即生效</div>
         </div>
-        <div class="tri-grid">
-          <div class="tri-box"><strong>产生原理</strong>引擎配具体 IP 时 ZMQ 走 connect() 而非 bind()，与账本双端 connect 失联；下游镜像在 use_layerwise=true 时漏发 medium=cpu 事件。</div>
-          <div class="tri-box"><strong>业务影响</strong>不报错也不崩溃，但账本无法确认引擎侧卸载，L2 亲和命中归零。</div>
-          <div class="tri-box"><strong>修复与隔离方案</strong>无需改代码，在部署配置中强制 tcp://*:&lt;port&gt; 与 use_layerwise=false（已收录至 PR #2149 排障文档）。</div>
+        
+        <div class="bug-story">
+          <div class="bs-trigger">
+            <div class="bs-head">触发链路 · 一步步为什么会撞上这个 Bug</div>
+            <ol class="bs-steps"><li>ZMQ 发布/订阅要求一端 <code>bind()</code> 监听端口、另一端 <code>connect()</code> 连过去；KV Conductor 账本侧走的是 <code>connect()</code>。</li><li>如果运维在推理引擎配置里把发布地址写成具体 IP（而非通配符 <code>tcp://*:<port></code>），引擎侧也会走 <code>connect()</code>——两端同时主动连、谁也不监听，形成<strong>双端静默失联</strong>。</li><li>另外在 <code>vllm-ascend 0.34.0</code> 镜像中若误开 <code>use_layerwise=true</code>，引擎侧会漏发 <code>medium=cpu</code> 卸载确认事件，导致账本一直卡在 <code>pending_pool</code>。</li></ol>
+          </div>
+          <div class="bs-pair">
+            <div class="bs-box is-impact">
+              <span class="bs-head">如果不修，线上会怎样</span>
+              全程不报错也不崩溃，但账本永远收不到引擎确认，L2 亲和命中静默归零。
+            </div>
+            <div class="bs-box is-fix">
+              <span class="bs-head">修复与隔离方案</span>
+              无需改任何代码：部署时强制使用 <code>tcp://*:<port></code> 与 <code>use_layerwise=false</code>（已写入 PR #2149 排障文档）。<br/><a class="bs-diff-link" href="https://gitcode.com/aower/agent-bridge/issues/34" target="_blank">查看精确代码 Diff 与完整复现 → Issue #34 ↗</a>
+            </div>
+          </div>
         </div>
         <details class="sub-anatomy">
           <summary>展开日志关键字段与源码定位</summary>
