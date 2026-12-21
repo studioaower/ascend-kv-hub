@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>KV 缓存迁移与缩容：全实验手册与跳板机现场索引 · Ascend KV Docs</title>
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.8/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.8/latin-500.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.8/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.8/latin-700.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/500.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/700.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.8/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.8/latin-600.css" />
+
+<script>
+(function(){try{var t=localStorage.getItem('ascend-kv-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
+</script>
+<style>
+:root {
+  /* Authentic Claude / Anthropic Warm Cream & Terracotta Palette */
+  --bg: #FAF9F5;
+  --surface: #F2EFE9;
+  --surface-2: #EAE5DC;
+  --card-bg: #FFFFFF;
+  --sidebar-bg: #FAF9F5;
+
+  --log-bg: #1B1A18;
+  --log-bar: #252320;
+  --log-ink: #EDEAE2;
+
+  --ink: #191918;
+  --ink-2: #3D3C38;
+  --muted: #6B6860;
+  --subtle: #8C887E;
+
+  --border: #E6E2D8;
+  --border-soft: #EFECE4;
+  --border-strong: #D5CFC2;
+
+  /* Signature Claude Terracotta Accent */
+  --accent: #C96442;
+  --accent-deep: #AE5233;
+  --accent-soft: #F9EAE4;
+  --accent-soft-2: rgba(201, 100, 66, 0.08);
+  --accent-border: #EBC4B5;
+
+  /* Harmonized Warm Editorial Semantic Surfaces */
+  --teal: #2F6F55;     --teal-bg: #EEF6F1;    --teal-bd: #C7E2D4;
+  --amber: #9E5B13;    --amber-bg: #FCF4E6;   --amber-bd: #F0D6A8;
+  --purple: #6A4C93;   --purple-bg: #F5F1FA;  --purple-bd: #E1D5F2;
+  --red: #B8372F;      --red-bg: #FDF1F0;     --red-bd: #F5C7C3;
+  --green: #246A49;    --green-bg: #EEF7F2;   --green-bd: #C0E2D0;
+  --blue: #C96442;     --blue-bg: #F9EAE4;    --blue-bd: #EBC4B5;
+  --gray: #78746B;
+
+  --code-bg: #EFECE4;
+  --code-ink: #2A2825;
+
+  --shadow-xs: 0 1px 2px rgba(25, 25, 24, 0.04);
+  --shadow-sm: 0 2px 8px rgba(25, 25, 24, 0.05), 0 1px 2px rgba(25, 25, 24, 0.03);
+  --shadow-md: 0 8px 24px rgba(201, 100, 66, 0.10), 0 2px 6px rgba(25, 25, 24, 0.05);
+
+  /* Cross-Platform Unified Webfonts — Identical on macOS / Windows / Linux / Mobile */
+  --sans: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
+  --mono: "JetBrains Mono", monospace;
+
+  --sidebar-w: 276px;
+  --toc-w: 236px;
+  --header-h: 64px;
+}
+
+/* Authentic Claude Warm Obsidian Dark Mode (#21201D + #DF8161) */
+html[data-theme="dark"] {
+  --bg: #21201D;
+  --surface: #2B2A26;
+  --surface-2: #34322E;
+  --card-bg: #282723;
+  --sidebar-bg: #21201D;
+
+  --log-bg: #161513;
+  --log-bar: #1F1E1B;
+  --log-ink: #EDEAE2;
+
+  --ink: #F2EFE9;
+  --ink-2: #D4CFC5;
+  --muted: #9F9A90;
+  --subtle: #7D786F;
+
+  --border: #36342F;
+  --border-soft: #2E2C28;
+  --border-strong: #4A4740;
+
+  --accent: #DF8161;
+  --accent-deep: #EA987B;
+  --accent-soft: rgba(217, 119, 87, 0.16);
+  --accent-soft-2: rgba(217, 119, 87, 0.11);
+  --accent-border: rgba(217, 119, 87, 0.36);
+
+  --teal: #6CC49D;     --teal-bg: rgba(47, 111, 85, 0.18);    --teal-bd: rgba(108, 196, 157, 0.30);
+  --amber: #EBB564;    --amber-bg: rgba(158, 91, 19, 0.20);   --amber-bd: rgba(235, 181, 100, 0.32);
+  --purple: #BAA4E0;   --purple-bg: rgba(106, 76, 147, 0.22); --purple-bd: rgba(186, 164, 224, 0.32);
+  --red: #F28B82;      --red-bg: rgba(184, 55, 47, 0.20);     --red-bd: rgba(242, 139, 130, 0.34);
+  --green: #7CD4A0;    --green-bg: rgba(36, 106, 73, 0.18);   --green-bd: rgba(124, 212, 160, 0.30);
+  --blue: #DF8161;     --blue-bg: rgba(217, 119, 87, 0.16);   --blue-bd: rgba(217, 119, 87, 0.34);
+
+  --code-bg: #34322E;
+  --code-ink: #EDEAE2;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 26px rgba(0, 0, 0, 0.38);
+}
+
+* { box-sizing: border-box; }
+html {
+  scroll-behavior: smooth;
+  font-size: 15.5px;
+  font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-weight: 400;
+  line-height: 1.75;
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+svg { font-family: var(--sans); }
+
+/* Sleek Cross-Platform Thin Scrollbars (eliminates chunky Windows default bars) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 131, 155, 0.35) transparent;
+}
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 131, 155, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(120, 131, 155, 0.55); }
+
+a { color: var(--accent); text-decoration: none; transition: color 0.12s ease; }
+a:hover { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 3px; }
+
+code {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: none;
+}
+
+/* ================================================================
+   REACT.DEV TOP NAVIGATION BAR
+   ================================================================ */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--header-h); z-index: 90;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.header-inner {
+  max-width: 1680px; margin: 0 auto; height: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 0 20px;
+}
+.header-left { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-weight: 700; font-size: 16px; color: var(--ink); text-decoration: none;
+  letter-spacing: -0.015em; white-space: nowrap;
+}
+.brand:hover { text-decoration: none; color: var(--ink); }
+.brand-atom {
+  width: 30px; height: 30px; color: var(--accent); flex-shrink: 0;
+  transition: transform 0.35s ease;
+}
+.brand:hover .brand-atom { transform: rotate(22deg); }
+.brand-ver {
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  padding: 2px 8px; border-radius: 999px; background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+/* Signature react.dev Pill Search Trigger */
+.search-trigger {
+  flex: 1; max-width: 460px; min-width: 140px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  height: 40px; padding: 0 10px 0 16px;
+  background: var(--surface-2); color: var(--muted);
+  border: 1px solid transparent; border-radius: 9999px;
+  font-family: var(--sans); font-size: 14px; font-weight: 400; cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.search-trigger:hover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface-2) 85%, var(--bg));
+}
+.st-left { display: flex; align-items: center; gap: 9px; overflow: hidden; white-space: nowrap; }
+.st-text { overflow: hidden; text-overflow: ellipsis; }
+.st-keys { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.kbd {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--muted); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 1px 6px; line-height: 1.5;
+}
+
+.header-right {
+  display: flex; align-items: center; gap: 4px; font-size: 14px; flex-shrink: 0;
+}
+.header-right a {
+  color: var(--ink-2); font-weight: 500; padding: 7px 14px; border-radius: 9999px;
+  transition: background 0.14s ease, color 0.14s ease; white-space: nowrap;
+}
+.header-right a:hover { background: var(--surface); color: var(--ink); text-decoration: none; }
+.header-right a.is-current {
+  background: var(--accent-soft); color: var(--accent); font-weight: 600;
+}
+
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 9999px;
+  border: none; background: transparent; color: var(--ink-2);
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background 0.14s ease, color 0.14s ease;
+  flex-shrink: 0;
+}
+.icon-btn:hover { background: var(--surface); color: var(--ink); }
+
+.menu-btn {
+  display: none; width: 40px; height: 40px; padding: 0;
+  border: none; background: transparent; color: var(--ink);
+  border-radius: 9999px; cursor: pointer;
+  align-items: center; justify-content: center; flex-shrink: 0;
+}
+.menu-btn:hover { background: var(--surface); }
+
+/* Mobile Drawer Backdrop */
+.sidebar-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 80;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+.sidebar-backdrop.open { display: block; }
+
+/* ================================================================
+   CENTERED 3-COLUMN STICKY CSS GRID (Ultrawide -> Mobile)
+   ================================================================ */
+.layout {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding-top: var(--header-h);
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--toc-w);
+  align-items: start;
+}
+
+/* Left Sidebar — Sticky & seamless on desktop, smooth drawer on tablet/mobile */
+.sidebar {
+  position: sticky; top: var(--header-h);
+  height: calc(100vh - var(--header-h));
+  background: var(--sidebar-bg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 14px 52px 0;
+}
+.nav-group {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.nav-group:last-child { border-bottom: none; }
+.nav-group-title {
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 4px 12px 8px 22px;
+}
+.nav-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 14px 9px 22px;
+  border-radius: 0 16px 16px 0;
+  font-size: 14px; color: var(--ink-2); font-weight: 500;
+  line-height: 1.4; margin-bottom: 2px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.nav-item-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.nav-num {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--subtle); flex-shrink: 0; width: 20px;
+}
+.nav-item:hover { background: var(--surface); color: var(--ink); text-decoration: none; }
+.nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.nav-item.active .nav-num { color: var(--accent); font-weight: 700; }
+
+/* Main Content Area */
+.main-wrap {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  background: var(--bg);
+}
+.article {
+  width: 100%;
+  max-width: 880px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 38px 44px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.article > * { max-width: 100%; }
+
+/* Inline Collapsible TOC for Tablet / Mobile / Small Laptop (< 1220px) */
+.mobile-toc {
+  display: none;
+  margin: 0 0 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.mobile-toc > summary {
+  list-style: none; cursor: pointer;
+  padding: 12px 16px; min-height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13.5px; font-weight: 700; color: var(--ink);
+}
+.mobile-toc > summary::-webkit-details-marker { display: none; }
+.mobile-toc > summary::after { content: "展开 ⌄"; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+.mobile-toc[open] > summary::after { content: "收起 ⌃"; }
+.mobile-toc[open] > summary { border-bottom: 1px solid var(--border); }
+.mobile-toc ul {
+  list-style: none; margin: 0; padding: 8px 10px 10px;
+}
+.mobile-toc li a {
+  display: block; padding: 8px 10px; border-radius: 10px;
+  font-size: 13.5px; color: var(--ink-2); font-weight: 500;
+}
+.mobile-toc li a:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+
+/* Right "ON THIS PAGE" Sticky TOC */
+.toc {
+  position: sticky; top: var(--header-h);
+  height: calc(100vh - var(--header-h));
+  padding: 36px 0 40px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 13px;
+}
+.toc-title {
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 0 14px 10px;
+}
+.toc-list { list-style: none; margin: 0; padding: 0; }
+.toc-list li { margin: 0 0 2px; }
+.toc-list a {
+  display: block; padding: 7px 14px;
+  border-radius: 12px 0 0 12px;
+  color: var(--muted); line-height: 1.42; font-weight: 500;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.toc-list a:hover { color: var(--ink); background: var(--surface); text-decoration: none; }
+.toc-list a.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ================================================================
+   REACT.DEV HERO, BREADCRUMB & TYPOGRAPHY
+   ================================================================ */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 700; color: var(--accent);
+  text-transform: uppercase; letter-spacing: 0.04em;
+  margin-bottom: 10px;
+}
+.eyebrow::after { content: "›"; font-size: 15px; opacity: 0.7; }
+
+.article h1 {
+  margin: 0 0 18px;
+  font-size: clamp(26px, 3.2vw, 38px);
+  font-weight: 700;
+  line-height: 1.24; letter-spacing: -0.02em; color: var(--ink);
+}
+.lead {
+  font-size: clamp(15.5px, 1.4vw, 18px);
+  line-height: 1.74; color: var(--ink);
+  font-weight: 400; margin: 0 0 26px;
+}
+.meta-bar {
+  display: flex; flex-wrap: wrap; gap: 8px 20px;
+  padding: 14px 18px; margin-bottom: 28px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  font-size: 13.5px; color: var(--muted);
+}
+.meta-bar strong { color: var(--ink); font-weight: 600; }
+
+.article h2 {
+  margin: 52px 0 18px;
+  font-size: clamp(21px, 2.2vw, 26px);
+  font-weight: 700; letter-spacing: -0.015em;
+  color: var(--ink); line-height: 1.32;
+  scroll-margin-top: 84px;
+}
+.article h3 {
+  margin: 30px 0 12px;
+  font-size: 17.5px; font-weight: 700;
+  color: var(--ink); scroll-margin-top: 84px;
+}
+.article p { margin: 0 0 16px; color: var(--ink-2); }
+.article ul, .article ol { margin: 0 0 18px; padding-left: 24px; color: var(--ink-2); }
+.article li { margin-bottom: 7px; }
+strong { font-weight: 600; }
+.article h1 strong, .article h2 strong, .article h3 strong { font-weight: 700; }
+
+/* ================================================================
+   SIGNATURE REACT.DEV "YOU WILL LEARN" BOX (.chapter-box)
+   ================================================================ */
+.chapter-box {
+  margin: 24px 0 32px;
+  padding: 24px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-xs);
+}
+.cb-head {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 17.5px; font-weight: 700; color: var(--ink);
+  margin-bottom: 14px; letter-spacing: -0.01em;
+}
+.cb-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.cb-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 22px;
+}
+.cb-list li {
+  margin: 0; font-size: 14.5px; color: var(--ink-2); line-height: 1.6;
+  display: flex; align-items: flex-start; gap: 9px;
+}
+.cb-check {
+  flex: 0 0 18px; width: 18px; height: 18px; margin-top: 3px; color: var(--accent);
+}
+
+/* ================================================================
+   SIGNATURE REACT.DEV COLORED CALLOUT CARDS (Note / Pitfall / OK)
+   ================================================================ */
+.note {
+  margin: 24px 0 28px;
+  padding: 22px 26px;
+  background: var(--teal-bg);
+  border: 1px solid var(--teal-bd);
+  border-radius: 16px;
+  font-size: 14.8px; line-height: 1.75; color: var(--ink-2);
+}
+.note .note-title {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 700; color: var(--teal); margin-bottom: 8px; font-size: 16px;
+}
+.note .note-title::before {
+  content: "NOTE";
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  background: var(--teal); color: #FFFFFF;
+  padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em;
+}
+.note.is-warn { background: var(--amber-bg); border-color: var(--amber-bd); }
+.note.is-warn .note-title { color: var(--amber); }
+.note.is-warn .note-title::before { content: "PITFALL"; background: var(--amber); }
+
+.note.is-ok { background: var(--teal-bg); border-color: var(--teal-bd); }
+.note.is-ok .note-title { color: var(--teal); }
+.note.is-ok .note-title::before { content: "VERIFIED"; background: var(--teal); }
+
+/* ================================================================
+   KPI METRICS & NAVIGATION CARDS
+   ================================================================ */
+.metrics-row {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px; margin: 24px 0 34px;
+}
+.metric-cell {
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.metric-cell:hover {
+  transform: translateY(-2px); border-color: var(--accent-border); box-shadow: var(--shadow-sm);
+}
+.metric-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.metric-value { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.25; letter-spacing: -0.02em; }
+.metric-sub { font-size: 12.2px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+.card-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; margin: 20px 0 32px;
+}
+.doc-card {
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 22px 24px;
+  border: 1px solid var(--border); border-radius: 16px;
+  background: var(--card-bg); color: inherit; text-decoration: none;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.doc-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+  text-decoration: none;
+}
+.dc-kicker { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+.dc-title { font-size: 17px; font-weight: 700; color: var(--ink); margin: 0 0 8px; line-height: 1.38; }
+.dc-desc { font-size: 14px; color: var(--muted); margin: 0 0 16px; line-height: 1.64; }
+.dc-foot { font-size: 13.5px; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 5px; }
+
+/* ================================================================
+   CLEAN ZERO-OVERFLOW RESPONSIVE TABLES (Anti-Awkward-Wrap)
+   ================================================================ */
+.table-wrap {
+  width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  margin: 20px 0 28px;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--card-bg);
+  box-shadow: var(--shadow-xs);
+}
+table {
+  width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.65;
+  min-width: 580px;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  text-align: left; font-weight: 700; color: var(--ink);
+  padding: 13px 16px; border-bottom: 1px solid var(--border);
+  background: var(--surface); white-space: nowrap; font-size: 12.8px;
+}
+td {
+  padding: 13px 16px; border-bottom: 1px solid var(--border-soft);
+  vertical-align: top; color: var(--ink-2);
+}
+td code { white-space: nowrap; }
+td.col-nowrap, .nw { white-space: nowrap; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+/* ================================================================
+   SCENARIO-DRIVEN BENCHMARK STORY CARDS (Plain-Language, Zero-Wrap)
+   ================================================================ */
+.bench-stack {
+  display: flex; flex-direction: column; gap: 18px;
+  margin: 22px 0 26px;
+}
+.bench-card {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card-bg);
+  padding: 20px 22px 18px;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.bench-card:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm);
+}
+.bcard-top {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.bcard-scene {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-border);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-focus {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; color: var(--teal);
+  background: var(--teal-bg); border: 1px solid var(--teal-bd);
+  padding: 3px 11px; border-radius: 9999px; white-space: nowrap;
+}
+.bcard-title {
+  margin: 0 0 14px; font-size: 17px; font-weight: 700;
+  color: var(--ink); line-height: 1.42; letter-spacing: -0.01em;
+}
+.bcard-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch; gap: 12px;
+  margin-bottom: 15px;
+}
+.bcard-side {
+  border-radius: 14px; padding: 14px 16px;
+  display: flex; flex-direction: column; justify-content: center;
+  min-width: 0;
+}
+.bcard-side.is-before {
+  background: var(--surface); border: 1px solid var(--border);
+}
+.bcard-side.is-after {
+  background: var(--green-bg); border: 1px solid var(--green-bd);
+}
+.bcard-lbl {
+  font-size: 11.8px; font-weight: 700; color: var(--muted);
+  margin-bottom: 4px; white-space: nowrap;
+}
+.bcard-side.is-after .bcard-lbl { color: var(--green); }
+.bcard-val {
+  font-family: var(--sans);
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700; line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.bcard-side.is-before .bcard-val { color: var(--ink-2); }
+.bcard-side.is-after .bcard-val  { color: var(--green); }
+.bcard-sub {
+  font-size: 12.4px; color: var(--muted); margin-top: 5px; line-height: 1.45;
+}
+.bcard-side.is-after .bcard-sub { color: color-mix(in srgb, var(--green) 80%, var(--ink)); }
+.bcard-mid {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 0 4px; flex-shrink: 0;
+}
+.bcard-gain {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 5px 12px; border-radius: 9999px;
+  background: var(--accent); color: #FFFFFF;
+  font-size: 12.2px; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(201, 100, 66, 0.24);
+}
+.bcard-arrow {
+  font-size: 16px; color: var(--accent); font-weight: 700; line-height: 1;
+}
+.bcard-why {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 13px 16px;
+  margin-bottom: 13px;
+  font-size: 13.8px; line-height: 1.7; color: var(--ink-2);
+}
+.bcard-why-row { margin-bottom: 6px; }
+.bcard-why-row:last-child { margin-bottom: 0; }
+.bcard-why-row strong { color: var(--ink); font-weight: 700; }
+.bcard-facts {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px;
+}
+.bcard-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.2px; font-weight: 500; color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: 9999px;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.bcard-chip strong { color: var(--ink); font-weight: 700; }
+.bcard-chip.is-link {
+  color: var(--accent); background: var(--accent-soft-2); border-color: var(--accent-border);
+  font-weight: 600; text-decoration: none;
+}
+.bcard-chip.is-link:hover { background: var(--accent-soft); text-decoration: none; }
+.bench-raw-wrap { margin-top: 8px; margin-bottom: 28px; }
+.bench-raw-wrap .table-wrap { margin: 12px 0 4px; }
+
+/* Status Indicators */
+.status {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+.dot-red   { background: var(--red);    box-shadow: 0 0 0 3px var(--red-bg); }
+.dot-amber { background: var(--amber);  box-shadow: 0 0 0 3px var(--amber-bg); }
+.dot-green { background: var(--green);  box-shadow: 0 0 0 3px var(--green-bg); }
+.dot-blue  { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dot-gray  { background: var(--gray); }
+
+/* ================================================================
+   REACT.DEV SANDPACK-STYLE CODE & DARK LOG TERMINALS
+   ================================================================ */
+.code-block {
+  border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+  margin: 20px 0 26px; background: var(--card-bg); box-shadow: var(--shadow-sm);
+}
+.code-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+  font-size: 12.5px; color: var(--ink-2); font-family: var(--mono);
+  flex-wrap: nowrap;
+}
+.code-head > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.code-head-r { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.code-head a { font-family: var(--sans); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+pre.code-pre {
+  margin: 0; padding: 16px 20px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.72;
+  color: var(--ink); white-space: pre; background: var(--card-bg);
+}
+.d-del { display: block; background: var(--red-bg); color: var(--red); margin: 0 -20px; padding: 0 20px; border-left: 3px solid var(--red); }
+.d-add { display: block; background: var(--green-bg); color: var(--green); margin: 0 -20px; padding: 0 20px; border-left: 3px solid var(--green); }
+.d-cmt { color: var(--muted); }
+
+.log-block {
+  border: 1px solid #322F2B; border-radius: 16px; overflow: hidden;
+  margin: 18px 0 24px; background: var(--log-bg);
+  box-shadow: 0 8px 26px rgba(25, 25, 24, 0.14);
+}
+.log-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; background: var(--log-bar); border-bottom: 1px solid #36332E;
+  color: #D9D4C9; font-size: 12px; font-family: var(--mono);
+  flex-wrap: nowrap;
+}
+.term-dots { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; flex-shrink: 0; }
+.tdot { width: 10px; height: 10px; border-radius: 50%; background: #4E4A43; }
+.log-head-l {
+  display: flex; align-items: center; min-width: 0; flex: 1;
+  overflow: hidden; white-space: nowrap;
+}
+.log-head-l > span:last-child, .log-head > span:first-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.log-head-r { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.log-head a { color: #E89A7C; font-family: var(--sans); font-weight: 600; white-space: nowrap; font-size: 12.2px; }
+.copy-btn {
+  border: 1px solid #4E4A43; background: rgba(255,255,255,0.06); color: #EDEAE2;
+  border-radius: 9999px; padding: 4px 12px; font-size: 11.8px; cursor: pointer;
+  font-family: var(--sans); font-weight: 600; white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.copy-btn:hover { background: rgba(217, 119, 87, 0.22); border-color: #DF8161; color: #FFFFFF; }
+.code-block .copy-btn { border-color: var(--border-strong); background: var(--bg); color: var(--ink-2); }
+.code-block .copy-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+
+pre.log-pre {
+  margin: 0; padding: 16px 20px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  font-family: var(--mono); font-size: 12px; line-height: 1.72;
+  color: var(--log-ink); white-space: pre;
+}
+.hl-ok   { color: #7CD4A0; font-weight: 600; }
+.hl-err  { color: #F28B82; font-weight: 600; }
+.hl-warn { color: #F2C572; font-weight: 600; }
+.hl-key  { color: #E89A7C; font-weight: 600; }
+
+/* Paired Before (Problem) vs After (Fixed) Log Evidence Cards */
+.log-pair { display: flex; flex-direction: column; gap: 14px; margin: 14px 0 28px; }
+.log-case {
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--card-bg);
+  box-shadow: var(--shadow-xs);
+}
+.log-case.is-bad  { border-color: var(--red-bd); }
+.log-case.is-good { border-color: var(--green-bd); }
+.log-case .log-block {
+  margin: 0; border: none; border-radius: 0; box-shadow: none;
+}
+.lc-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--sans); font-size: 11px; font-weight: 700;
+  padding: 2px 9px; border-radius: 9999px; margin-right: 10px; flex-shrink: 0;
+}
+.log-case.is-bad  .lc-pill { background: var(--red); color: #FFFFFF; }
+.log-case.is-good .lc-pill { background: var(--green); color: #FFFFFF; }
+.lc-explain {
+  padding: 13px 18px; font-size: 13.5px; line-height: 1.66; color: var(--ink-2);
+  border-top: 1px solid var(--border);
+}
+.log-case.is-bad  .lc-explain { background: var(--red-bg); border-top-color: var(--red-bd); }
+.log-case.is-good .lc-explain { background: var(--green-bg); border-top-color: var(--green-bd); }
+.lc-explain-row { margin-bottom: 5px; }
+.lc-explain-row:last-child { margin-bottom: 0; }
+.lc-explain strong { color: var(--ink); font-weight: 700; }
+.log-case.is-bad  .lc-explain strong { color: var(--red); }
+.log-case.is-good .lc-explain strong { color: var(--green); }
+
+/* Elevated Diagram Card */
+.diagram {
+  margin: 26px 0 30px; padding: 24px;
+  border: 1px solid var(--border); border-radius: 16px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+html[data-theme="dark"] .diagram { background: #FAF9F5; }
+html[data-theme="dark"] .diagram figcaption { color: #57534E; border-top-color: #E6E2D8; }
+.diagram svg { width: 100%; min-width: 0; height: auto; display: block; }
+.diagram img { width: 100%; height: auto; display: block; border-radius: 10px; }
+.diagram figcaption {
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-soft);
+  font-size: 13px; color: var(--muted); line-height: 1.62;
+}
+
+/* ================================================================
+   HIERARCHICAL BUG CARDS (React.dev Expandable + Lavender Deep Dive)
+   ================================================================ */
+.bug-card {
+  border: 1px solid var(--border); border-radius: 16px; background: var(--card-bg);
+  margin-bottom: 16px; overflow: hidden; box-shadow: var(--shadow-xs);
+  scroll-margin-top: 84px;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.bug-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.bug-card[open] { border-color: var(--accent-border); box-shadow: var(--shadow-sm); }
+
+.bug-card > summary {
+  list-style: none; cursor: pointer; padding: 18px 22px; min-height: 56px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--card-bg);
+  transition: background 0.14s ease;
+}
+.bug-card > summary::-webkit-details-marker { display: none; }
+.bug-card > summary:hover { background: var(--surface); }
+.bug-card[open] > summary { background: var(--surface); border-bottom: 1px solid var(--border); }
+.bc-sum-main { min-width: 0; flex: 1; }
+.bc-top-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  font-size: 12.5px; color: var(--muted); margin-bottom: 6px;
+}
+.bc-id {
+  font-family: var(--mono); font-weight: 600; color: var(--accent);
+  background: var(--accent-soft); padding: 2px 10px; border-radius: 9999px;
+}
+.bc-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); line-height: 1.44; }
+.bc-chev {
+  flex: 0 0 auto; font-size: 13px; font-weight: 700; color: var(--accent);
+  background: var(--accent-soft); border-radius: 9999px; padding: 6px 16px;
+  transition: background 0.14s ease, color 0.14s ease; white-space: nowrap;
+}
+.bc-chev::after { content: " ⌄"; }
+.bug-card[open] .bc-chev { background: var(--accent); color: #FFFFFF; }
+html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
+.bug-card[open] .bc-chev::after { content: " ⌃"; }
+
+.bc-body { padding: 20px 22px 22px; }
+.bc-links {
+  display: flex; flex-wrap: wrap; gap: 8px 18px;
+  font-size: 13px; color: var(--muted); margin-bottom: 16px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border-soft);
+}
+.bc-links a { font-weight: 600; }
+
+.ba-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 14px;
+}
+.ba-box {
+  border-radius: 12px; padding: 13px 15px; border: 1px solid var(--border);
+  font-family: var(--mono); font-size: 12.2px; line-height: 1.62;
+  word-break: break-word;
+}
+.ba-box.is-before { background: var(--red-bg); border-color: var(--red-bd); color: var(--red); }
+.ba-box.is-after  { background: var(--green-bg); border-color: var(--green-bd); color: var(--green); }
+.ba-lbl {
+  font-family: var(--sans); font-size: 11.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px;
+  display: block;
+}
+
+.tri-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 14px;
+}
+.tri-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 13px 15px; font-size: 13.4px; line-height: 1.66; color: var(--ink-2);
+}
+.tri-box strong { display: block; font-size: 12.4px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
+
+/* Spacious 2-Row Bug Story Layout (Full-width Trigger Chain + 2-Col Impact/Fix) */
+.bug-story { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.bs-trigger {
+  background: var(--surface); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px; padding: 14px 17px;
+  font-size: 13.8px; line-height: 1.74; color: var(--ink-2);
+}
+.bs-trigger .bs-head {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12.8px; font-weight: 700; color: var(--accent); margin-bottom: 8px;
+}
+.bs-steps {
+  margin: 0; padding-left: 18px;
+}
+.bs-steps li { margin-bottom: 5px; }
+.bs-steps li:last-child { margin-bottom: 0; }
+.bs-steps strong { color: var(--ink); font-weight: 600; }
+.bs-pair {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.bs-box {
+  border-radius: 12px; padding: 13px 16px;
+  border: 1px solid var(--border); background: var(--surface);
+  font-size: 13.5px; line-height: 1.68; color: var(--ink-2);
+}
+.bs-box.is-impact { background: var(--amber-bg); border-color: var(--amber-bd); }
+.bs-box.is-fix    { background: var(--teal-bg);  border-color: var(--teal-bd); }
+.bs-box .bs-head {
+  display: block; font-size: 12.6px; font-weight: 700; color: var(--ink); margin-bottom: 6px;
+}
+.bs-box.is-impact .bs-head { color: var(--amber); }
+.bs-box.is-fix    .bs-head { color: var(--teal); }
+.bs-diff-link {
+  display: inline-block; margin-top: 7px; font-size: 12.6px; font-weight: 600;
+}
+
+/* Plain-language Business Scenario Box + Honest Severity Pill + Follow-up Audit Card */
+.sev-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.8px; font-weight: 700; line-height: 1.3;
+  padding: 2px 9px; border-radius: 9999px; border: 1px solid transparent;
+  white-space: nowrap;
+}
+.sev-pill.is-p0 { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+.sev-pill.is-p1 { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+.sev-pill.is-p2 { background: var(--surface-2); color: var(--muted); border-color: var(--border-strong); }
+
+.bs-scene {
+  background: var(--purple-bg); border: 1px solid var(--purple-bd);
+  border-left: 3px solid var(--purple);
+  border-radius: 12px; padding: 13px 17px;
+  font-size: 13.7px; line-height: 1.74; color: var(--ink-2);
+}
+.bs-scene .bs-head {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12.8px; font-weight: 700; color: var(--purple); margin-bottom: 6px;
+}
+.bs-scene strong { color: var(--ink); font-weight: 600; }
+
+.bs-extra {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px;
+  font-size: 13.4px; line-height: 1.68; color: var(--ink-2);
+}
+.bs-extra .bs-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  font-size: 13px; font-weight: 700; color: var(--ink);
+  margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border-soft);
+}
+.bs-extra p { margin: 0 0 10px; font-size: 13.4px; }
+.bs-extra .table-wrap { margin: 10px 0 4px; }
+.bs-extra .log-block { margin: 10px 0; }
+
+/* Testing Blind-Spot Postmortem Cards & One-Click Bug Jump Pills */
+.blind-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; margin: 18px 0 24px;
+}
+@media (max-width: 860px) {
+  .blind-grid { grid-template-columns: 1fr; }
+}
+.blind-card {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-top: 3px solid var(--accent); border-radius: 14px;
+  padding: 16px 18px; box-shadow: var(--shadow-xs);
+}
+.blind-card.is-silent { border-top-color: var(--purple); }
+.blind-card.is-mock   { border-top-color: var(--red); }
+.blind-card.is-scale  { border-top-color: var(--amber); }
+.blind-card.is-fault  { border-top-color: var(--teal); }
+.blind-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.blind-eyebrow {
+  font-size: 11.8px; font-weight: 700; letter-spacing: 0.02em;
+  color: var(--accent); text-transform: uppercase;
+}
+.blind-card.is-silent .blind-eyebrow { color: var(--purple); }
+.blind-card.is-mock   .blind-eyebrow { color: var(--red); }
+.blind-card.is-scale  .blind-eyebrow { color: var(--amber); }
+.blind-card.is-fault  .blind-eyebrow { color: var(--teal); }
+.blind-count {
+  font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+  color: var(--muted); background: var(--surface-2);
+  padding: 2px 9px; border-radius: 9999px;
+}
+.blind-title {
+  margin: 0; font-size: 15.6px; font-weight: 700; color: var(--ink); line-height: 1.42;
+}
+.blind-desc {
+  margin: 0; font-size: 13.4px; line-height: 1.7; color: var(--ink-2);
+}
+.blind-contrast {
+  display: grid; grid-template-columns: 1fr; gap: 6px;
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 10px; padding: 10px 12px; font-size: 12.8px; line-height: 1.62; color: var(--ink-2);
+}
+.blind-contrast strong { color: var(--ink); }
+.bug-jump-row {
+  display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 6px;
+  border-top: 1px dashed var(--border-soft);
+}
+.bug-jump {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; line-height: 1.3;
+  padding: 4px 10px; border-radius: 9999px;
+  background: var(--accent-soft-2); color: var(--accent);
+  border: 1px solid var(--accent-border);
+  text-decoration: none; transition: background 0.14s ease, transform 0.12s ease;
+}
+.bug-jump:hover {
+  background: var(--accent-soft); text-decoration: none; transform: translateY(-1px);
+}
+.bug-jump.is-p0 { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+.bug-jump.is-p1 { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+.bug-jump.is-p2 { background: var(--surface-2); color: var(--ink-2); border-color: var(--border-strong); }
+
+/* Visible Inline Log Attribute Glossary inside Bug Cards */
+.attr-gloss {
+  margin: 0 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.attr-gloss-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 15px;
+  background: color-mix(in srgb, var(--surface-2) 70%, var(--surface));
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 12.4px; font-weight: 700; color: var(--ink);
+}
+.attr-gloss-head span.ag-sub { font-weight: 500; color: var(--muted); font-size: 12px; }
+.attr-gloss-list {
+  list-style: none; margin: 0; padding: 8px 15px 10px;
+}
+.attr-gloss-list li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px; align-items: baseline;
+  padding: 6px 0; margin: 0;
+  border-bottom: 1px dashed var(--border-soft);
+  font-size: 13.2px; line-height: 1.62; color: var(--ink-2);
+}
+.attr-gloss-list li:last-child { border-bottom: none; }
+.attr-gloss-list code.ag-key {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  color: var(--accent); background: var(--accent-soft-2);
+  border: 1px solid var(--accent-border);
+  padding: 1px 8px; border-radius: 7px; white-space: nowrap;
+}
+.bug-card .log-pair { margin: 4px 0 14px; gap: 12px; }
+
+/* Level-3 Signature react.dev LAVENDER DEEP DIVE Drawer */
+.sub-anatomy {
+  border: 1px solid var(--purple-bd); border-radius: 14px; background: var(--purple-bg);
+  padding: 14px 18px; margin-top: 12px;
+}
+.sub-anatomy > summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 13.5px; font-weight: 700; color: var(--purple);
+}
+.sub-anatomy > summary::-webkit-details-marker { display: none; }
+.sub-anatomy > summary::before {
+  content: "DEEP DIVE";
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  background: var(--purple); color: #FFFFFF;
+  padding: 2px 9px; border-radius: 9999px; flex-shrink: 0;
+}
+.sub-anatomy[open] > summary {
+  margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--purple-bd);
+}
+.sub-anatomy ul { margin: 8px 0 0; padding-left: 20px; font-size: 13.3px; }
+.sub-anatomy li { margin-bottom: 6px; }
+
+/* Pill Filter Tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 22px; }
+.tab-btn {
+  border: 1px solid var(--border); background: var(--surface);
+  padding: 8px 15px; min-height: 36px; border-radius: 9999px;
+  font-size: 13.2px; font-weight: 600;
+  color: var(--ink-2); cursor: pointer; font-family: var(--sans);
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.tab-btn:hover { border-color: var(--accent-border); color: var(--accent); }
+.tab-btn.active {
+  background: var(--accent-soft); color: var(--accent);
+  border-color: var(--accent-border); font-weight: 700;
+}
+
+/* Bottom Prev / Next Chapter Cards */
+.pager {
+  margin-top: 60px; padding-top: 28px; border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+}
+.pager-card {
+  display: block; padding: 18px 22px; border: 1px solid var(--border);
+  border-radius: 16px; background: var(--card-bg); color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
+}
+.pager-card:hover {
+  border-color: var(--accent); background: var(--accent-soft-2);
+  transform: translateY(-1px); text-decoration: none;
+}
+.pager-card.is-next { text-align: right; }
+.pager-dir {
+  display: block; font-size: 12px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;
+}
+.pager-lbl { font-size: 16px; font-weight: 700; color: var(--accent); }
+
+/* ================================================================
+   REACT.DEV ⌘K SEARCH MODAL
+   ================================================================ */
+.search-modal {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  display: none; align-items: flex-start; justify-content: center;
+  padding: min(80px, 10vh) 16px 20px;
+}
+.search-modal.open { display: flex; }
+.sm-dialog {
+  width: 100%; max-width: 600px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+.sm-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.sm-input {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  font-family: var(--sans); font-size: 15.5px; color: var(--ink);
+}
+.sm-results { max-height: 62vh; overflow-y: auto; padding: 10px; }
+.sm-item {
+  display: block; padding: 12px 14px; border-radius: 12px;
+  color: var(--ink); text-decoration: none; margin-bottom: 4px;
+  transition: background 0.1s ease;
+}
+.sm-item:hover { background: var(--accent-soft); text-decoration: none; }
+.sm-item-t { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+.sm-item:hover .sm-item-t { color: var(--accent); }
+.sm-item-s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.sm-empty { padding: 26px; text-align: center; color: var(--muted); font-size: 14px; }
+
+/* ================================================================
+   5-TIER RESPONSIVE BREAKPOINTS (4K -> Desktop -> Laptop -> Tablet -> Mobile)
+   ================================================================ */
+
+/* 1. Large / Ultrawide Monitors (>= 1600px) */
+@media (min-width: 1600px) {
+  :root { --sidebar-w: 292px; --toc-w: 256px; }
+  .article { max-width: 920px; padding: 44px 52px 112px; }
+}
+
+/* 2. Small Laptop / Windows 125%-150% Scaling (961px - 1220px) */
+@media (max-width: 1220px) {
+  :root { --sidebar-w: 248px; }
+  .layout { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+  .toc { display: none; }
+  .mobile-toc { display: block; }
+  .article { padding: 32px 32px 88px; }
+  .header-right a { padding: 6px 11px; font-size: 13.5px; }
+}
+
+/* 3. Tablet & Narrow Split-Screen (641px - 960px) */
+@media (max-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .menu-btn { display: inline-flex; }
+  .header-right a { display: none; }
+  .sidebar {
+    position: fixed; top: var(--header-h); bottom: 0; left: 0;
+    width: min(300px, 84vw); height: calc(100vh - var(--header-h));
+    z-index: 85;
+    transform: translateX(-104%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+    border-right: 1px solid var(--border);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .article { padding: 26px 24px 80px; }
+  .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cb-list, .card-grid, .ba-grid, .tri-grid, .bs-pair { grid-template-columns: 1fr; }
+}
+
+/* 4. Mobile Phones (<= 640px: iPhone SE 375px / iPhone Pro 390px / Android 360px) */
+@media (max-width: 640px) {
+  :root { --header-h: 58px; }
+  html { font-size: 15px; }
+  .header-inner { padding: 0 12px; gap: 8px; width: 100%; }
+  .brand { font-size: 15px; gap: 7px; }
+  .brand-atom { width: 26px; height: 26px; }
+  .brand-ver { display: none; }
+  .search-trigger {
+    min-width: 0; flex: 0 0 40px; width: 40px; height: 40px;
+    padding: 0; justify-content: center; margin-left: auto;
+  }
+  .search-trigger .st-text, .search-trigger .st-keys { display: none; }
+  .article { padding: 18px 16px calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .chapter-box { padding: 16px 16px; }
+  .note { padding: 16px 16px; }
+  .meta-bar { padding: 12px 14px; font-size: 12.8px; gap: 6px 14px; }
+  .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .metric-cell { padding: 13px; }
+  .metric-value { font-size: 16.5px; }
+  .diagram { padding: 12px; }
+  .bench-card { padding: 15px 15px 14px; }
+  .bcard-title { font-size: 15.5px; }
+  .bcard-compare { grid-template-columns: 1fr; gap: 8px; }
+  .bcard-mid { flex-direction: row; justify-content: flex-start; padding: 2px 0; }
+  .bcard-arrow { transform: rotate(90deg); }
+  .bcard-val { font-size: 20px; }
+  .bcard-chip { white-space: normal; line-height: 1.4; }
+  .attr-gloss-list li { grid-template-columns: 1fr; gap: 3px; }
+  .attr-gloss-list code.ag-key { justify-self: start; white-space: normal; }
+  table { min-width: 480px; font-size: 12.8px; }
+  .bug-card > summary {
+    padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 10px;
+  }
+  .bc-chev { align-self: flex-start; }
+  .bc-body { padding: 16px; }
+  .log-head, .code-head { padding: 9px 12px; }
+  pre.log-pre, pre.code-pre { padding: 13px 14px; font-size: 11.4px; }
+  .pager { grid-template-columns: 1fr; gap: 12px; }
+  .pager-card.is-next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="打开导航菜单">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <a class="brand" href="../">
+        <svg class="brand-atom" viewBox="-12 -12 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <circle cx="0" cy="0" r="2.2" fill="currentColor"/>
+  <g stroke="currentColor" stroke-width="1.25" fill="none">
+    <ellipse rx="10" ry="4.2"/>
+    <ellipse rx="10" ry="4.2" transform="rotate(60)"/>
+    <ellipse rx="10" ry="4.2" transform="rotate(120)"/>
+  </g>
+</svg>
+        <span>Ascend KV</span>
+      </a>
+      <span class="brand-ver">v3.3</span>
+    </div>
+
+    <button class="search-trigger" id="openSearchBtn" type="button" aria-label="搜索文档">
+      <span class="st-left">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="st-text">搜索需求、Bug、日志字段...</span>
+      </span>
+      <span class="st-keys"><span class="kbd">⌘</span><span class="kbd">K</span></span>
+    </button>
+
+    <nav class="header-right">
+      <a href="../">总览</a>
+      <a href="../req-01-l2-affinity/">L2 亲和</a>
+      <a href="../req-02-kv-migration/" class="is-current">KV 迁移</a>
+      <a href="../optional-fixes/">公共池</a>
+      <a href="../glossary/">术语</a>
+      <button class="icon-btn" id="themeToggle" type="button" title="切换浅色/深色主题" aria-label="切换浅色/深色主题">
+        <svg id="themeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-item" href="../"><span class="nav-item-l"><span class="nav-num">01</span><span>项目概览与架构</span></span></a><a class="nav-item" href="../glossary/"><span class="nav-item-l"><span class="nav-num">02</span><span>核心术语与指标表</span></span></a></div><div class="nav-group"><div class="nav-group-title">一、已合入 PR 验证与 Bug 修复</div><a class="nav-item" href="../req-01-l2-affinity/"><span class="nav-item-l"><span class="nav-num">03</span><span>L2 KV 亲和调度</span></span></a></div><div class="nav-group"><div class="nav-group-title">二、既有方案跟踪与重构新方案</div><a class="nav-item" href="../req-02-kv-migration/"><span class="nav-item-l"><span class="nav-num">04</span><span>KV 缓存迁移与缩容</span></span></a><a class="nav-item active" href="../req-02-kv-migration-experiments/"><span class="nav-item-l"><span class="nav-num">05</span><span>缩容迁移全实验手册</span></span></a></div><div class="nav-group"><div class="nav-group-title">跨特性公共问题库</div><a class="nav-item" href="../optional-fixes/"><span class="nav-item-l"><span class="nav-num">06</span><span>上游已知问题与可选修复</span></span></a></div><div class="nav-group"><div class="nav-group-title">三、未合入的新需求与新方案</div><a class="nav-item" href="../req-03-d11-virtual-clock/"><span class="nav-item-l"><span class="nav-num">07</span><span>高并发虚拟时钟调度</span></span></a><a class="nav-item" href="../l2-affinity/bug-d11-overload-thrash/"><span class="nav-item-l"><span class="nav-num">08</span><span>案例分析：过载抖动排查</span></span></a><a class="nav-item" href="../req-04-e08-d02-hot-shield/"><span class="nav-item-l"><span class="nav-num">09</span><span>热前缀防惊群与热保护</span></span></a><a class="nav-item" href="../req-05-d01-d05-queue-gate/"><span class="nav-item-l"><span class="nav-num">10</span><span>短请求分流与队列门控</span></span></a><a class="nav-item" href="../req-06-v41-smallblock-turbo/"><span class="nav-item-l"><span class="nav-num">11</span><span>V4.1 超小块传输加速</span></span></a><a class="nav-item" href="../req-07-tiered-l2-topo/"><span class="nav-item-l"><span class="nav-num">12</span><span>超节点分级拓扑选宿</span></span></a><a class="nav-item" href="../req-08-e07-zmq-events/"><span class="nav-item-l"><span class="nav-num">13</span><span>ZMQ 因果事件与批合并</span></span></a><a class="nav-item" href="../req-09-pool-guard-suite/"><span class="nav-item-l"><span class="nav-num">14</span><span>存储池准入与坏块防护</span></span></a><a class="nav-item" href="../req-10-r01-agent-hint/"><span class="nav-item-l"><span class="nav-num">15</span><span>Agent 软锁高并发优化</span></span></a><a class="nav-item" href="../req-11-vllm-ascend-g7/"><span class="nav-item-l"><span class="nav-num">16</span><span>vllm-ascend 协议适配</span></span></a><a class="nav-item" href="../req-12-3gen-stress-redlines/"><span class="nav-item-l"><span class="nav-num">17</span><span>三代昇腾压测基准与红线</span></span></a></div>
+  </aside>
+
+  <div class="main-wrap">
+    <main class="article">
+      <details class="mobile-toc"><summary>本页目录（16 节）</summary><ul><li><a href="#overview">1. 全部实验速查总表 (11)</a></li><li><a href="#trigger-taxonomy">2. 四类缩容触发手法口径</a></li><li><a href="#full-evidence-c1-c5">3. 6 件套 debug 实验详述</a></li><li><a href="#exp-c1">　EXP-C1 控制面+SIGTERM</a></li><li><a href="#exp-c2">　EXP-C2 5 合 1 数据面边界</a></li><li><a href="#exp-c3">　EXP-C3 高水位+满池零余量</a></li><li><a href="#exp-c4">　EXP-C4 双容器真 vLLM 闭环</a></li><li><a href="#exp-c5">　EXP-C5 A5 UB/URMA 与 ABI</a></li><li><a href="#exp-c0">　EXP-C0 K8s 探活（暂缓）</a></li><li><a href="#historical-experiments">4. 16-Bug 基准与跨机实战</a></li><li><a href="#exp-m1">　EXP-M1 16-Bug 双臂基准</a></li><li><a href="#exp-x1">　EXP-X1 A5 14 卡跨机 (#71)</a></li><li><a href="#exp-x2">　EXP-X2 A2 16 卡容灾 (#64)</a></li><li><a href="#exp-x3">　EXP-X3 D08/E06 (#53)</a></li><li><a href="#hist-bigexp">　4.2 前置 BIG-EXP-1~6</a></li><li><a href="#reverse-matrix">5. 反向速查矩阵 (22 缺陷)</a></li></ul></details>
+      
+<style>
+/* Experiments Handbook Scoped Components (harmonized with Claude Warm + React.dev shell) */
+.exp-meta-strip {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px; margin: 0 0 14px;
+}
+@media (max-width: 720px) { .exp-meta-strip { grid-template-columns: 1fr; } }
+.exp-kv {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 11px 14px; font-size: 13px; line-height: 1.58; color: var(--ink-2);
+  word-break: break-word;
+}
+.exp-kv.is-path { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent-soft) 36%, var(--card-bg)); }
+.exp-kv.is-trigger { border-left: 3px solid var(--teal); background: color-mix(in srgb, var(--teal-bg) 60%, var(--card-bg)); }
+.exp-kv-lbl {
+  display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.03em; color: var(--muted); margin-bottom: 4px;
+}
+.exp-kv.is-path .exp-kv-lbl { color: var(--accent); }
+.exp-kv.is-trigger .exp-kv-lbl { color: var(--teal); }
+.exp-kv code { font-size: 12px; word-break: break-all; }
+
+.trig-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 700; line-height: 1.3;
+  padding: 2px 9px; border-radius: 9999px; border: 1px solid transparent; white-space: nowrap;
+}
+.trig-badge.is-api     { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+.trig-badge.is-client  { background: var(--teal-bg); color: var(--teal); border-color: var(--teal-bd); }
+.trig-badge.is-vllm    { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-bd); }
+.trig-badge.is-unit    { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+.trig-badge.is-k8s     { background: var(--surface-2); color: var(--muted); border-color: var(--border-strong); }
+
+.bug-jump.is-issue {
+  background: var(--teal-bg); color: var(--teal); border-color: var(--teal-bd);
+}
+.bug-jump.is-issue:hover { background: color-mix(in srgb, var(--teal-bg) 70%, var(--teal-bd)); }
+
+.exp-steps {
+  margin: 0 0 14px; padding: 13px 16px 13px 34px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  font-size: 13.4px; line-height: 1.72; color: var(--ink-2);
+}
+.exp-steps li { margin-bottom: 6px; }
+.exp-steps li:last-child { margin-bottom: 0; }
+.exp-steps strong { color: var(--ink); }
+
+.exp-cfg-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px; margin: 0 0 14px;
+}
+@media (max-width: 860px) { .exp-cfg-grid { grid-template-columns: 1fr; } }
+.exp-cfg-box {
+  border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  background: var(--log-bg); color: var(--log-ink);
+}
+.exp-cfg-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 12px; background: var(--log-bar); border-bottom: 1px solid rgba(255,255,255,0.08);
+  font-family: var(--mono); font-size: 11.5px; color: #D6D1C4;
+}
+.exp-cfg-pre {
+  margin: 0; padding: 11px 13px; overflow-x: auto;
+  font-family: var(--mono); font-size: 11.6px; line-height: 1.56; color: var(--log-ink);
+  white-space: pre;
+}
+
+.exp-cmd-bar {
+  margin: 0 0 14px; border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden; background: var(--log-bg);
+}
+.exp-cmd-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 12px; background: var(--log-bar);
+  font-size: 11.5px; font-weight: 600; color: #CFC9BC;
+}
+.exp-cmd-pre {
+  margin: 0; padding: 10px 13px; overflow-x: auto;
+  font-family: var(--mono); font-size: 11.6px; line-height: 1.54; color: #E8E3D8;
+  white-space: pre;
+}
+
+.exp-section-head {
+  font-size: 12.6px; font-weight: 700; color: var(--ink);
+  margin: 12px 0 7px; display: flex; align-items: center; gap: 7px;
+}
+.exp-section-head .num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 9999px;
+  background: var(--accent-soft); color: var(--accent);
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+}
+
+.exp-toolbar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  margin: 12px 0 18px;
+}
+.exp-action-btn {
+  border: 1px solid var(--border-strong); background: var(--card-bg); color: var(--ink);
+  border-radius: 9999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease;
+}
+.exp-action-btn:hover { background: var(--surface); border-color: var(--accent); color: var(--accent); }
+
+.rev-search-wrap {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 12px 0 14px; padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+}
+.rev-search-input {
+  flex: 1 1 240px; min-width: 180px; padding: 7px 12px;
+  border: 1px solid var(--border-strong); border-radius: 9px;
+  background: var(--card-bg); color: var(--ink); font-size: 13.5px; outline: none;
+}
+.rev-search-input:focus { border-color: var(--accent); }
+.rev-count { font-size: 12.5px; color: var(--muted); font-family: var(--mono); }
+
+.trig-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px; margin: 16px 0 22px;
+}
+@media (max-width: 820px) { .trig-grid { grid-template-columns: 1fr; } }
+.trig-card {
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px;
+  padding: 15px 17px; box-shadow: var(--shadow-xs);
+}
+.trig-card h4 { margin: 8px 0 6px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.trig-card p { margin: 0 0 8px; font-size: 13.2px; line-height: 1.65; color: var(--ink-2); }
+.trig-card .trig-exps { font-size: 12.4px; color: var(--muted); }
+</style>
+
+    <div class="hero">
+      <div class="hero-kicker">REQ-02 · 缩容迁移实机实验总手册与跳板机现场索引</div>
+      <h1>KV 缓存迁移与缩容：全部实验详述、配置原件、触发手法与 Issue 映射</h1>
+      <p class="hero-lead">
+        一页看清我们围绕 <code>MindIE-Motor PR #1622 / #1847</code> 与 <code>Ascend/memcache</code> 开展的<strong>全部真实硬件实验</strong>：每个实验落在跳板机哪个相对目录、用了什么真实配置、到底用什么手法触发缩容、一步步怎么做出来的、以及复现了哪些 Bug 与 GitCode Issue。<strong>如果只想用最少实验一网打尽全部 22 项缺陷，直接看推荐最小集（<code>EXP-C1 ~ C5</code> + <code>EXP-M1</code>）。</strong>
+      </p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-lbl">推荐最小集（多合一）</div>
+        <div class="kpi-val">5 + 1 组</div>
+        <div class="kpi-sub"><code>C1–C5</code> 6 件套 debug + <code>M1</code> 双臂基准覆盖 22/22 缺陷</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">未截断 debug 现场体量</div>
+        <div class="kpi-val">&gt;183 MB</div>
+        <div class="kpi-sub">单包 <code>full_evidence_bundle.tar.gz</code>（含 8.37MB meta + 153MB plog）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">覆盖缺陷与独立工单</div>
+        <div class="kpi-val">22 项 / 25 单</div>
+        <div class="kpi-sub">16 历史 + 3 跨机 + 3 新边界（<code>#71/#64/#53/#5–#10/#13–#28</code>）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">触发口径透明度</div>
+        <div class="kpi-val">100% 如实</div>
+        <div class="kpi-sub">严格区分 <code>kubectl scale</code> / <code>DecommissionClient</code> / REST API / <code>SIGKILL</code></div>
+      </div>
+    </div>
+
+    <div class="callout is-tip">
+      <strong>💡 给研发 / 评审者的最快用法（最少实验看全所有 Bug）：</strong>
+      不必翻完历史十几场实验——只要按 <strong>「2026-12-21 五组多合一 6 件套（<code>EXP-C1 ~ C5</code>）」</strong> 外加 <strong>「16-Bug 一键双臂套件（<code>EXP-M1</code>）」</strong>，就能拿到全部 <strong>22 项缺陷</strong>（含最新 3 个上游边界坑）的未截断 <code>debug</code> <code>mmc-meta.log</code>、<code>mmc-local-*.log</code>、<code>vllm_inst*.log</code>、<code>http_drain_trace.jsonl</code> 与容器 <code>plog</code>。需要查某一个具体 Bug 时，可直接跳到页尾 <a href="#reverse-matrix"><strong>第 5 节 · 反向速查矩阵</strong></a>。
+    </div>
+
+    <h2 id="overview">1. 全部实验速查总表（跳板机目录 × 触发手法 × 复现 Issue）</h2>
+    <div class="tabs" id="exp-overview-tabs">
+      <button class="tab-btn active" type="button" onclick="filterExpRows('ALL', this)">全部实验 (11)</button>
+      <button class="tab-btn" type="button" onclick="filterExpRows('full6', this)">★ 2026-12-21 6 件套 debug (C1–C5)</button>
+      <button class="tab-btn" type="button" onclick="filterExpRows('xnode', this)">跨机与 D08 旗舰实战 (#71/#64/#53)</button>
+      <button class="tab-btn" type="button" onclick="filterExpRows('unit16', this)">16-Bug 双臂基准 (#13–#28)</button>
+      <button class="tab-btn" type="button" onclick="filterExpRows('hist', this)">K8s 探活 (C0) 与 BIG-EXP-1~6</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="exp-overview-table">
+        <thead>
+          <tr>
+            <th style="width:13%">实验编号</th>
+            <th style="width:15%">硬件与规模</th>
+            <th style="width:18%">缩容触发手法</th>
+            <th style="width:27%">跳板机精确相对路径</th>
+            <th style="width:27%">复现的 Bug 与对应 Issue</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-grp="full6">
+            <td><a href="#exp-c1"><strong><code>EXP-C1</code></strong></a><br/>控制面 + SIGTERM</td>
+            <td>A3 4-Die<br/><code>host_shm</code></td>
+            <td><span class="trig-badge is-client">DecommissionClient + SIGTERM</span></td>
+            <td><code>work/kv-migration-pr1622/full_evidence_2026-12-21/C1_controlplane_prestop_sigterm/132016_a3-01_c1_prestop_sigterm_arm1_vs_arm2/</code></td>
+            <td><code>BUG-01/03/06/07/08</code> · <a href="https://gitcode.com/aower/agent-bridge/issues/13" target="_blank">#13</a> <a href="https://gitcode.com/aower/agent-bridge/issues/18" target="_blank">#18</a> <a href="https://gitcode.com/aower/agent-bridge/issues/19" target="_blank">#19</a> <a href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank">#20</a></td>
+          </tr>
+          <tr data-grp="full6">
+            <td><a href="#exp-c2"><strong><code>EXP-C2</code></strong></a><br/>5 合 1 数据面边界</td>
+            <td>A3 4-Die<br/><code>host_shm</code></td>
+            <td><span class="trig-badge is-api">REST API + Barrier + /cancel + kill -9</span></td>
+            <td><code>work/kv-migration-pr1622/full_evidence_2026-12-21/C2_dataplane_concurrent_timeout_cancel/132304_a3-01_c2_5cases_debug_full_logs/</code></td>
+            <td><code>XNODE-01</code> · <code>#772</code> · <strong><code>EDGE-DUP</code></strong> · <strong><code>EDGE-KILL</code></strong> · <code>BUG-02/13/14</code> · <a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">#71</a> <a href="https://gitcode.com/aower/agent-bridge/issues/14" target="_blank">#14</a></td>
+          </tr>
+          <tr data-grp="full6">
+            <td><a href="#exp-c3"><strong><code>EXP-C3</code></strong></a><br/>高水位 + 98.4% 满池</td>
+            <td>A3 4-Die<br/><code>host_shm</code></td>
+            <td><span class="trig-badge is-api">REST API vs DecommissionClient</span></td>
+            <td><code>work/kv-migration-pr1622/full_evidence_2026-12-21/C3_high_watermark_and_zero_headroom/131023_a3-01_c3_high_watermark_and_zero_headroom_debug/</code></td>
+            <td><strong><code>EDGE-ZERO</code></strong> (58/64 误记 skipped) · <code>BUG-06/13/14</code> · <a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">#71</a> <a href="https://gitcode.com/aower/agent-bridge/issues/8" target="_blank">#8</a> <a href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank">#25</a></td>
+          </tr>
+          <tr data-grp="full6">
+            <td><a href="#exp-c4"><strong><code>EXP-C4</code></strong></a><br/>双容器真 vLLM 闭环</td>
+            <td>A3 4-Die (2×TP2)<br/><code>device_sdma</code></td>
+            <td><span class="trig-badge is-vllm">真 vllm serve + Drain + SIGTERM/SIGKILL</span></td>
+            <td><code>work/kv-migration-pr1622/full_evidence_2026-12-21/C4_live_vllm_real_drain_and_sigkill/135837_a3-02_c4_live_vllm_real_drain_vs_sigkill/</code></td>
+            <td><code>170/170</code> 真搬迁 + <code>98.90%</code> Prometheus 命中 · <code>BUG-08/15</code> · <a href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank">#20</a> <a href="https://gitcode.com/aower/agent-bridge/issues/27" target="_blank">#27</a> <a href="https://gitcode.com/aower/agent-bridge/issues/64" target="_blank">#64</a></td>
+          </tr>
+          <tr data-grp="full6">
+            <td><a href="#exp-c5"><strong><code>EXP-C5</code></strong></a><br/>A5 UB/URMA 与 ABI</td>
+            <td>A5 双机 (各 2 卡)<br/><code>URMA / TCP</code></td>
+            <td><span class="trig-badge is-api">A5 实机初始化 + 跨机建池</span></td>
+            <td><code>work/kv-migration-pr1622/full_evidence_2026-12-21/C5_a5_ub_urma_topology_and_version/130504_a5-01_a5-02_c5_a5_bug16_urma_vs_tcp_debug/</code></td>
+            <td><code>BUG-16</code> · <code>XNODE-02/03</code> · <a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank">#71</a> <a href="https://gitcode.com/aower/agent-bridge/issues/28" target="_blank">#28</a></td>
+          </tr>
+          <tr data-grp="unit16">
+            <td><a href="#exp-m1"><strong><code>EXP-M1</code></strong></a><br/>16-Bug 双臂基准</td>
+            <td>A5 &amp; A3 双代容器<br/>Arm1 vs Arm2</td>
+            <td><span class="trig-badge is-unit">双臂复现脚本 + Live HTTP + 247 pytest</span></td>
+            <td><code>work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/</code> · <code>.../A5_a5-02_stage1_16bugs/</code> · <code>.../A3_a3-02_motor12_and_live_drain/</code></td>
+            <td><strong><code>BUG-01 ~ BUG-16</code> 全部 16 项</strong> · <a href="https://gitcode.com/aower/agent-bridge/issues/13" target="_blank">#13</a>–<a href="https://gitcode.com/aower/agent-bridge/issues/28" target="_blank">#28</a></td>
+          </tr>
+          <tr data-grp="xnode">
+            <td><a href="#exp-x1"><strong><code>EXP-X1</code></strong></a><br/>A5 14 卡跨机配对</td>
+            <td>A5 2 节点 14 卡<br/><code>112 GiB</code> 池</td>
+            <td><span class="trig-badge is-api">REST Drain + Barrier(2) 并发</span></td>
+            <td><code>work/kv-migration-pr1622/2026-12-20/A5_2node_a5-01_a5-02_urma_scalein/{170402,171139,171644}/</code></td>
+            <td><strong><code>XNODE-01/02/03</code></strong> · <code>0.754s</code> 跨机零损 · <a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank"><strong>Issue #71</strong></a></td>
+          </tr>
+          <tr data-grp="xnode">
+            <td><a href="#exp-x2"><strong><code>EXP-X2</code></strong></a><br/>A2 16 卡跨机容灾</td>
+            <td>A2 2 节点 16 卡<br/><code>128 GiB</code> 100GbE</td>
+            <td><span class="trig-badge is-vllm">真 vllm serve 切流 + 整机 kill -9</span></td>
+            <td><code>work/kv-migration-pr1622/2026-12-20/A2_2node_16card_xnode_128gb_drain_v2/155611/</code></td>
+            <td><code>BUG-08</code> 护盾 8/8 零中断 · 115K <code>4.09×</code> · <a href="https://gitcode.com/aower/agent-bridge/issues/64" target="_blank"><strong>Issue #64</strong></a></td>
+          </tr>
+          <tr data-grp="xnode">
+            <td><a href="#exp-x3"><strong><code>EXP-X3</code></strong></a><br/>D08/E06 13-Patch</td>
+            <td>A3 ARM64<br/>74.98 MB <code>.so</code></td>
+            <td><span class="trig-badge is-api">紧窗口热链排空 A/B</span></td>
+            <td><code>work/kv-migration-pr1622/2026-12-20/A3_a3-03_d08_hotness_drain_ab/143544/</code> · <code>.../A3_a3-03_e06_checksum_12patch_ab/145859/</code></td>
+            <td><code>BUG-13</code> 紧窗口热链留存 <code>158.7×</code> · CRC32C <code>136.98 GB/s</code> · <a href="https://gitcode.com/aower/agent-bridge/issues/53" target="_blank"><strong>Issue #53</strong></a></td>
+          </tr>
+          <tr data-grp="hist">
+            <td><a href="#exp-c0"><strong><code>EXP-C0</code></strong></a><br/>K8s 探活（暂缓）</td>
+            <td>真实 K8s 集群<br/><code>kv-mig-k8s-e2e</code></td>
+            <td><span class="trig-badge is-k8s">K8s Deployment + CoreDNS + PreStop</span></td>
+            <td><code>work/kv-migration-pr1622/full_evidence_2026-12-21/C0_k8s_real_kubectl_scale/125112_a3-01_a5-01_k8s_cluster_probe/</code></td>
+            <td>K8s RBAC/CoreDNS/MetaService Pod Ready 留档 · <code>BUG-03/07/09</code></td>
+          </tr>
+          <tr data-grp="hist">
+            <td><a href="#hist-bigexp"><strong><code>BIG-EXP-1~6</code></strong></a><br/>前置 6 场大型实战</td>
+            <td>A5 / A3<br/>4–8 卡实机</td>
+            <td><span class="trig-badge is-client">DecommissionClient / REST / vLLM</span></td>
+            <td><code>work/kv-migration-pr1622/2026-12-19/</code>（详见第 4.2 节逐场精确目录）</td>
+            <td><code>BUG-02/08/13/14</code> 大流量前导实证 · <a href="https://gitcode.com/aower/agent-bridge/issues/5" target="_blank">#5</a>–<a href="https://gitcode.com/aower/agent-bridge/issues/10" target="_blank">#10</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="trigger-taxonomy">2. 缩容触发手法精确口径（4 类手法绝不混淆）</h2>
+    <p>
+      研发复核缩容问题时最关心两个问题：<strong>“你是用 <code>kubectl scale</code> 触发的，还是直接调 API 触发的？”</strong>以及<strong>“源进程到底有没有收到真实的 <code>SIGTERM</code> / <code>SIGKILL</code>？”</strong> 下图和四张卡片把全部实验的精确切入点彻底摊平：
+    </p>
+    
+    <figure class="diagram">
+      <svg viewBox="0 0 920 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="四类缩容触发手法与生产调用链映射">
+        <defs>
+          <marker id="arrE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#C96442"/>
+          </marker>
+          <marker id="arrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#2F6F55"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="920" height="270" rx="14" fill="#FAF9F5"/>
+        <text x="24" y="30" font-family="Plus Jakarta Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#191918">生产缩容完整链路 vs 各实验精确切入点（一眼看清“谁触发了哪一层”）</text>
+
+        <!-- Main production chain -->
+        <rect x="24" y="54" width="144" height="62" rx="10" fill="#F2EFE9" stroke="#D5CFC2" stroke-width="1.5"/>
+        <text x="96" y="79" text-anchor="middle" font-size="12.5" font-weight="700" fill="#191918">K8s Control Plane</text>
+        <text x="96" y="99" text-anchor="middle" font-size="11" fill="#6B6860">kubectl scale / HPA</text>
+
+        <line x1="168" y1="85" x2="202" y2="85" stroke="#C96442" stroke-width="1.8" marker-end="url(#arrE)"/>
+
+        <rect x="206" y="54" width="176" height="62" rx="10" fill="#EEF6F1" stroke="#C7E2D4" stroke-width="1.5"/>
+        <text x="294" y="79" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2F6F55">Motor PreStop + Client</text>
+        <text x="294" y="99" text-anchor="middle" font-size="10.8" fill="#3D3C38">StorageDecommissionClient</text>
+
+        <line x1="382" y1="85" x2="416" y2="85" stroke="#C96442" stroke-width="1.8" marker-end="url(#arrE)"/>
+
+        <rect x="420" y="54" width="184" height="62" rx="10" fill="#F9EAE4" stroke="#EBC4B5" stroke-width="1.5"/>
+        <text x="512" y="79" text-anchor="middle" font-size="12.5" font-weight="700" fill="#C96442">MemCache MetaService</text>
+        <text x="512" y="99" text-anchor="middle" font-size="10.8" fill="#3D3C38">POST /api/v1/drain_jobs</text>
+
+        <line x1="604" y1="85" x2="638" y2="85" stroke="#C96442" stroke-width="1.8" marker-end="url(#arrE)"/>
+
+        <rect x="642" y="54" width="254" height="62" rx="10" fill="#F5F1FA" stroke="#E1D5F2" stroke-width="1.5"/>
+        <text x="769" y="79" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6A4C93">LocalService + Live vLLM</text>
+        <text x="769" y="99" text-anchor="middle" font-size="10.8" fill="#3D3C38">SDMA/URMA/TCP 搬迁 · SIGTERM/SIGKILL</text>
+
+        <!-- Injection callouts below each layer -->
+        <line x1="96" y1="146" x2="96" y2="120" stroke="#78746B" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <rect x="24" y="148" width="144" height="96" rx="10" fill="#FFFFFF" stroke="#D5CFC2" stroke-width="1.2"/>
+        <text x="36" y="169" font-size="11.5" font-weight="700" fill="#6B6860">手法 D · K8s 探活</text>
+        <text x="36" y="188" font-size="11" fill="#3D3C38">EXP-C0 (已暂缓)</text>
+        <text x="36" y="206" font-size="10.5" fill="#6B6860">实测 MetaService Pod</text>
+        <text x="36" y="222" font-size="10.5" fill="#6B6860">+ CoreDNS + preStop</text>
+
+        <line x1="294" y1="146" x2="294" y2="120" stroke="#2F6F55" stroke-width="1.6" marker-end="url(#arrT)"/>
+        <rect x="206" y="148" width="176" height="96" rx="10" fill="#FFFFFF" stroke="#C7E2D4" stroke-width="1.4"/>
+        <text x="218" y="169" font-size="11.5" font-weight="700" fill="#2F6F55">手法 A · 控制面退役+SIGTERM</text>
+        <text x="218" y="188" font-size="11" fill="#3D3C38">EXP-C1 · BIG-EXP-1/2/3/4</text>
+        <text x="218" y="206" font-size="10.5" fill="#6B6860">StorageDecommissionClient</text>
+        <text x="218" y="222" font-size="10.5" fill="#6B6860">(cold="auto") → 真实 SIGTERM</text>
+
+        <line x1="512" y1="146" x2="512" y2="120" stroke="#C96442" stroke-width="1.6" marker-end="url(#arrE)"/>
+        <rect x="420" y="148" width="184" height="96" rx="10" fill="#FFFFFF" stroke="#EBC4B5" stroke-width="1.4"/>
+        <text x="432" y="169" font-size="11.5" font-weight="700" fill="#C96442">手法 B · 直调 REST Drain API</text>
+        <text x="432" y="188" font-size="11" fill="#3D3C38">EXP-C2 · C3 · C5 · #71 · #53</text>
+        <text x="432" y="206" font-size="10.5" fill="#6B6860">Barrier 并发 / /cancel / 50ms</text>
+        <text x="432" y="222" font-size="10.5" fill="#6B6860">重复提交 / 满池 / 目标 kill -9</text>
+
+        <line x1="769" y1="146" x2="769" y2="120" stroke="#6A4C93" stroke-width="1.6"/>
+        <rect x="642" y="148" width="254" height="96" rx="10" fill="#FFFFFF" stroke="#E1D5F2" stroke-width="1.4"/>
+        <text x="654" y="169" font-size="11.5" font-weight="700" fill="#6A4C93">手法 C · 在线 vLLM 实流 + 优雅/硬杀</text>
+        <text x="654" y="188" font-size="11" fill="#3D3C38">EXP-C4 (A3) · EXP-X2 (#64 A2 16卡)</text>
+        <text x="654" y="206" font-size="10.5" fill="#6B6860">真 vllm serve 流量 → Live Drain → docker stop</text>
+        <text x="654" y="222" font-size="10.5" fill="#6B6860">vs 不排空 docker kill (SIGKILL) 验 recompute</text>
+      </svg>
+      <figcaption>图 1 · 每一组实验在生产缩容调用链上的真实切入点。所有实验均如实标注是否经过 K8s <code>kubectl scale</code>、是否调用真实 <code>POST /api/v1/drain_jobs</code> 以及是否发送真实 <code>SIGTERM</code> / <code>SIGKILL</code>，不模糊口径。</figcaption>
+    </figure>
+    <div class="trig-grid">
+      <div class="trig-card">
+        <span class="trig-badge is-client">手法 A · 控制面退役 + 真实 SIGTERM</span>
+        <h4><code>StorageDecommissionClient</code> → 真实 <code>SIGTERM</code></h4>
+        <p>直接走方案二++ 控制面客户端 <code>decommission_local_node(..., cold_evict_ratio="auto")</code>，自动拉取剩余容量、计算冷淘汰比例并轮询至 <code>decommission_completed</code>，随后向源 worker 发送<strong>真实 <code>SIGTERM</code></strong> 并由幸存节点逐字节回读校验。</p>
+        <div class="trig-exps">对应实验：<a href="#exp-c1"><code>EXP-C1</code></a> · <a href="#exp-c3"><code>EXP-C3</code> (Arm 2)</a> · <a href="#hist-bigexp"><code>BIG-EXP-1/2/3/4</code></a></div>
+      </div>
+      <div class="trig-card">
+        <span class="trig-badge is-api">手法 B · 直调 MetaService REST Drain API</span>
+        <h4><code>POST /api/v1/drain_jobs</code> &amp; <code>/cancel</code> &amp; 混沌注入</h4>
+        <p>绕开上层编排直打 <code>MetaService</code> HTTP 端点，专门用于高频精准复现数据面与服务端边界：<code>threading.Barrier(2)</code> 同毫秒双路并发、<code>timeout_ms=50</code>、中途 <code>/cancel</code>、同节点并发重复提交、<code>98.4%</code> 满池零余量、以及排空中途 <code>kill -9</code> 目标节点。</p>
+        <div class="trig-exps">对应实验：<a href="#exp-c2"><code>EXP-C2</code></a> · <a href="#exp-c3"><code>EXP-C3</code></a> · <a href="#exp-c5"><code>EXP-C5</code></a> · <a href="#exp-x1"><code>EXP-X1 (#71)</code></a> · <a href="#exp-x3"><code>EXP-X3 (#53)</code></a></div>
+      </div>
+      <div class="trig-card">
+        <span class="trig-badge is-vllm">手法 C · 在线真 vLLM 流量 + 优雅停机 vs 硬杀</span>
+        <h4>真实 <code>vllm serve</code> → 在线 Drain → <code>docker stop</code> / <code>docker kill</code></h4>
+        <p>跑真实模型推理流量写入 MemCache 共享池：优雅路径在双实例服务期间实调 <code>POST /api/v1/drain_jobs</code> 并 <code>SIGTERM</code> 停掉源容器，用幸存实例 <strong>Prometheus <code>external_prefix_cache_hits_total</code></strong> 证真复用；硬杀路径不排空直接 <code>SIGKILL</code> 验证 <code>recompute</code> 护盾零中断。</p>
+        <div class="trig-exps">对应实验：<a href="#exp-c4"><code>EXP-C4</code> (A3 2×TP2)</a> · <a href="#exp-x2"><code>EXP-X2 (#64 A2 16卡)</code></a> · <a href="#hist-bigexp"><code>BIG-EXP-2/6</code></a></div>
+      </div>
+      <div class="trig-card">
+        <span class="trig-badge is-k8s">手法 D · 确定性双臂脚本 &amp; K8s 探活</span>
+        <h4>16-Bug 确定性脚本（<code>EXP-M1</code>）+ K8s 集群探活（<code>EXP-C0</code>）</h4>
+        <p><code>EXP-M1</code> 在真实 A5/A3 容器内对 12 项 Motor 逻辑与 4 项 MemCache C++17 逻辑做 Arm 1 vs Arm 2 确定性秒级复现；<code>EXP-C0</code> 已实证 A5 K8s <code>mindie-motor-kv-store</code> Pod Ready + CoreDNS + <code>preStop</code>，因 A5 他人占卡且 <code>C1–C5</code> 已全覆盖而暂缓。</p>
+        <div class="trig-exps">对应实验：<a href="#exp-m1"><code>EXP-M1 (#13–#28)</code></a> · <a href="#exp-c0"><code>EXP-C0 (已暂缓)</code></a></div>
+      </div>
+    </div>
+
+    <h2 id="full-evidence-c1-c5">3. 核心推荐：2026-12-21 五组「多合一」完整 6 件套 <code>debug</code> 实验详述（C1–C5 + C0）</h2>
+    <p>
+      这 5 组实验统一由 <code>common_bundle.sh</code> 生成标准化 <strong>6 件套目录</strong>，全程开启 <code>ock.mmc.log_level = debug</code>、<code>ock.mmc.log_output_target = file</code> 并宿主机挂载 <code>/var/log/memcache_hybrid</code> 与 <code>/root/ascend/log</code>，<strong>保证在 <code>docker rm -f</code> 清理现场前 100% 拉回全部未截断组件日志</strong>：
+    </p>
+    <div class="exp-cmd-bar">
+      <div class="exp-cmd-head"><span>跳板机统一 6 件套目录结构（每组实验均自带 full_evidence_bundle.tar.gz 单包）</span><span>work/kv-migration-pr1622/full_evidence_2026-12-21/</span></div>
+      <pre class="exp-cmd-pre">work/kv-migration-pr1622/full_evidence_2026-12-21/
+├── CATALOG.md                                      # 全部 6 件套一键总索引表
+├── C1_controlplane_prestop_sigterm/132016_.../     # 1.34 MB | 控制面 + PreStop + 真实 SIGTERM
+├── C2_dataplane_concurrent_timeout_cancel/132304_.../ # 5.19 MB | 5 合 1 并发/超时/取消/重复/杀目标
+├── C3_high_watermark_and_zero_headroom/131023_.../ # 20.7 MB | 6.25 GiB 高水位 + 98.4% 满池零余量
+├── C4_live_vllm_real_drain_and_sigkill/135837_.../ # 153+ MB | 双容器真 vllm serve 在线 Drain + SIGKILL
+└── C5_a5_ub_urma_topology_and_version/130504_.../  # 2.53 MB | A5 BUG-16 + 跨机 URMA/TCP + ABI 矩阵
+    ├── 00_README.md &amp; 00_repro_command.sh          # 完整元数据、文件大小清单与一键重跑命令
+    ├── 01_configs/                                 # 实际生效 .conf、user_config.json、versions.txt
+    ├── 02_meta_service/logs/mmc-meta.log           # 未截断 debug 服务端原文 + mmc-meta-audit.log
+    ├── 03_local_workers/                           # 各 rank mmc-local-*.log + vllm_instA/B.log
+    ├── 04_trigger_trace/http_drain_trace.jsonl     # 每次 POST/GET 请求体、状态码、响应、异常栈
+    ├── 05_npu_plog/plog_window_full.tar.gz         # 实验窗口内全部容器 CANN plog + npu-smi 前后快照
+    └── full_evidence_bundle.tar.gz                 # 单文件打包，直接发给上游研发即可离线排查</pre>
+    </div>
+
+    <div class="exp-toolbar">
+      <span style="font-size:13.2px;color:var(--muted);">点击任意实验卡片即可展开/收起配置原件、步骤与跳板机直达命令：</span>
+      <div style="display:flex;gap:8px;">
+        <button class="exp-action-btn" type="button" onclick="toggleAllExpCards(true)">全部展开</button>
+        <button class="exp-action-btn" type="button" onclick="toggleAllExpCards(false)">全部收起</button>
+      </div>
+    </div>
+
+    
+    <details class="bug-card exp-card" id="exp-c1" data-grp="full6" open>
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-C1</span>
+            <span class="trig-badge is-client">控制面 Client + PreStop + 真实 SIGTERM</span>
+            <span>Ascend A3 · 4-Die（2 卡）· host_shm</span>
+            <span>· <strong>RC=0 · 1.34 MB 6 件套</strong></span>
+          </div>
+          <h3 class="bc-title">控制面配置规范化 + PreStop + StorageDecommissionClient 真实排空 → SIGTERM 优雅退场</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/full_evidence_2026-12-21/C1_controlplane_prestop_sigterm/132016_a3-01_c1_prestop_sigterm_arm1_vs_arm2/</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">含 <code>mmc-meta.log</code> (<code>721 KB</code> debug)、<code>mmc-local-c1-r0..3.log</code>、<code>user_config_ARM1/ARM2.json</code>、<code>prestop_full.log</code>、<code>http_drain_trace.jsonl</code>、<code>plog_window_full.tar.gz</code> (<code>1.24 MB</code>)</span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>非 K8s <code>kubectl scale</code></strong>；分两段：① 对比加载 Arm 1 (<code>163d57c5</code>) vs Arm 2 (<code>496ad41d</code>) 真实 <code>normalize_kv_cache_store_config()</code>；② 实调 <code>StorageDecommissionClient.decommission_local_node("c1-rank-0", policy=DecommissionPolicy(cold_evict_ratio="auto"))</code> 排空后向源 worker 发送<strong>真实 <code>SIGTERM</code></strong>。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/full_evidence/run_c1_controlplane_prestop_sigterm.sh" target="_blank" rel="noopener"><code>run_c1_controlplane_prestop_sigterm.sh</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/mmc-meta-c1.conf</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre">ock.mmc.meta_service_url = tcp://127.0.0.1:55500
+ock.mmc.meta_service.config_store_url = tcp://127.0.0.1:56500
+ock.mmc.meta_service.metrics_url = http://127.0.0.1:58500
+ock.mmc.log_level = debug
+ock.mmc.log_output_target = file
+ock.mmc.log_path = /var/log/memcache_hybrid
+ock.mmc.tls.enable = false
+ock.mmc.config_store.tls.enable = false</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/user_config_input.json（BUG-08 实测输入）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre">{
+  &quot;motor_deploy_config&quot;: {&quot;p_instances_num&quot;: 1, &quot;d_instances_num&quot;: 2},
+  &quot;kv_cache_store_config&quot;: {
+    &quot;backend&quot;: &quot;memcache&quot;,
+    &quot;local_service_mode&quot;: &quot;standalone&quot;,
+    &quot;enable_kv_drain_on_scale_in&quot;: true
+  },
+  &quot;motor_engine_prefill_config&quot;: {
+    &quot;engine_config&quot;: {&quot;kv_transfer_config&quot;: {&quot;kv_connector&quot;: &quot;AscendStoreConnector&quot;, &quot;kv_role&quot;: &quot;kv_both&quot;}}
+  }
+}</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>步骤 1（Arm 1 vs Arm 2 部署器规范化对质）</strong>：把真实 <code>user_config_input.json</code> 分别喂给原版 <code>163d57c5</code> 与方案二++ <code>496ad41d</code> 的 <code>normalize_kv_cache_store_config()</code>，落盘 <code>user_config_ARM1_163d57c5.json</code> 与 <code>user_config_ARM2_496ad41d.json</code>，验证 Arm 1 漏配 <code>kv_load_failure_policy</code> 而 Arm 2 自动补全 <code>recompute</code>。</li>
+<li><strong>步骤 2（起 4-Rank 真实 A3 MemCache 池）</strong>：挂载宿主机持久化 <code>/var/log/memcache_hybrid</code> 与 <code>/root/ascend/log</code>，拉起 <code>MetaService</code>（<code>log_level=debug</code>）与 4 个带唯一 <code>node_label</code>（<code>c1-rank-0..3</code>）的 <code>DistributedObjectStore</code> 进程，各挂载独立 A3 Die。</li>
+<li><strong>步骤 3（写入 1.00 GiB 带指纹 KV 块）</strong>：源节点 <code>c1-rank-0</code> 写入 <code>32</code> 个 <code>32 MiB</code>（总计 <code>1.00 GiB</code>）头/中/尾带唯一校验值的数据块。</li>
+<li><strong>步骤 4（执行 PreStop 级优雅排空 + 真实 SIGTERM）</strong>：调用 <code>StorageDecommissionClient(cold_evict_ratio="auto")</code> 发起排空；完成后立刻向 <code>rank-0</code> PID 发送真实 <code>SIGTERM</code>，核查退出耗时与 <code>/api/v1/capacity/segment_remaining</code> 摘除状态。</li>
+<li><strong>步骤 5（幸存节点逐字节回读验真 + 打包 6 件套）</strong>：由幸存 <code>rank-1</code> 拉回全部 <code>32</code> 个 key 校验头/中/尾指纹完全一致，在 <code>docker rm -f</code> 之前拉回全部未截断日志并校验 <code>npu-smi</code> 显存归零。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>实测结论：</strong><code>StorageDecommissionClient(cold="auto")</code> 仅用 <strong><code>0.256s</code></strong> 完成 <code>32/32</code> 键（<code>1,073,741,824 B = 1.00 GiB</code>，<code>failed_keys=0</code>）搬迁 → 真实 <code>SIGTERM</code> 仅 <strong><code>1.115s</code></strong> 优雅退出，<code>rank-0-dram</code> 从 <code>segment_remaining</code> 干净摘除（剩余三节点均衡承载 <code>335M + 335M + 402M</code>）→ 幸存 <code>rank-1</code> 验真 <strong><code>32/32</code>（100% 字节级零损）</strong>。
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre">cd work/kv-migration-pr1622/full_evidence_2026-12-21/C1_controlplane_prestop_sigterm/132016_a3-01_c1_prestop_sigterm_arm1_vs_arm2
+ls -lh 01_configs 02_meta_service/logs 03_local_workers 04_trigger_trace 05_npu_plog
+cat 04_trigger_trace/prestop_full.log
+cat 04_trigger_trace/http_drain_trace.jsonl</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-01">BUG-01 坏卡选宿 ↗</a> <a class="bug-jump is-p1" href="../req-02-kv-migration/#bug-03">BUG-03 单删从Pod ↗</a> <a class="bug-jump is-p1" href="../req-02-kv-migration/#bug-06">BUG-06 skipped误判 ↗</a> <a class="bug-jump is-p1" href="../req-02-kv-migration/#bug-07">BUG-07 503死睡 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-08">BUG-08 缺recompute ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/13" target="_blank" rel="noopener">Issue #13 · BUG-01 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/18" target="_blank" rel="noopener">Issue #18 · BUG-06 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/19" target="_blank" rel="noopener">Issue #19 · BUG-07 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank" rel="noopener">Issue #20 · BUG-08 ↗</a>
+        </div>
+      </div>
+    </details>
+    
+    <details class="bug-card exp-card" id="exp-c2" data-grp="full6" open>
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-C2</span>
+            <span class="trig-badge is-api">5 合 1 · 直调 REST Drain / Cancel / Barrier / Kill -9</span>
+            <span>Ascend A3 · 4-Die（2 卡）· host_shm</span>
+            <span>· <strong>RC=0 · 5.19 MB 6 件套（新抓 2 个上游 Bug！）</strong></span>
+          </div>
+          <h3 class="bc-title">【一实验证 5 场景】双路并发断连（XNODE-01）+ 50ms 超时 + 主动取消 + 重复提交 + 中途目标硬杀</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/full_evidence_2026-12-21/C2_dataplane_concurrent_timeout_cancel/132304_a3-01_c2_5cases_debug_full_logs/</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">含 <strong><code>3.63 MB</code> 未截断 <code>debug</code> <code>mmc-meta.log</code></strong>、<code>mmc-meta-audit.log</code>、12 份 <code>mmc-local-*.log</code>、<code>13.2 KB</code> 微秒级 <code>http_drain_trace.jsonl</code>、<code>4.82 MB</code> <code>plog_window_full.tar.gz</code></span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>非 K8s <code>kubectl scale</code></strong>；直接向实跑 <code>MetaService</code> HTTP 端点高频注入 5 类数据面边界触发：① <code>threading.Barrier(2)</code> 同毫秒双路并发 <code>POST /api/v1/drain_jobs</code>；② <code>timeout_ms=50</code>；③ 排空 30ms 后 <code>POST /api/v1/drain_jobs/cancel</code>；④ 同 <code>node_label</code> 并发重复提交；⑤ 排空 50ms 后对目标 <code>rank-1</code> 发 <code>os.kill(pid, SIGKILL)</code>。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/full_evidence/run_c2_concurrent_timeout_cancel.sh" target="_blank" rel="noopener"><code>run_c2_concurrent_timeout_cancel.sh</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/mmc-meta-c2-*.conf（全程 debug 落盘）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre">ock.mmc.meta_service_url = tcp://127.0.0.1:55100
+ock.mmc.meta_service.config_store_url = tcp://127.0.0.1:56100
+ock.mmc.meta_service.metrics_url = http://127.0.0.1:58100
+ock.mmc.log_level = debug
+ock.mmc.log_output_target = file
+ock.mmc.log_path = /var/log/memcache_hybrid
+ock.mmc.tls.enable = false
+ock.mmc.config_store.tls.enable = false</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/mmc-local-c2-r*.conf（4-Rank 8GB 共享池）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre">ock.mmc.meta_service_url = tcp://127.0.0.1:55100
+ock.mmc.local_service.config_store_url = tcp://127.0.0.1:56100
+ock.mmc.local_service.protocol = host_shm
+ock.mmc.local_service.node_label = c2-node-r0  # r0..r3
+ock.mmc.local_service.dram.size = 8GB
+ock.mmc.local_service.hbm.size = 0GB
+ock.mmc.local_service.world_size = 64
+ock.mmc.log_level = debug
+ock.mmc.log_output_target = file</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>Case C2-1（双路并发屏障 · 复现 <code>XNODE-01</code>）</strong>：<code>r0</code> 与 <code>r1</code> 各写入 <code>64×32 MiB = 2.00 GiB</code>，用 <code>threading.Barrier(2)</code> 同毫秒向 <code>MetaService</code> 并发提交两路 <code>POST /api/v1/drain_jobs</code>，捕获完整 <code>3.63 MB debug</code> 服务端现场。</li>
+<li><strong>Case C2-2（短超时边界 · <code>Ascend/memcache#772</code>）</strong>：提交 <code>timeout_ms=50</code> 排空 <code>2.00 GiB</code>，核查 HTTP 状态码与任务收口一致性。</li>
+<li><strong>Case C2-3（在途主动取消 <code>/cancel</code>）</strong>：提交排空后延迟 <code>30ms</code> 调用 <code>POST /api/v1/drain_jobs/cancel</code>，轮询至终态并核对 <code>moved_blobs + cancelled_keys == total_keys</code> 与字节账本守恒。</li>
+<li><strong>Case C2-4（同节点并发重入重复提交 · 抓出新 Bug <code>EDGE-DUP</code>）</strong>：用 <code>Barrier(2)</code> 对同一个 <code>node_label="c2-node-r1"</code> 同时发两次 <code>POST /api/v1/drain_jobs</code>，验证服务端是否存在幂等锁或返回 <code>409 Conflict</code>。</li>
+<li><strong>Case C2-5（排空中途硬杀目标节点 · 抓出新 Bug <code>EDGE-KILL</code>）</strong>：<code>r0</code> 向 <code>[r1, r2, r3]</code> 排空 <code>64</code> 键，<code>50ms</code> 后直接对目标 <code>r1</code> 发 <code>kill -9</code>，检查失败块是否自动故障转移到健康空闲节点 <code>r2/r3</code> 以及最终返回状态。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>5 项实测一网打尽（全部含未截断 <code>3.63 MB</code> debug <code>mmc-meta.log</code>）：</strong><br/>① <strong><code>C2-1 (XNODE-01)</code></strong>：<code>r1</code> <code>0.203s</code> 迁完 <code>64/64</code>，<strong><code>r0</code> 挂死 <code>6.742s</code> 后报 <code>RemoteDisconnected</code></strong>；<br/>② <strong><code>C2-2 (#772)</code></strong>：<code>timeout_ms=50</code> 接收 HTTP 200，SHM 内完成 <code>64/64 (failed=0)</code>；<br/>③ <strong><code>C2-3 (/cancel)</code></strong>：精确进入 <code>cancelling → cancelled</code>，<strong><code>33 moved + 31 cancelled = 64</code>，账本字节严格守恒（<code>1,040,187,392 + 1,107,296,256 = 2,147,483,648 B</code>）</strong>；<br/>④ <strong>🆕 <code>C2-4 (EDGE-DUP)</code></strong>：同 <code>node_label</code> 并发两次 POST <strong>均返 HTTP 200 且生成两个不同 <code>drain_id</code></strong>（缺幂等互斥锁）；<br/>⑤ <strong>🆕 <code>C2-5 (EDGE-KILL)</code></strong>：硬杀目标 <code>r1</code> 后 <strong><code>12/64</code> 键（<code>384 MiB</code>）失败滞留源端，不向空闲 <code>&gt;3.6 GiB</code> 的 <code>r2/r3</code> 重试，却仍返 <code>status="done", success=true</code>！</strong>
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre">cd work/kv-migration-pr1622/full_evidence_2026-12-21/C2_dataplane_concurrent_timeout_cancel/132304_a3-01_c2_5cases_debug_full_logs
+ls -lh 02_meta_service/logs/mmc-meta.log 04_trigger_trace/http_drain_trace.jsonl
+grep -E &quot;C2_1|C2_2|C2_3|C2_4|C2_5|RemoteDisconnected|cancelled&quot; 04_trigger_trace/runner_stdout_stderr.log
+grep -nE &quot;drain_jobs|Drain|Cancel|MoveBlob|ERROR|WARN&quot; 02_meta_service/logs/mmc-meta.log | head -n 40</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p0" href="../req-02-kv-migration/#xnode-01">XNODE-01 并发6.9s断连 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#full-evidence">EDGE-DUP 重复提交双200 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#full-evidence">EDGE-KILL 杀目标假成功 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-02">BUG-02 并发互搬碰撞 ↗</a> <a class="bug-jump is-p1" href="../req-02-kv-migration/#bug-13">BUG-13/14 排空选宿 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener">Issue #71 · 跨机与新边界总单 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/14" target="_blank" rel="noopener">Issue #14 · BUG-02 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank" rel="noopener">Issue #25 · BUG-13 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/26" target="_blank" rel="noopener">Issue #26 · BUG-14 ↗</a>
+        </div>
+      </div>
+    </details>
+    
+    <details class="bug-card exp-card" id="exp-c3" data-grp="full6">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-C3</span>
+            <span class="trig-badge is-api">2 合 1 · 6.25 GiB 高水位 + 98.4% 满池零余量</span>
+            <span>Ascend A3 · 4-Die（2 卡）· host_shm</span>
+            <span>· <strong>RC=0 · 20.7 MB 6 件套（新抓 1 个高危上游 Bug！）</strong></span>
+          </div>
+          <h3 class="bc-title">【一实验证 2 大水位边界】6.25 GiB 高水位双臂对比 + 98.4% 满池零余量（新抓 EDGE-ZERO 静默丢键！）</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/full_evidence_2026-12-21/C3_high_watermark_and_zero_headroom/131023_a3-01_c3_high_watermark_and_zero_headroom_debug/</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">含 <strong>4 份 <code>3.69–6.09 MB</code> 未截断 <code>debug</code> <code>mmc-meta.log</code></strong>、16 份 <code>mmc-local-*.log</code>、<code>13.6 KB</code> <code>http_drain_trace.jsonl</code>、<code>19.58 MB</code> <code>plog_window_full.tar.gz</code></span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>非 K8s <code>kubectl scale</code></strong>；Arm 1 直调 <code>POST /api/v1/drain_jobs</code>（静态 <code>target_node_labels</code>），Arm 2 调用 <code>StorageDecommissionClient(cold_evict_ratio="auto")</code>；C3-B 在 <code>4 GB × 4</code> 满池（其余三节点已占 <code>98.4%</code>、全池仅余 <code>192 MiB</code>）下分别用原生 POST 与 Client 排空 <code>2.00 GiB</code>。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/full_evidence/run_c3_high_watermark_and_zero_headroom.sh" target="_blank" rel="noopener"><code>run_c3_high_watermark_and_zero_headroom.sh</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/mmc-local-C3A_*.conf（高水位 8GB×4 池）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre">ock.mmc.meta_service_url = tcp://127.0.0.1:55200
+ock.mmc.local_service.config_store_url = tcp://127.0.0.1:56200
+ock.mmc.local_service.protocol = host_shm
+ock.mmc.local_service.node_label = c3_arm1_r0  # r0..r3
+ock.mmc.local_service.dram.size = 8GB
+ock.mmc.local_service.hbm.size = 0GB
+ock.mmc.log_level = debug
+ock.mmc.log_output_target = file</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/mmc-local-C3B_*.conf（98.4% 满池零余量 4GB×4）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># 4 个 rank 各 4GB DRAM，单块 32 MiB（每节点上限 128 块）：
+#   rank-0（待缩容源）：写入 64 块 = 2.00 GiB
+#   rank-1/2/3（目标）：各写入 126 块 = 3.9375 GiB（98.4% 满）
+#   集群总余量 = 3 × 64 MiB = 192 MiB &lt;&lt; 2.00 GiB 待迁体量
+ock.mmc.local_service.dram.size = 4GB
+ock.mmc.log_level = debug
+ock.mmc.log_output_target = file</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>阶段 C3-A（6.25 GiB 高水位双臂对质）</strong>：<code>8 GB × 4</code> 池内，<code>rank-0</code> 写 <code>200×32 MiB = 6.25 GiB</code>，<code>rank-1..3</code> 各写 <code>192×32 MiB = 6.00 GiB</code>；背靠背跑 Arm 1（静态 POST）与 Arm 2（<code>StorageDecommissionClient cold="auto"</code>），记录 <code>debug</code> <code>mmc-meta.log</code>。</li>
+<li><strong>阶段 C3-B（98.4% 满池零余量红线压力）</strong>：缩小为 <code>4 GB × 4</code> 池，将目标三节点预填至 <code>98.4%</code>（全集群仅余 <code>192 MiB</code>），强行对持有 <code>2.00 GiB (64 键)</code> 的 <code>rank-0</code> 触发 Drain。</li>
+<li><strong>阶段 3（逐键核对 <code>oom_keys</code> vs <code>skipped_keys</code> 与驱逐侧效应）</strong>：抓取 <code>GET /api/v1/drain_jobs/query</code> 与 <code>/api/v1/capacity/segment_remaining</code> 完整响应，检验容量不足时服务端如何上报并核查是否触发目标节点静默淘汰。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>实测结论：</strong><br/>① <strong><code>C3-A</code></strong>：<code>200/200</code> 块（<code>6.25 GiB</code>）在 <code>0.252s–0.256s</code> 内迁完（<code>~24.8 GB/s</code>），目标水位推至 <code>99.6%–100.0%</code>；<br/>② <strong>🆕 <code>C3-B (EDGE-ZERO 高危新 Bug)</code></strong>：仅迁出 <strong><code>6/64</code> 键（<code>192 MiB</code>）</strong>，其余 <strong><code>58/64</code>（<code>90.6%</code>）因容量不足无法迁移的键，被 <code>MetaService</code> 静默记作 <code>skipped_keys=58, oom_keys=0, failed_keys=0, status="done", success=true</code></strong>！不仅如此，目标 <code>rank-1-dram</code> 在排空期间还发生 <code>2.68 GiB</code> 后台淘汰，而上层 <code>StorageDecommissionClient</code> 也被误导将 <code>58</code> 键记成 <code>skipped_dedup_keys=58</code> 并报告 <code>decommission_completed</code>！
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre">cd work/kv-migration-pr1622/full_evidence_2026-12-21/C3_high_watermark_and_zero_headroom/131023_a3-01_c3_high_watermark_and_zero_headroom_debug
+ls -lh 02_meta_service/*/logs/mmc-meta.log 05_npu_plog/plog_window_full.tar.gz
+grep -E &quot;C3_A|C3_B|skipped_keys|oom_keys|decommission_completed&quot; 04_trigger_trace/runner_stdout_stderr.log</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p0" href="../req-02-kv-migration/#full-evidence">EDGE-ZERO 满池丢键误记skipped ↗</a> <a class="bug-jump is-p1" href="../req-02-kv-migration/#bug-06">BUG-06 skipped语义混淆 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-13">BUG-13 无冷热全量搬运 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-14">BUG-14 高水位随机抽签OOM ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener">Issue #71 · 新边界归档 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/8" target="_blank" rel="noopener">Issue #8 · BIG-EXP-4 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/18" target="_blank" rel="noopener">Issue #18 · BUG-06 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank" rel="noopener">Issue #25 · BUG-13 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/26" target="_blank" rel="noopener">Issue #26 · BUG-14 ↗</a>
+        </div>
+      </div>
+    </details>
+    
+    <details class="bug-card exp-card" id="exp-c4" data-grp="full6" open>
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-C4</span>
+            <span class="trig-badge is-vllm">真实双容器 2×TP2 vllm serve + 在线 Drain + SIGTERM / SIGKILL</span>
+            <span>Ascend A3 · 4-Die（2 隔离容器）· device_sdma · DeepSeek-V2-Lite-Chat</span>
+            <span>· <strong>RC=0 · 8.37 MB debug Meta + 153.7 MB plog</strong></span>
+          </div>
+          <h3 class="bc-title">【旗舰全栈闭环】双容器真 vllm serve 在线非零 Drain → SIGTERM 跨实例 98.90% KV 命中 + SIGKILL 护盾</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/full_evidence_2026-12-21/C4_live_vllm_real_drain_and_sigkill/135837_a3-02_c4_live_vllm_real_drain_vs_sigkill/</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">含 <strong><code>8.37 MB</code> debug <code>mmc-meta.log</code></strong>、<code>19 KB</code> <code>audit.log</code>、<code>vllm_instA.log</code> (<code>6.51 MB</code>)、<code>vllm_instB.log</code> (<code>14.44 MB</code>)、<code>vllm_instA_kill.log</code> (<code>2.03 MB</code>)、3 份 <code>provider_*.log</code>、<code>http_drain_trace.jsonl</code>、<strong><code>153.68 MB</code> <code>plog_window_full.tar.gz</code></strong></span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>非 K8s <code>kubectl scale</code></strong>，但执行完整双容器在线推理缩容闭环：① 真实双实例 <code>vllm serve</code> 在线服务期间直发 <code>POST /api/v1/drain_jobs</code>（<code>c4-vllm-instA → c4-vllm-instB</code>）；② <code>docker stop -t 20</code>（真实 <code>SIGTERM</code>）关停 <code>CTR_A</code> 并查幸存 <code>CTR_B</code> Prometheus 指标；③ Phase 3 拉起 <code>CTR_K</code> 写入后<strong>不排空直接 <code>docker kill</code>（<code>SIGKILL</code>）</strong>验证 <code>recompute</code> 降级零中断。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/full_evidence/run_c4_live_vllm_real_drain_and_sigkill.sh" target="_blank" rel="noopener"><code>run_c4_live_vllm_real_drain_and_sigkill.sh</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/mmc-provider-instA.conf + mmc-client-instA.conf</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># 独立 Provider（拥有 16GB DRAM，注册为可被 Drain 的存储节点）
+ock.mmc.meta_service_url = tcp://127.0.0.1:55400
+ock.mmc.local_service.config_store_url = tcp://127.0.0.1:56400
+ock.mmc.local_service.protocol = device_sdma
+ock.mmc.local_service.node_label = c4-vllm-instA
+ock.mmc.local_service.dram.size = 16GB
+ock.mmc.local_service.hbm.size = 0GB
+ock.mmc.log_level = debug
+ock.mmc.log_output_target = file
+
+# vLLM 进程内零容量客户端（dram.size=0GB，A3 必须走 device_sdma）
+ock.mmc.local_service.protocol = device_sdma
+ock.mmc.local_service.node_label = c4-vllm-instA-client
+ock.mmc.local_service.dram.size = 0GB</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>vllm serve 启动参数与 --kv-transfer-config</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre">vllm serve /mnt/weights/DeepSeek-V2-Lite-Chat \
+  --served-model-name ds-v2-lite --trust-remote-code \
+  --tensor-parallel-size 2 --block-size 128 \
+  --max-model-len 16384 --max-num-seqs 16 \
+  --gpu-memory-utilization 0.80 --enforce-eager \
+  --enable-prefix-caching \
+  --kv-transfer-config &#x27;{
+    &quot;kv_connector&quot;: &quot;AscendStoreConnector&quot;,
+    &quot;kv_role&quot;: &quot;kv_both&quot;,
+    &quot;kv_load_failure_policy&quot;: &quot;recompute&quot;,
+    &quot;kv_connector_extra_config&quot;: {
+      &quot;backend&quot;: &quot;memcache&quot;,
+      &quot;lookup_rpc_port&quot;: &quot;0&quot;,
+      &quot;use_layerwise&quot;: false
+    }
+  }&#x27;</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>步骤 1（拉起 1× MetaService + 2 个硬件隔离推理容器）</strong>：<code>CTR_A</code> 独占 Die <code>0,1</code>（端口 <code>18101</code> + 独立 <code>16GB</code> <code>c4-vllm-instA</code> 提供方），<code>CTR_B</code> 独占 Die <code>2,3</code>（端口 <code>18102</code> + 独立 <code>16GB</code> <code>c4-vllm-instB</code> 提供方）；双实例在 <code>136s</code> 内就绪。</li>
+<li><strong>步骤 2（Phase 1：向 Inst-A 发送 8 路 ~5.3K 真推理流量）</strong>：8 条独立长提示词（总计 <code>42,420</code> prompt tokens）全部返回 <code>HTTP 200</code>，将真实 DeepSeek-V2-Lite KV 块落入共享池（<code>rank-0-dram = 676,823,040 B</code>，<code>rank-1-dram = 629,047,296 B</code>，合计 <code>1.216 GiB</code>）。</li>
+<li><strong>步骤 3（在线真实 Drain + SIGTERM 摘除 Inst-A）</strong>：实发 <code>POST /api/v1/drain_jobs {"node_label":"c4-vllm-instA", "target_node_labels":["c4-vllm-instB"]}</code>；确认 <code>rank-0-dram</code> 归零后，用 <code>docker stop -t 20</code> 发送真实 <code>SIGTERM</code> 关停 <code>CTR_A</code>。</li>
+<li><strong>步骤 4（Phase 2：幸存 Inst-B 续跑 Turn-2 + Prometheus 权威取证）</strong>：在 Inst-A 彻底死亡状态下，将 8 条对话续写发往从未见过这些对话的 <code>Inst-B</code>（外加 1 条冷参考请求），读取 <code>/metrics</code> 核对 <code>external_prefix_cache_hits_total</code> 与 <code>prefix_cache_hits_total</code>。</li>
+<li><strong>步骤 5（Phase 3：未排空硬杀 <code>SIGKILL</code> 容灾对照）</strong>：重拉新容器 <code>CTR_K</code> 写入 2 路 <code>~5.9K</code> 对话后直接 <code>docker kill</code>（不调 Drain），再将续写发往 <code>Inst-B</code>，验证 <code>kv_load_failure_policy=recompute</code> 护盾下零 500、零中断。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>全链路端到端铁证：</strong><br/>① <strong>在线真 KV 搬迁</strong>：<code>POST /api/v1/drain_jobs</code> <code>1s</code> 内无损迁走 <strong><code>170/170</code> 块（<code>676,823,040 B = 645.47 MiB</code>，<code>failed=0</code>）</strong>，<code>rank-0-dram → 0 B</code>，<code>rank-1-dram → 1,305,870,336 B</code>（账本 <strong>0 字节差错</strong>）；<br/>② <strong>优雅 <code>SIGTERM</code> + 跨实例 98.90% 复用</strong>：<code>CTR_A</code> <code>3.72s</code> 退场后，幸存 <code>Inst-B</code> Prometheus 铁证 <strong><code>vllm:external_prefix_cache_hits_total = 41,984 / 42,451 (98.90%)</code></strong>（命中全部 328 个完整 128-token 块，<code>local prefix_cache_hits_total = 0</code>；预热后第 8 路耗时 <code>748.8ms</code> vs 冷启动 <code>3,165.6ms</code>，提速 <strong><code>4.23×</code></strong>）；<br/>③ <strong>硬杀 <code>SIGKILL</code> 护盾</strong>：未排空直接 <code>docker kill</code> 后，幸存 <code>Inst-B</code> 借 <code>recompute</code> 护盾 <strong><code>2/2 HTTP 200</code> 零中断</strong>。
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre">cd work/kv-migration-pr1622/full_evidence_2026-12-21/C4_live_vllm_real_drain_and_sigkill/135837_a3-02_c4_live_vllm_real_drain_vs_sigkill
+ls -lh 02_meta_service/logs 03_local_workers 04_trigger_trace 05_npu_plog
+grep -E &quot;C4_SEG_|C4_REAL_DRAIN|C4_INSTA_SIGTERM|C4_PHASE2|C4_PHASE3&quot; 04_trigger_trace/runner_stdout_stderr.log
+cat 04_trigger_trace/http_drain_trace.jsonl</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-08">BUG-08 recompute护盾 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-15">BUG-15 跨实例事件复用 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank" rel="noopener">Issue #20 · BUG-08 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/27" target="_blank" rel="noopener">Issue #27 · BUG-15 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/64" target="_blank" rel="noopener">Issue #64 · A2 SIGKILL对照 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/6" target="_blank" rel="noopener">Issue #6 · BIG-EXP-2 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/10" target="_blank" rel="noopener">Issue #10 · BIG-EXP-6 ↗</a>
+        </div>
+      </div>
+    </details>
+    
+    <details class="bug-card exp-card" id="exp-c5" data-grp="full6">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-C5</span>
+            <span class="trig-badge is-api">A5 双机 · BUG-16 + URMA vs TCP + ABI 矩阵</span>
+            <span>Ascend A5 (Ascend950DT) · 2 物理机（各 2 卡）· URMA / TCP</span>
+            <span>· <strong>RC=0 · 2.53 MB 6 件套（含双机容器 plog）</strong></span>
+          </div>
+          <h3 class="bc-title">A5 512MB 对齐拒单（BUG-16）+ 跨物理机 device_urma vs host_tcp 拓扑与版本 ABI 矩阵</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/full_evidence_2026-12-21/C5_a5_ub_urma_topology_and_version/130504_a5-01_a5-02_c5_a5_bug16_urma_vs_tcp_debug/</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">含 3 套 <code>debug</code> <code>mmc-meta.log</code>（<code>bug16 218 KB</code> / <code>device_urma 840 KB</code> / <code>host_tcp 383 KB</code>）、双机 worker 日志、<code>versions_and_abi_matrix.txt</code>、双机容器 <code>plog</code>（<code>1.12 MB + 1.18 MB</code>）</span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>非 K8s <code>kubectl scale</code></strong>；Step 1 在 A5 宿主机直接调用 <code>DistributedObjectStore().init(0)</code> 对质 <code>512MB</code> vs <code>1GB</code> <code>device_urma</code> 对齐校验；Step 2 在两台独立物理机间分别以 <code>device_urma</code> 与 <code>host_tcp</code> 组跨机共享池并记录全量 <code>debug</code> 与双机 <code>plog</code>。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/full_evidence/run_c5_a5_ub_urma_debug.sh" target="_blank" rel="noopener"><code>run_c5_a5_ub_urma_debug.sh</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/mmc-local-bug16-*.conf（512MB vs 1GB 对照）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># A5 容器必须使用 --privileged -e ASCEND_RT_VISIBLE_DEVICES=&lt;cards&gt;
+ock.mmc.meta_service_url = tcp://127.0.0.1:55950
+ock.mmc.local_service.config_store_url = tcp://127.0.0.1:56950
+ock.mmc.local_service.protocol = device_urma
+ock.mmc.local_service.dram.size = 512MB   # 对照组改为 1GB
+ock.mmc.local_service.hbm.size = 0GB
+ock.mmc.local_service.world_size = 64
+ock.mmc.log_level = debug
+ock.mmc.log_output_target = file</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/mmc-local-xhost-*.conf（跨物理机 URMA vs TCP）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># 跨物理机通过高速数据网口 &lt;DATA_NIC&gt; 互通（实测 RTT 0.137ms）
+ock.mmc.meta_service_url = tcp://&lt;HOST1_IP&gt;:55960
+ock.mmc.local_service.config_store_url = tcp://&lt;HOST1_IP&gt;:56960
+ock.mmc.local_service.protocol = device_urma   # 臂 B 切换为 host_tcp
+ock.mmc.local_service.hcom_url = tcp://&lt;LOCAL_IP&gt;:57960
+ock.mmc.local_service.dram.size = 4GB
+ock.mmc.log_level = debug
+ock.mmc.log_output_target = file</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>步骤 1（采集组件版本与 `.so` SHA256 矩阵）</strong>：收集 <code>memcache-hybrid</code>、<code>memfabric-hybrid</code>、<code>vllm-ascend</code>、<code>mindie-motor</code>、<code>torch-npu</code> 版本与二进制哈希，归档 <code>versions_and_abi_matrix.txt</code>（支撑 <code>XNODE-03</code> 版本门禁分析）。</li>
+<li><strong>步骤 2（A5 <code>BUG-16</code> 现场复现）</strong>：在真实 A5 硬件上以 <code>device_urma</code> 分别加载 <code>512MB</code> 与 <code>1GB</code>，采集 <code>debug</code> <code>mmc-meta.log</code> 与容器内 <code>plog</code>。</li>
+<li><strong>步骤 3（跨物理机 <code>device_urma</code> vs <code>host_tcp</code> 双臂建池）</strong>：动态选出双机各 2 张空闲 OK 卡，测得跨机数据面 RTT <code>0.137ms</code>，双机各启 2 节点分别在 <code>device_urma</code> 与 <code>host_tcp</code> 模式下建池写入 <code>32</code> 块并完整拷回双机容器 <code>plog</code>。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>实测结论：</strong>成功采集并持久化保存 A5 双物理机 <code>bug16</code>（<code>218 KB</code>）、<code>device_urma</code>（<code>840 KB</code>，本机 32/32 put READY）与 <code>host_tcp</code>（<code>383 KB</code>）三套完整 <code>debug</code> <code>mmc-meta.log</code>、双机容器 <code>plog</code> 与组件 ABI 清单（完整 14 卡跨机无损搬迁与 <code>XNODE-02</code> 0/16 实锤数据见下方 <code>EXP-X1 / Issue #71</code>）。
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre">cd work/kv-migration-pr1622/full_evidence_2026-12-21/C5_a5_ub_urma_topology_and_version/130504_a5-01_a5-02_c5_a5_bug16_urma_vs_tcp_debug
+ls -lh 01_configs 02_meta_service/*/logs 05_npu_plog
+cat 01_configs/versions_and_abi_matrix.txt</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-16">BUG-16 A5 UB -3000/对齐 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#xnode-02">XNODE-02 跨非UB域URMA失败 ↗</a> <a class="bug-jump is-p1" href="../req-02-kv-migration/#xnode-03">XNODE-03 混布版本拒入 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener">Issue #71 · A5 14卡跨机总单 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/28" target="_blank" rel="noopener">Issue #28 · BUG-16 ↗</a>
+        </div>
+      </div>
+    </details>
+    
+    <details class="bug-card exp-card" id="exp-c0" data-grp="hist">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-C0</span>
+            <span class="trig-badge is-k8s">K8s 探活与 MetaService Pod 实证（已暂缓）</span>
+            <span>真实 K8s 集群（独立命名空间 kv-mig-k8s-e2e）</span>
+            <span>· <strong>已探活留档 · 1.25 MB（A5 他人占卡期间不再继续）</strong></span>
+          </div>
+          <h3 class="bc-title">真实 K8s 集群探活 + Deployment MetaService / CoreDNS / PreStop Hook 实证（按需暂缓）</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/full_evidence_2026-12-21/C0_k8s_real_kubectl_scale/125112_a3-01_a5-01_k8s_cluster_probe/</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">另含同目录下 A5 K8s 实跑留档包（<code>1.25 MB</code>，含 <code>585 KB</code> debug <code>mmc-meta.log</code> 与 <code>kubectl</code> events）</span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>真实 K8s 控制面</strong>：独立命名空间 <code>kv-mig-k8s-e2e</code> 下通过 <code>kubectl apply</code> 拉起 <code>mindie-motor-kv-store</code> Deployment + ClusterIP Service（<code>mindie-motor-kvs-master:50088/50089/50090</code>）+ StatefulSet（带真实 <code>lifecycle.preStop.exec</code>）并验证 <code>kubectl scale</code> 链路。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/full_evidence/probe_k8s_cluster.sh" target="_blank" rel="noopener"><code>probe_k8s_cluster.sh</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/full_evidence/run_c0_k8s_kubectl_scale.sh" target="_blank" rel="noopener"><code>run_c0_k8s_kubectl_scale.sh</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>01_configs/k8s_cluster_rbac.txt（集群准入实探）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># A3 集群：无 namespace / statefulset 创建 RBAC（can-i = no）
+# A5 集群：RBAC = yes，支持独立命名空间 kv-mig-k8s-e2e
+# Service 域名：mindie-motor-kvs-master.kv-mig-k8s-e2e.svc.cluster.local
+# 端口：50088 (meta_rpc) / 50089 (config_store) / 50090 (http_metrics)</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>StatefulSet Pod lifecycle.preStop Hook（核心片段）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre">lifecycle:
+  preStop:
+    exec:
+      command:
+      - bash
+      - -lc
+      - |
+        python3 /work/prestop_drain.py \
+          --meta-http http://mindie-motor-kvs-master:50090 \
+          --node-label &quot;${POD_NAME}&quot; \
+          &gt;&gt; /work/trace/prestop_full.log 2&gt;&amp;1</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>步骤 1（纯只读 K8s 权限与运行时探活）</strong>：无副作用检查 <code>kubectl get nodes</code>、Device Plugin Allocatable、镜像缓存与 RBAC 权限，留档于 <code>125112_a3-01_a5-01_k8s_cluster_probe/</code>。</li>
+<li><strong>步骤 2（独立命名空间实跑 MetaService + CoreDNS）</strong>：在 A5 K8s 节点成功拉起 <code>mindie-motor-kv-store</code> Deployment Pod（Ready <code>1/1</code>，落盘 <code>585 KB</code> debug <code>mmc-meta.log</code>）并验证 CoreDNS 解析与真实 <code>preStop</code> hook 触发。</li>
+<li><strong>步骤 3（清理退场与暂缓说明）</strong>：已将 worker Pod 缺少 <code>export MMC_LOCAL_CONFIG_PATH</code> 的 1 行配置修复合入脚本（commit <code>4ccc449</code>）；因 A5 现由其他任务占卡（礼让红线）且 <code>C1–C5</code> 已完整覆盖所有控制面/数据面/真实 vLLM 场景，本项按决定暂缓不再重跑。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>实测状态：</strong>已实证 K8s 集群下 <code>mindie-motor-kv-store</code> Pod Ready + <code>585 KB</code> debug <code>mmc-meta.log</code> + CoreDNS 域名解析 + <code>preStop</code> 钩子拉起；完整 <code>kubectl scale</code> 脚本就绪在仓，待 A5 空闲且确有需要时可一键复跑。
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre">ls -lh work/kv-migration-pr1622/full_evidence_2026-12-21/C0_k8s_real_kubectl_scale/</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p1" href="../req-02-kv-migration/#bug-03">BUG-03 StatefulSet从Pod ↗</a> <a class="bug-jump is-p1" href="../req-02-kv-migration/#bug-07">BUG-07 PreStop 503 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-09">BUG-09 A5 K8s env门禁 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/15" target="_blank" rel="noopener">Issue #15 · BUG-03 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/19" target="_blank" rel="noopener">Issue #19 · BUG-07 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/21" target="_blank" rel="noopener">Issue #21 · BUG-09 ↗</a>
+        </div>
+      </div>
+    </details>
+
+    <h2 id="historical-experiments">4. 16-Bug 双臂基准与大规模跨物理机实战归档（2026-12-19 ~ 12-20）</h2>
+    <p>
+      上述 <code>C1–C5</code> 补齐了全量未截断 <code>debug</code> 6 件套与 3 项新增边界坑；下面 4 组实验（<code>M1</code> + <code>X1/X2/X3</code>）与 6 场前导大实验（<code>BIG-EXP-1~6</code>）则提供了 <strong>16/16 历史 Bug 逐项确定性证明</strong> 以及 <strong>14 卡 A5 / 16 卡 A2 大规模跨物理机性能压测原件</strong>。
+    </p>
+
+    
+    <details class="bug-card exp-card" id="exp-m1" data-grp="unit16">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-M1</span>
+            <span class="trig-badge is-unit">16-Bug 一键双臂基准 + 247 passed pytest</span>
+            <span>Ascend A5 &amp; A3 双代容器 · Arm 1 原版 vs Arm 2 方案二++</span>
+            <span>· <strong>16/16 100% 复现并清零 · 247 passed pytest</strong></span>
+          </div>
+          <h3 class="bc-title">【覆盖全部 16 项历史 Bug】Motor 12 项 + MemCache C++17 4 项双臂确定性复现套件</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/  &amp;  .../A5_a5-02_stage1_16bugs/  &amp;  .../A3_a3-02_motor12_and_live_drain/</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">跳板机保留完整双臂原文 <code>motor_base_163d57c5.txt</code> / <code>motor_s2_496ad41d.txt</code> / <code>mc_base_55d17626.txt</code> / <code>mc_s2_c602c110.txt</code> / <code>motor_s2_pytest.txt</code>；各 Bug 专属 <code>user_config.json</code> 与 <code>evidence/</code> 已入仓 <code>features/kv-migration-pr1622/bugs/</code></span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>容器内确定性双臂调用（非 K8s 触发）</strong>：① <code>run_motor_repro.py</code> 在真实 A5/A3 容器中同参调用 <code>PR #1622/#1847</code> 原版（<code>163d57c5</code>）vs 方案二++（<code>496ad41d</code>）控制面接口 + 实连运行中 <code>MetaService 1.6.0</code> Live HTTP 对质；② <code>run_memcache_repro.py</code> 实编链接原版 <code>55d17626</code> vs <code>c602c110</code> C++17 二进制实跑 <code>[MC-1..4]</code>。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/MindIE-Motor/blob/docs/repro-playbook-pr1622-pr1847-a3-a5/examples/repro_pr1622_pr1847/run_motor_repro.py" target="_blank" rel="noopener"><code>run_motor_repro.py</code> ↗</a> · <a href="https://gitcode.com/aower/memcache/blob/docs/repro-playbook-memcache-drain-a3-a5/tools/repro_drain_baseline/run_memcache_repro.py" target="_blank" rel="noopener"><code>run_memcache_repro.py</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>双臂对照基准版本（Arm 1 原版 vs Arm 2 方案二++）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># MindIE-Motor（覆盖 BUG-01 ~ BUG-12，共 12 项）
+Arm 1 (官方基线) : Ascend/MindIE-Motor @ 163d57c5 (含 PR #1622 + #1847)
+Arm 2 (方案二++) : feat/s2-a5-decommission-plugin @ 496ad41d (+ 247 passed)
+
+# Ascend/memcache（覆盖 BUG-13 ~ BUG-16，共 4 项）
+Arm 1 (官方基线) : Ascend/memcache @ 55d17626 + 官方 1.6.0 .so
+Arm 2 (方案二++) : feat/s2-a5-ub-topology-plugin @ c602c110 (4.4 MB .so)</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>各 Bug 独立复现配置目录（仓内直达）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre">features/kv-migration-pr1622/bugs/
+├── bug-01-bad-card-destination/configs/user_config.json
+├── bug-02-concurrent-pingpong/configs/user_config.json
+├── ...
+├── bug-09-a5-standalone-validator/configs/a5_ub_env_and_conf.txt
+├── bug-13-cold-evict-and-topo/configs/mmc_drain.conf
+└── bug-16-a5-ub-protocol-align/configs/mmc_bad_ub.conf</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>步骤 1（Motor 12 项双臂对照 · <code>BUG-01~12</code>）</strong>：分别在 A5 与 A3 容器内执行 <code>python3 run_motor_repro.py --all</code>，按 <code>=== [01]</code> 至 <code>=== [12]</code> 分段输出 Arm 1 触发缺陷与 Arm 2 消除缺陷的精确对照。</li>
+<li><strong>步骤 2（Live HTTP 6 项实机对质）</strong>：在 A5 容器内启动真实 <code>MetaService 1.6.0</code>，针对 <code>BUG-05</code>（HTTP 400 53ms 速败）、<code>BUG-06</code>（<code>skipped_keys=8</code>）、<code>BUG-09</code>（A5 <code>ASCEND_GLOBAL_RESOURCE_CONFIG</code>）做真实网络对质。</li>
+<li><strong>步骤 3（MemCache 4 项 C++17 双臂实测 · <code>BUG-13~16</code>）</strong>：分别链接原版 <code>55d17626</code> 与修复版 <code>c602c110</code>，在真实 A5/A3 容器执行 <code>[MC-1..4]</code>（含 A5 实机官方 1.6.0 拒单 <code>-3000</code> vs 实编 <code>c602c110</code> 放行 <code>1GB</code> 对齐）。</li>
+<li><strong>步骤 4（全量回归护栏）</strong>：在 A5 与 A3 容器双跑 7 套 pytest 回归套件，全部 <strong><code>247 passed, 0 failed</code></strong>。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>实测结论：</strong>用 2 个标准化脚本在 A5/A3 双代真机上将 <code>BUG-01 ~ BUG-16</code> <strong>16/16 全部 100% 确定性复现并验证清零</strong>；每项缺陷均产出独立工单（<code>#13–#28</code>）、专属 <code>GUIDE.md</code>、<code>configs/</code> 与 <code>metrics.json</code>。
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre"># 跳板机快速查看任意 1 个 Motor Bug（以 BUG-01 为例，替换 [01]..[12]）：
+sed -n &#x27;/=== \[01\]/,/=== \[02\]/p&#x27; work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/out/motor_base_163d57c5.txt
+sed -n &#x27;/=== \[01\]/,/=== \[02\]/p&#x27; work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/out/motor_s2_496ad41d.txt
+# 快速查看 MemCache 4 项（[MC-1]..[MC-4]）：
+sed -n &#x27;/\[MC-1\]/,/\[MC-2\]/p&#x27; work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_16bugs/mc_base_55d17626.txt</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p0" href="../req-02-kv-migration/#bugs-in-pr">BUG-01~09 (PR #1622) ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#bugs-regression">BUG-09~12 (PR #1847) ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#bugs-preexisting">BUG-13~16 (MemCache) ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/13" target="_blank" rel="noopener">Issue #13 · BUG-01 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/14" target="_blank" rel="noopener">Issue #14 · BUG-02 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank" rel="noopener">Issue #20 · BUG-08 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/21" target="_blank" rel="noopener">Issue #21 · BUG-09 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank" rel="noopener">Issue #25 · BUG-13 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/28" target="_blank" rel="noopener">Issue #28 · BUG-16 ↗</a>
+        </div>
+      </div>
+    </details>
+    
+    <details class="bug-card exp-card" id="exp-x1" data-grp="xnode">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-X1</span>
+            <span class="trig-badge is-api">2 节点 14 卡 A5 跨机 · REST Drain + Barrier 并发</span>
+            <span>Ascend A5 · 2 物理机 14 卡（1.34 TB HBM · 112 GiB 跨机池）</span>
+            <span>· <strong>PASS · Issue #71 · 28/28 卡显存归零</strong></span>
+          </div>
+          <h3 class="bc-title">2 节点 14 卡 A5 跨物理机 host_tcp vs device_urma 严格配对缩容（实锤 XNODE-01 / 02 / 03）</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/2026-12-20/A5_2node_a5-01_a5-02_urma_scalein/170402/  (及 171139/ · 171644/)</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">保存两台 A5 物理机配对全量 <code>02_raw_logs/stdout_stderr.log</code>、<code>01_configs/</code> 与 <code>digest.md</code></span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>非 K8s <code>kubectl scale</code></strong>；直接向实跑 <code>MetaService</code> REST API 发 <code>POST /api/v1/drain_jobs</code>（携带 <code>cold_evict_ratio="auto"</code>、<code>auto_headroom_ratio=0.15</code>、<code>preserve_prefix_affinity=true</code>），并用 <code>threading.Barrier(2)</code> 同毫秒双机并发触发两路 POST，结束后关停源侧进程由幸存节点逐字节回读校验。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_a5_2node_urma_scalein.sh" target="_blank" rel="noopener"><code>run_a5_2node_urma_scalein.sh</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>配对臂 A：跨机 host_tcp（112 GiB 跨机共享池）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># Node 1（6 卡）+ Node 2（8 卡）= 14×8GB = 112 GiB DRAM 共享池
+ock.mmc.meta_service_url = tcp://&lt;NODE1_IP&gt;:55800
+ock.mmc.local_service.config_store_url = tcp://&lt;NODE1_IP&gt;:56800
+ock.mmc.local_service.protocol = host_tcp
+ock.mmc.local_service.hcom_url = tcp://&lt;LOCAL_IP&gt;:5780&lt;R&gt;
+ock.mmc.local_service.dram.size = 8GB
+ock.mmc.local_service.hbm.size = 0GB</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>配对臂 B：跨独立非 UB 域强开 device_urma（复现 XNODE-02）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># 仅切换 protocol = device_urma，其余 14 卡拓扑与负载完全一致
+ock.mmc.local_service.protocol = device_urma
+# 实测结果：
+#   同域本机 (Tier 1)：0.996 ms (18.49 GB/s，比 TCP 快 8.09×！)
+#   跨非 UB 域 (Tier 2/3)：控制面 14/14 rc=0 假绿，但跨机读写 0/16 全败</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>步骤 1（三级拓扑时延基准探测）</strong>：同机 14 卡分测 Tier 1 本机 DRAM、Tier 2 同机跨卡、Tier 3 跨物理机读写延迟与带宽（<code>32 MiB × 16</code>），量化 <code>device_urma</code> vs <code>host_tcp</code> 真实差距。</li>
+<li><strong>步骤 2（双机写入 4.00 GiB 带指纹 KV 块）</strong>：Node 1 与 Node 2 各写 <code>64×32 MiB = 2.00 GiB</code>（总 <code>128</code> 块 = <code>4.00 GiB</code>）。</li>
+<li><strong>步骤 3（双机屏障并发 HTTP Drain）</strong>：用 <code>threading.Barrier(2)</code> 对 Node 1 与 Node 2 同步发 <code>POST /api/v1/drain_jobs</code>，在 <code>host_tcp</code> 与 <code>device_urma</code> 双协议下均复现 <code>XNODE-01</code>（第一路 <code>6.9s RemoteDisconnected</code>）。</li>
+<li><strong>步骤 4（物理净增反证 + 128/128 逐字节验真）</strong>：<code>host_tcp</code> 下 Node 2 缩容在 <code>0.754s</code> 迁出 <code>73/73</code> 块，Node 1 <code>rank-0</code> 物理净增 <code>+320 MiB</code>（铁证跨物理机疏散），幸存节点回读 <strong><code>128/128 (4.00 GiB)</code> 100% 字节级零损</strong>；退场核验 <code>28/28</code> 卡显存归零。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>关键硬核成果：</strong><br/>• <code>host_tcp</code> 跨机缩容：<strong><code>0.754s</code> 无损迁出 <code>73/73</code> 块</strong>、<code>Node 1 +320 MiB</code> 物理净增、<strong><code>128/128 (4.00 GiB)</code> 100% 零损</strong>；<br/>• <code>device_urma</code> 同域暴涨 <strong><code>8.09×</code></strong>（<code>0.996ms / 18.49 GB/s</code>），同时一举抓出 <strong><code>XNODE-01</code>（双路并发 <code>6.9s RemoteDisconnected</code>）</strong>、<strong><code>XNODE-02</code>（跨非 UB 域 <code>rc=0</code> 假成功但数据面 0/16 全败）</strong>、<strong><code>XNODE-03</code>（MemFabric 1.3.1 vs 1.5.0 混布 <code>rc=-1</code>）</strong> 三项跨机真缺陷！
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre">ls -lh work/kv-migration-pr1622/2026-12-20/A5_2node_a5-01_a5-02_urma_scalein/
+grep -E &quot;TIER|CONCURRENT_DRAIN|RANK0_BYTES_DELTA|SURVIVOR_VERIFY|POST_CLEANUP&quot; work/kv-migration-pr1622/2026-12-20/A5_2node_a5-01_a5-02_urma_scalein/171644/02_raw_logs/stdout_stderr.log</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p0" href="../req-02-kv-migration/#xnode-01">XNODE-01 并发6.9s断连 ↗</a> <a class="bug-jump is-p0" href="../req-02-kv-migration/#xnode-02">XNODE-02 非UB域URMA假绿 ↗</a> <a class="bug-jump is-p1" href="../req-02-kv-migration/#xnode-03">XNODE-03 混布版本拒入 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener">Issue #71 · A5 14卡跨机总单 ↗</a>
+        </div>
+      </div>
+    </details>
+    
+    <details class="bug-card exp-card" id="exp-x2" data-grp="xnode">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-X2</span>
+            <span class="trig-badge is-vllm">2 节点 16 卡 A2 · 在线切流 + 整机 SIGKILL</span>
+            <span>Ascend A2 · 2 物理机 16 卡（1.0 TB HBM · 100 GbE 128 GiB 跨机池）</span>
+            <span>· <strong>PASS · Issue #64 · 16/16 卡显存归零</strong></span>
+          </div>
+          <h3 class="bc-title">2 节点 16 卡 A2 跨机 115K 拉回 4.09× + 8×48K 切流 2.54× + 整机 SIGKILL 8/8 零中断</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/2026-12-20/A2_2node_16card_xnode_128gb_drain_v2/155611/</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">含 <code>02_raw_logs/stdout_stderr.log</code>（<code>39.3 KB</code> 全量原文）与 <code>digest.md</code>（<code>34.0 KB</code> 指标摘要）</span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>非 K8s <code>kubectl scale</code></strong>，严格分两阶段：① <code>EXP-3A</code> 两台 8 卡 <code>vllm serve</code> 共挂载同一 128 GiB 跨机 <code>MetaService</code> 池，Turn 1 跑在 Node A 后将 Turn 2 切到 Node B 测跨机 L2 KV 复用（不调 Drain API）；② <code>EXP-3B</code> 直接 <code>kill -9 -&lt;vllm_nodeA.pid&gt;</code> 硬杀整台 Node A 全部 8 卡 <code>vllm serve</code>，验证 Node B 靠 <code>recompute</code> 护盾 8/8 零中断。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/REAL_HW_VERIFICATION_REPORT.md" target="_blank" rel="noopener"><code>REAL_HW_VERIFICATION_REPORT.md</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>100 GbE 跨机共享池拓扑（2×8 卡 A2）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># 跨机 128 GiB DRAM 池（每机 8 卡 64 GiB，100 GbE host_tcp）
+Node A : 8× Ascend A2 (vllm serve TP8 + AscendStoreConnector)
+Node B : 8× Ascend A2 (vllm serve TP8 + AscendStoreConnector)
+kv_load_failure_policy = &quot;recompute&quot;   # BUG-08 强制容灾护盾</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>实测三阶段负载规格</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre">EXP-1  : 115K 超长上下文零 HBM 跨机拉回（14,320 个 KV 块）
+EXP-3A : 8 并发 × 48K 多轮对话优雅切流（Node A → Node B）
+EXP-3B : 8 并发 × 48K 期间整机 kill -9 硬杀 Node A 验 Node B 零中断</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>步骤 1（跨机 115K 零 HBM 极限拉回）</strong>：Node A 预填 115K 长上下文落入 128 GiB 共享池，由空 HBM 的 Node B 通过 100 GbE 跨机拉回全部 <code>14,320</code> 个 KV 块并续写，对比冷算耗时。</li>
+<li><strong>步骤 2（<code>EXP-3A</code> 8×48K 跨机优雅切流）</strong>：8 并发 48K 对话在 Node A 完成 Turn 1 后，将 Turn 2 全部切流至 Node B，对比 TTFT P50/P99 与 <code>external_prefix_cache_hits</code>。</li>
+<li><strong>步骤 3（<code>EXP-3B</code> 整机硬杀 <code>SIGKILL</code> 容灾）</strong>：对 Node A 整组 8 卡 <code>vllm serve</code> 进程发 <code>kill -9</code> 模拟突发掉电，验证 Node B 在开启 <code>kv_load_failure_policy=recompute</code> 下 <code>8/8</code> 请求全部返回 <code>HTTP 200</code>。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>实测结论：</strong>① 跨机 <code>115K</code> 拉回提速 <strong><code>4.09×</code></strong>（<code>14.94s → 3.66s</code>，<code>14,320/14,320</code> 零错）；② <code>8×48K</code> 跨机优雅切流 <code>TTFT P99</code> 提速 <strong><code>2.54×</code></strong>（<code>49.11s → 19.35s</code>）；③ 整机 <code>SIGKILL</code> 硬杀下幸存 Node B <strong><code>8/8</code> 全绿零中断</strong>！
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre">ls -lh work/kv-migration-pr1622/2026-12-20/A2_2node_16card_xnode_128gb_drain_v2/155611/
+cat work/kv-migration-pr1622/2026-12-20/A2_2node_16card_xnode_128gb_drain_v2/155611/digest.md | head -n 60</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-08">BUG-08 SIGKILL recompute护盾 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/64" target="_blank" rel="noopener">Issue #64 · A2 16卡跨机实战 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank" rel="noopener">Issue #20 · BUG-08 ↗</a>
+        </div>
+      </div>
+    </details>
+    
+    <details class="bug-card exp-card" id="exp-x3" data-grp="xnode">
+      <summary>
+        <div class="bc-sum-main">
+          <div class="bc-top-meta">
+            <span class="bc-id">EXP-X3</span>
+            <span class="trig-badge is-api">ARM64 13-Patch .so · 紧窗口热链排空 A/B</span>
+            <span>Ascend A3 ARM64 · 74.98 MB 13-Patch 合体 libmf_memcache.so</span>
+            <span>· <strong>PASS · Issue #53 · 独立小 PR 就绪</strong></span>
+          </div>
+          <h3 class="bc-title">D08 按完整前缀链 + 热度优先排空（158.7× 热链留存）&amp; E06 ARMv8 硬件 CRC32C（136.98 GB/s）</h3>
+        </div>
+        <span class="bc-chev">展开详情</span>
+      </summary>
+      <div class="bc-body">
+        <div class="exp-meta-strip">
+          <div class="exp-kv is-path">
+            <span class="exp-kv-lbl">1. 跳板机精确位置与原始产物</span>
+            <code>work/kv-migration-pr1622/2026-12-20/A3_a3-03_d08_hotness_drain_ab/143544/  &amp;  .../A3_a3-03_e06_checksum_12patch_ab/145859/</code><br/>
+            <span style="font-size:12.4px;color:var(--muted);">含 <code>02_raw_logs/stdout_stderr.log</code>（D08 与 E06 双臂原始实测）及次日复验目录 <code>2026-12-21/A3_a3-03_e06_checksum_12patch_ab/015828/</code></span>
+          </div>
+          <div class="exp-kv is-trigger">
+            <span class="exp-kv-lbl">2. 缩容触发手法（精确口径）</span>
+            <strong>非 K8s 触发</strong>；在真实 ARM64 / A3 容器内加载 13 补丁合体 <code>libmf_memcache.so</code>，在相同紧缩容窗口预算下背靠背对比原版随机顺序排空 vs <code>MC-D08</code> 按完整前缀链 + 热度/SoftPin 降序排空。<br/>
+            <span style="font-size:12.4px;color:var(--muted);">复现脚本：<a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_d08_hotness_drain_ab.sh" target="_blank" rel="noopener"><code>run_d08_hotness_drain_ab.sh</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/blob/main/features/kv-migration-pr1622/scripts/fr/run_e06_checksum_12patch_ab.sh" target="_blank" rel="noopener"><code>run_e06_checksum_12patch_ab.sh</code> ↗</a></span>
+          </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">3</span>实验核心配置（脱敏实跑原件）</div>
+        <div class="exp-cfg-grid">
+          <div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>MC-D08 紧窗口排空配置（11 files, +519/-10）</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># 补丁 commit: 1a09ff7a (worktree-memcache-d08-hotness-drain)
+# 排空优先级：按 session 前缀链分组 -&gt; SoftPin / 热度降序 -&gt; 整链原子迁出
+# 避免传统随机单块迁移在 10s~30s 紧窗口被截断时把所有长前缀都打成残缺碎片</pre>
+        </div>
+<div class="exp-cfg-box">
+          <div class="exp-cfg-head"><span>MC-E06 ARMv8 硬件 CRC32C 校验配置</span><span>脱敏配置原件</span></div>
+          <pre class="exp-cfg-pre"># 利用 Kunpeng ARMv8 __crc32cd 硬件指令做端到端块完整性校验
+# 实测吞吐：136.98 GB/s（几乎零 CPU 开销），注入单 bit 翻转 100% 拦截</pre>
+        </div>
+        </div>
+
+        <div class="exp-section-head"><span class="num">4</span>实验怎么做的（端到端执行步骤与实测结论）</div>
+        <ol class="exp-steps">
+          <li><strong>步骤 1（D08 紧窗口热链留存 A/B 对照）</strong>：构造混合热前缀长链与冷单块的模拟工作集，设定紧窗口迁移上限，分别跑原版随机排空与 <code>MC-D08</code> 整链热度优先排空，统计退场后幸存节点上“从头到尾完整可用的热前缀链占比”。</li>
+<li><strong>步骤 2（E06 硬件校验吞吐与故障注入）</strong>：对 <code>32 MiB</code> KV 块开启 ARMv8 CRC32C 硬件校验，测吞吐并人为翻转 1 bit 检验坏块拦截率。</li>
+        </ol>
+        <div class="callout is-tip" style="margin:0 0 14px;">
+          <strong>实测结论：</strong>紧缩容窗口下，热前缀完整链留存率由原版 <strong><code>0.42%</code> 飙升至 <code>66.67%</code>（提升 <code>158.7×</code>）</strong>；<code>MC-E06</code> ARMv8 硬件校验吞吐达 <strong><code>136.98 GB/s</code></strong>，坏块 <strong><code>100%</code> 拦截</strong>。
+        </div>
+
+        <div class="exp-cmd-bar">
+          <div class="exp-cmd-head"><span>跳板机一秒直达查看原始日志与配置</span><span>bash</span></div>
+          <pre class="exp-cmd-pre">cat work/kv-migration-pr1622/2026-12-20/A3_a3-03_d08_hotness_drain_ab/143544/02_raw_logs/stdout_stderr.log | tail -n 50</pre>
+        </div>
+
+        <div class="exp-section-head"><span class="num">5</span>本实验复现的 Bug 与对应 Issue（一键直达）</div>
+        <div class="bug-jump-row" style="border-top:none;padding-top:0;">
+          <a class="bug-jump is-p0" href="../req-02-kv-migration/#bug-13">BUG-13 无冷热区分打碎热前缀 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/53" target="_blank" rel="noopener">Issue #53 · D08 + E06 13-Patch总单 ↗</a> <a class="bug-jump is-issue" href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank" rel="noopener">Issue #25 · BUG-13 ↗</a>
+        </div>
+      </div>
+    </details>
+
+    <h3 id="hist-bigexp">4.2 前置 6 场大型单机/跨机实战速查（BIG-EXP-1 ~ 6 · Issues #5–#10）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:12%">实验与 Issue</th>
+            <th style="width:18%">硬件与场景</th>
+            <th style="width:24%">缩容触发手法</th>
+            <th style="width:28%">跳板机精确相对目录</th>
+            <th style="width:18%">关键结论与关联 Bug</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>BIG-EXP-1</strong><br/><a href="https://gitcode.com/aower/agent-bridge/issues/5" target="_blank">Issue #5 ↗</a></td>
+            <td>A5 4 卡<br/><code>6.25 GiB</code> 高压双臂</td>
+            <td>Arm 1 静态 POST vs Arm 2 <code>StorageDecommissionClient(cold="auto")</code></td>
+            <td><code>work/kv-migration-pr1622/2026-12-19/A5_a5-01_BIG_4card_multigib_drain/161708/</code></td>
+            <td>方案二++ 热块零溢出 · <a href="../req-02-kv-migration/#bug-13"><code>BUG-13</code></a></td>
+          </tr>
+          <tr>
+            <td><strong>BIG-EXP-2</strong><br/><a href="https://gitcode.com/aower/agent-bridge/issues/6" target="_blank">Issue #6 ↗</a></td>
+            <td>A5 4 卡真 <code>vllm serve</code><br/><code>35.4K</code> 长上下文</td>
+            <td><code>StorageDecommissionClient(cold="auto")</code> 排空后 <code>kill -9</code> 源进程</td>
+            <td><code>work/kv-migration-pr1622/2026-12-19/A5_a5-02_BIG2_real_llm_longctx_scalein/</code></td>
+            <td>真实大模型长上下文在线排空闭环 · <a href="../req-02-kv-migration/#bug-08"><code>BUG-08</code></a></td>
+          </tr>
+          <tr>
+            <td><strong>BIG-EXP-3</strong><br/><a href="https://gitcode.com/aower/agent-bridge/issues/7" target="_blank">Issue #7 ↗</a></td>
+            <td>A5 双物理机<br/>同毫秒并发双缩容</td>
+            <td><code>threading.Barrier(2)</code> 并发调用 <code>_execute_decommission(cold="auto")</code></td>
+            <td><code>work/kv-migration-pr1622/2026-12-19/A5_2node_BIG3_concurrent_ab_drain/155338/</code></td>
+            <td>实锤原版互搬碰撞 vs 互斥租约闭环 · <a href="../req-02-kv-migration/#bug-02"><code>BUG-02</code></a></td>
+          </tr>
+          <tr>
+            <td><strong>BIG-EXP-4</strong><br/><a href="https://gitcode.com/aower/agent-bridge/issues/8" target="_blank">Issue #8 ↗</a></td>
+            <td>A3 4-Die <code>32 GiB</code><br/><code>6.25 GiB</code> 双臂</td>
+            <td>Arm 1 静态 POST vs Arm 2 <code>StorageDecommissionClient(cold="auto")</code></td>
+            <td><code>work/kv-migration-pr1622/2026-12-19/A3_a3-01_BIG4_4rank_multigib_arm1_vs_arm2/151801/</code></td>
+            <td>Arm 1 源卡残留 <code>1.275 GB</code> vs Arm 2 <code>0 B</code> 清空 · <a href="../req-02-kv-migration/#bug-13"><code>BUG-13/14</code></a></td>
+          </tr>
+          <tr>
+            <td><strong>BIG-EXP-5</strong><br/><a href="https://gitcode.com/aower/agent-bridge/issues/9" target="_blank">Issue #9 ↗</a></td>
+            <td>A5 8 卡 <code>~500 GB HBM</code><br/>DeepSeek-V4.1 104K</td>
+            <td>高显存 8 卡长上下文推理 + 共享池压力基准</td>
+            <td><code>work/kv-migration-pr1622/2026-12-19/A5_8card_dsv41_104k_stress/</code></td>
+            <td>8 卡超大显存池稳定性与退场归零实证</td>
+          </tr>
+          <tr>
+            <td><strong>BIG-EXP-6</strong><br/><a href="https://gitcode.com/aower/agent-bridge/issues/10" target="_blank">Issue #10 ↗</a></td>
+            <td>A3 4-Die DeepSeek-V4<br/><code>64K</code> <code>device_sdma</code></td>
+            <td>真 <code>vllm serve</code> + 直调 MetaService HTTP Drain + 源进程关停</td>
+            <td><code>work/kv-migration-pr1622/2026-12-19/A3_a3-01_s2_r322_live_hbm_drain/150918/</code></td>
+            <td>A3 <code>device_sdma</code> 端到端活体 HBM/DRAM 排空验证</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="reverse-matrix">5. 反向速查矩阵：「查某一个 Bug / Issue → 直接看哪一个实验？」</h2>
+    <p>
+      全部 <strong>22 项已证实缺陷</strong>（16 项历史 Bug + 3 项跨机 Bug + 3 项 2026-12-21 新抓上游边界缺陷）1 对 1 映射到最小复现实验与跳板机路径，支持即时关键字过滤：
+    </p>
+    <div class="rev-search-wrap">
+      <input id="revSearchInput" class="rev-search-input" type="text" placeholder="实时筛选：输入 BUG-08、XNODE-01、EDGE-ZERO、#71、SIGKILL、URMA..." oninput="filterRevMatrix(this.value)" />
+      <span id="revSearchCount" class="rev-count">显示 22 / 22 项</span>
+    </div>
+    <div class="table-wrap">
+      <table id="rev-matrix-table">
+        <thead>
+          <tr>
+            <th style="width:15%">缺陷与归属</th>
+            <th style="width:27%">核心问题简述</th>
+            <th style="width:17%">主复现实验（最少看此组）</th>
+            <th style="width:29%">跳板机直达路径</th>
+            <th style="width:12%">工单与卡片</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-rev="bug-01 pr #1622 选宿漏查 faultmanager l3 坏卡与隔离节点 exp-m1 + exp-c1 #13"><td><a href="../req-02-kv-migration/#bug-01"><strong><code>BUG-01</code></strong></a><br/><span class="sev-pill is-p0">P0 · PR #1622</span></td><td>选宿漏查 FaultManager L3 坏卡与隔离节点</td><td><a href="#exp-m1"><strong>EXP-M1 + EXP-C1</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/ · full_evidence_2026-12-21/C1_.../132016_a3-01_...</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/13" target="_blank" rel="noopener"><strong>#13 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-01">卡片</a></td></tr><tr data-rev="bug-02 pr #1622 并发缩容缺排空互斥租约导致 a/b 互搬碰撞 exp-m1 + exp-c2 + big-exp-3 #14"><td><a href="../req-02-kv-migration/#bug-02"><strong><code>BUG-02</code></strong></a><br/><span class="sev-pill is-p0">P0 · PR #1622</span></td><td>并发缩容缺排空互斥租约导致 A/B 互搬碰撞</td><td><a href="#exp-m1"><strong>EXP-M1 + EXP-C2 + BIG-EXP-3</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_2node_BIG3_concurrent_ab_drain/155338/ · full_evidence_2026-12-21/C2_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/14" target="_blank" rel="noopener"><strong>#14 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-02">卡片</a></td></tr><tr data-rev="bug-03 pr #1622 headless 单删从 pod 时死等健康主 pod 30s exp-m1 + exp-c1 #15"><td><a href="../req-02-kv-migration/#bug-03"><strong><code>BUG-03</code></strong></a><br/><span class="sev-pill is-p1">P1 · PR #1622</span></td><td>Headless 单删从 Pod 时死等健康主 Pod 30s</td><td><a href="#exp-m1"><strong>EXP-M1 + EXP-C1</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/ · full_evidence_2026-12-21/C1_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/15" target="_blank" rel="noopener"><strong>#15 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-03">卡片</a></td></tr><tr data-rev="bug-04 pr #1622 pd 分离缩容 decode 时被健康 prefill 短路截胡 exp-m1 #16"><td><a href="../req-02-kv-migration/#bug-04"><strong><code>BUG-04</code></strong></a><br/><span class="sev-pill is-p1">P1 · PR #1622</span></td><td>PD 分离缩容 Decode 时被健康 Prefill 短路截胡</td><td><a href="#exp-m1"><strong>EXP-M1</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/ (段落 === [04])</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/16" target="_blank" rel="noopener"><strong>#16 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-04">卡片</a></td></tr><tr data-rev="bug-05 pr #1622 轮询宽泛 except 吞掉确定性 uuid/400 拖满 30s exp-m1 (含 live http) #17"><td><a href="../req-02-kv-migration/#bug-05"><strong><code>BUG-05</code></strong></a><br/><span class="sev-pill is-p2">P2 · PR #1622</span></td><td>轮询宽泛 except 吞掉确定性 UUID/400 拖满 30s</td><td><a href="#exp-m1"><strong>EXP-M1 (含 Live HTTP)</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/ (段落 === [05])</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/17" target="_blank" rel="noopener"><strong>#17 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-05">卡片</a></td></tr><tr data-rev="bug-06 pr #1622 正常去重 skipped_keys&gt;0 被误判为迁移失败 exp-m1 + exp-c1 + exp-c3 #18"><td><a href="../req-02-kv-migration/#bug-06"><strong><code>BUG-06</code></strong></a><br/><span class="sev-pill is-p1">P1 · PR #1622</span></td><td>正常去重 skipped_keys&gt;0 被误判为迁移失败</td><td><a href="#exp-m1"><strong>EXP-M1 + EXP-C1 + EXP-C3</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/full_evidence_2026-12-21/C3_high_watermark_and_zero_headroom/131023_a3-01_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/18" target="_blank" rel="noopener"><strong>#18 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-06">卡片</a></td></tr><tr data-rev="bug-07 pr #1622 非 standalone 收 http 503 仍死睡 30s 宽限 exp-m1 + exp-c1 #19"><td><a href="../req-02-kv-migration/#bug-07"><strong><code>BUG-07</code></strong></a><br/><span class="sev-pill is-p1">P1 · PR #1622</span></td><td>非 standalone 收 HTTP 503 仍死睡 30s 宽限</td><td><a href="#exp-m1"><strong>EXP-M1 + EXP-C1</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/ · full_evidence_2026-12-21/C1_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/19" target="_blank" rel="noopener"><strong>#19 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-07">卡片</a></td></tr><tr data-rev="bug-08 pr #1622 缩容热排空未默认配置 kv_load_failure_policy=recompute exp-c1 + exp-c4 + exp-x2 #20"><td><a href="../req-02-kv-migration/#bug-08"><strong><code>BUG-08</code></strong></a><br/><span class="sev-pill is-p0">P0 · PR #1622</span></td><td>缩容热排空未默认配置 kv_load_failure_policy=recompute</td><td><a href="#exp-c1"><strong>EXP-C1 + EXP-C4 + EXP-X2</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/full_evidence_2026-12-21/C4_live_vllm_real_drain_and_sigkill/135837_a3-02_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/20" target="_blank" rel="noopener"><strong>#20 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-08">卡片</a></td></tr><tr data-rev="bug-09 pr #1847 a5 独立池启动安检门三连杀（k8s env / # 注释 / gib） exp-m1 (含 live a5) #21"><td><a href="../req-02-kv-migration/#bug-09"><strong><code>BUG-09</code></strong></a><br/><span class="sev-pill is-p0">P0 · PR #1847</span></td><td>A5 独立池启动安检门三连杀（K8s env / # 注释 / GiB）</td><td><a href="#exp-m1"><strong>EXP-M1 (含 Live A5)</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/ (段落 === [09])</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/21" target="_blank" rel="noopener"><strong>#21 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-09">卡片</a></td></tr><tr data-rev="bug-10 pr #1847 multiconnector 原地 pop 篡改调用方共享 engine_id exp-m1 #22"><td><a href="../req-02-kv-migration/#bug-10"><strong><code>BUG-10</code></strong></a><br/><span class="sev-pill is-p1">P1 · PR #1847</span></td><td>MultiConnector 原地 pop 篡改调用方共享 engine_id</td><td><a href="#exp-m1"><strong>EXP-M1</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/ (段落 === [10])</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/22" target="_blank" rel="noopener"><strong>#22 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-10">卡片</a></td></tr><tr data-rev="bug-11 pr #1847 worker.py status != 0 踩 python false==0 僵尸锁 exp-m1 #23"><td><a href="../req-02-kv-migration/#bug-11"><strong><code>BUG-11</code></strong></a><br/><span class="sev-pill is-p1">P1 · PR #1847</span></td><td>worker.py status != 0 踩 Python False==0 僵尸锁</td><td><a href="#exp-m1"><strong>EXP-M1</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/ (段落 === [11])</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/23" target="_blank" rel="noopener"><strong>#23 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-11">卡片</a></td></tr><tr data-rev="bug-12 pr #1847 worker.py rank 校验踩 python true==1 陷阱 exp-m1 #24"><td><a href="../req-02-kv-migration/#bug-12"><strong><code>BUG-12</code></strong></a><br/><span class="sev-pill is-p2">P2 · PR #1847</span></td><td>worker.py rank 校验踩 Python True==1 陷阱</td><td><a href="#exp-m1"><strong>EXP-M1</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_motor12/ (段落 === [12])</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/24" target="_blank" rel="noopener"><strong>#24 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-12">卡片</a></td></tr><tr data-rev="bug-13 memcache 无冷热区分全量搬运 + 拓扑盲区致跨超节点溢流 exp-m1 + exp-c3 + exp-x3 #25"><td><a href="../req-02-kv-migration/#bug-13"><strong><code>BUG-13</code></strong></a><br/><span class="sev-pill is-p0">P0 · MemCache</span></td><td>无冷热区分全量搬运 + 拓扑盲区致跨超节点溢流</td><td><a href="#exp-m1"><strong>EXP-M1 + EXP-C3 + EXP-X3</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/full_evidence_2026-12-21/C3_.../ · 2026-12-20/A3_a3-03_d08_hotness_drain_ab/143544/</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/25" target="_blank" rel="noopener"><strong>#25 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-13">卡片</a></td></tr><tr data-rev="bug-14 memcache 随机抽签打碎 tp4 分片 + 高水位 10 次重试假 oom exp-m1 + exp-c2 + exp-c3 #26"><td><a href="../req-02-kv-migration/#bug-14"><strong><code>BUG-14</code></strong></a><br/><span class="sev-pill is-p0">P0 · MemCache</span></td><td>随机抽签打碎 TP4 分片 + 高水位 10 次重试假 OOM</td><td><a href="#exp-m1"><strong>EXP-M1 + EXP-C2 + EXP-C3</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_16bugs/ ([MC-2]) · full_evidence_2026-12-21/C3_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/26" target="_blank" rel="noopener"><strong>#26 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-14">卡片</a></td></tr><tr data-rev="bug-15 memcache moveblob 先发 removed 后发 stored 致路由黑洞 exp-m1 + exp-c4 #27"><td><a href="../req-02-kv-migration/#bug-15"><strong><code>BUG-15</code></strong></a><br/><span class="sev-pill is-p0">P0 · MemCache</span></td><td>MoveBlob 先发 REMOVED 后发 STORED 致路由黑洞</td><td><a href="#exp-m1"><strong>EXP-M1 + EXP-C4</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-19/A5_a5-02_stage1_16bugs/ ([MC-3]) · full_evidence_2026-12-21/C4_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/27" target="_blank" rel="noopener"><strong>#27 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-15">卡片</a></td></tr><tr data-rev="bug-16 memcache a5 unifiedbus 协议被拒 -3000 &amp; 1gb 对齐退化 exp-m1 + exp-c5 #28"><td><a href="../req-02-kv-migration/#bug-16"><strong><code>BUG-16</code></strong></a><br/><span class="sev-pill is-p0">P0 · MemCache</span></td><td>A5 UnifiedBus 协议被拒 -3000 &amp; 1GB 对齐退化</td><td><a href="#exp-m1"><strong>EXP-M1 + EXP-C5</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/full_evidence_2026-12-21/C5_a5_ub_urma_topology_and_version/130504_a5-01_a5-02_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/28" target="_blank" rel="noopener"><strong>#28 ↗</strong></a> · <a href="../req-02-kv-migration/#bug-16">卡片</a></td></tr><tr data-rev="xnode-01 memcache 双路并发 http drain 必在 ~6.7–6.9s 报 remotedisconnected exp-c2 + exp-x1 #71"><td><a href="../req-02-kv-migration/#xnode-01"><strong><code>XNODE-01</code></strong></a><br/><span class="sev-pill is-p0">P0 · MemCache</span></td><td>双路并发 HTTP Drain 必在 ~6.7–6.9s 报 RemoteDisconnected</td><td><a href="#exp-c2"><strong>EXP-C2 + EXP-X1</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/full_evidence_2026-12-21/C2_dataplane_concurrent_timeout_cancel/132304_a3-01_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener"><strong>#71 ↗</strong></a> · <a href="../req-02-kv-migration/#xnode-01">卡片</a></td></tr><tr data-rev="xnode-02 memcache 跨非 ub 域物理机强开 device_urma 控制面假绿但数据面 0/16 exp-x1 + exp-c5 #71"><td><a href="../req-02-kv-migration/#xnode-02"><strong><code>XNODE-02</code></strong></a><br/><span class="sev-pill is-p0">P0 · MemCache</span></td><td>跨非 UB 域物理机强开 device_urma 控制面假绿但数据面 0/16</td><td><a href="#exp-x1"><strong>EXP-X1 + EXP-C5</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-20/A5_2node_a5-01_a5-02_urma_scalein/171644/ · full_evidence_2026-12-21/C5_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener"><strong>#71 ↗</strong></a> · <a href="../req-02-kv-migration/#xnode-02">卡片</a></td></tr><tr data-rev="xnode-03 memfabric 跨机节点混布 memfabric 1.3.1 vs 1.5.0 于 mmc.cpp:241 拒入 exp-x1 + exp-c5 #71"><td><a href="../req-02-kv-migration/#xnode-03"><strong><code>XNODE-03</code></strong></a><br/><span class="sev-pill is-p1">P1 · MemFabric</span></td><td>跨机节点混布 MemFabric 1.3.1 vs 1.5.0 于 mmc.cpp:241 拒入</td><td><a href="#exp-x1"><strong>EXP-X1 + EXP-C5</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/2026-12-20/A5_2node_a5-01_a5-02_urma_scalein/170402/ · full_evidence_2026-12-21/C5_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener"><strong>#71 ↗</strong></a> · <a href="../req-02-kv-migration/#xnode-03">卡片</a></td></tr><tr data-rev="edge-dup memcache 新增 同 node_label 并发提交两次 post 均返 http 200 及两个 drain_id exp-c2 (case c2-4) #71"><td><a href="../req-02-kv-migration/#full-evidence"><strong><code>EDGE-DUP</code></strong></a><br/><span class="sev-pill is-p0">P0 · MemCache 新增</span></td><td>同 node_label 并发提交两次 POST 均返 HTTP 200 及两个 drain_id</td><td><a href="#exp-c2"><strong>EXP-C2 (Case C2-4)</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/full_evidence_2026-12-21/C2_dataplane_concurrent_timeout_cancel/132304_a3-01_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener"><strong>#71 ↗</strong></a> · <a href="../req-02-kv-migration/#full-evidence">卡片</a></td></tr><tr data-rev="edge-kill memcache 新增 排空中途 kill -9 目标节点 12/64 键滞留不重试仍报 success=true exp-c2 (case c2-5) #71"><td><a href="../req-02-kv-migration/#full-evidence"><strong><code>EDGE-KILL</code></strong></a><br/><span class="sev-pill is-p0">P0 · MemCache 新增</span></td><td>排空中途 kill -9 目标节点 12/64 键滞留不重试仍报 success=true</td><td><a href="#exp-c2"><strong>EXP-C2 (Case C2-5)</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/full_evidence_2026-12-21/C2_dataplane_concurrent_timeout_cancel/132304_a3-01_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener"><strong>#71 ↗</strong></a> · <a href="../req-02-kv-migration/#full-evidence">卡片</a></td></tr><tr data-rev="edge-zero memcache 新增 98.4% 满池零余量 58/64 (90.6%) 丢键静默误记为 skipped_keys exp-c3 (case c3-b) #71"><td><a href="../req-02-kv-migration/#full-evidence"><strong><code>EDGE-ZERO</code></strong></a><br/><span class="sev-pill is-p0">P0 · MemCache 新增</span></td><td>98.4% 满池零余量 58/64 (90.6%) 丢键静默误记为 skipped_keys</td><td><a href="#exp-c3"><strong>EXP-C3 (Case C3-B)</strong></a></td><td><code style="font-size:11.5px;word-break:break-all;">work/kv-migration-pr1622/full_evidence_2026-12-21/C3_high_watermark_and_zero_headroom/131023_a3-01_.../</code></td><td><a href="https://gitcode.com/aower/agent-bridge/issues/71" target="_blank" rel="noopener"><strong>#71 ↗</strong></a> · <a href="../req-02-kv-migration/#full-evidence">卡片</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    
+      <nav class="pager">
+        <a class="pager-card" href="../req-02-kv-migration/"><span class="pager-dir">上一章</span><span class="pager-lbl">← KV 缓存迁移与缩容</span></a>
+        <a class="pager-card is-next" href="../optional-fixes/"><span class="pager-dir">下一章</span><span class="pager-lbl">上游已知问题与可选修复库 →</span></a>
+      </nav>
+    </main>
+  </div>
+
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#overview">1. 全部实验速查总表 (11)</a></li><li><a href="#trigger-taxonomy">2. 四类缩容触发手法口径</a></li><li><a href="#full-evidence-c1-c5">3. 6 件套 debug 实验详述</a></li><li><a href="#exp-c1">　EXP-C1 控制面+SIGTERM</a></li><li><a href="#exp-c2">　EXP-C2 5 合 1 数据面边界</a></li><li><a href="#exp-c3">　EXP-C3 高水位+满池零余量</a></li><li><a href="#exp-c4">　EXP-C4 双容器真 vLLM 闭环</a></li><li><a href="#exp-c5">　EXP-C5 A5 UB/URMA 与 ABI</a></li><li><a href="#exp-c0">　EXP-C0 K8s 探活（暂缓）</a></li><li><a href="#historical-experiments">4. 16-Bug 基准与跨机实战</a></li><li><a href="#exp-m1">　EXP-M1 16-Bug 双臂基准</a></li><li><a href="#exp-x1">　EXP-X1 A5 14 卡跨机 (#71)</a></li><li><a href="#exp-x2">　EXP-X2 A2 16 卡容灾 (#64)</a></li><li><a href="#exp-x3">　EXP-X3 D08/E06 (#53)</a></li><li><a href="#hist-bigexp">　4.2 前置 BIG-EXP-1~6</a></li><li><a href="#reverse-matrix">5. 反向速查矩阵 (22 缺陷)</a></li></ul></aside>
+</div>
+
+<div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">
+  <div class="sm-dialog">
+    <div class="sm-head">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="sm-input" id="searchInput" type="text" placeholder="输入关键词，例如 global_hit、BUG-08、URMA、OPT-01、Tokenizer..." autocomplete="off" />
+      <span class="kbd" style="cursor:pointer" id="closeSearchBtn">ESC</span>
+    </div>
+    <div class="sm-results" id="searchResults"></div>
+  </div>
+</div>
+
+<script>
+// Mobile drawer sidebar + backdrop
+(function() {
+  const sb = document.getElementById('sidebar');
+  const bd = document.getElementById('sidebarBackdrop');
+  const btn = document.getElementById('menuBtn');
+  function toggle(force) {
+    const open = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+    sb.classList.toggle('open', open);
+    bd.classList.toggle('open', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  if (btn) btn.addEventListener('click', () => toggle());
+  if (bd) bd.addEventListener('click', () => toggle(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+  if (sb) sb.querySelectorAll('a').forEach(a => a.addEventListener('click', () => toggle(false)));
+})();
+
+// Theme toggle (react.dev Light #FFFFFF <-> Dark #23272F)
+(function() {
+  const btn = document.getElementById('themeToggle');
+  const ico = document.getElementById('themeIcon');
+  const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+  const MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  function syncIcon() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (ico) ico.innerHTML = isDark ? SUN : MOON;
+  }
+  syncIcon();
+  if (btn) btn.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+      document.documentElement.removeAttribute('data-theme');
+      try { localStorage.setItem('ascend-kv-theme', 'light'); } catch (e) {}
+    } else {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      try { localStorage.setItem('ascend-kv-theme', 'dark'); } catch (e) {}
+    }
+    syncIcon();
+  });
+})();
+
+// Instant ⌘K / Ctrl+K full-site search
+(function() {
+  const PREFIX = "../";
+  const ITEMS = [{"t": "项目概览与架构", "s": "总览 · 三级缓存 L1 HBM / L2 DRAM / 12 项特性地图", "u": ""}, {"t": "核心术语与指标表", "s": "术语 · TTFT / Prefill / Decode / KV Conductor / MemCache / URMA / global_hit", "u": "glossary/"}, {"t": "L2 KV 亲和调度（REQ-01）", "s": "PR #2145-#2149 · 4 层互相佐证日志 · cpu_global_hit / cpu_blocks / 远端权重钳制", "u": "req-01-l2-affinity/"}, {"t": "PR #2148 核心逻辑：global_hit 与本地块统计", "s": "REQ-01 · cpu_blocks vs cpu_end · w_cpu_remote=0 自动钳制 · _tier_hit_tokens", "u": "req-01-l2-affinity/#key-logs"}, {"t": "L2 亲和上游边界与外部缺陷清单", "s": "REQ-01 · 0 行代码重叠 · OPT-01 / OPT-02 / OPT-03 / OPT-04", "u": "req-01-l2-affinity/#external-bugs"}, {"t": "KV 缓存迁移与节点缩容排空（REQ-02）", "s": "PR #1622 / #1847 · 三套演进架构 · A5 14 卡 URMA vs TCP · 19 项缺陷拆解", "u": "req-02-kv-migration/"}, {"t": "A5 14 卡与 A2 16 卡跨物理机实测日志", "s": "REQ-02 · Issue #71 / #64 · 0.754s 无损搬迁 · 0.996ms URMA", "u": "req-02-kv-migration/#cross-node"}, {"t": "19 项 KV 迁移上游缺陷分层拆解", "s": "REQ-02 · BUG-01~16 & XNODE-01~03 · 源码定位与修复前后对照", "u": "req-02-kv-migration/#bug-list"}, {"t": "缩容迁移全实验手册与跳板机现场索引（C1–C5 + 跨机 + 16-Bug）", "s": "REQ-02 · 全部实验跳板机路径 · 真实配置原件 · 4 类触发手法 · 22 缺陷反向速查矩阵", "u": "req-02-kv-migration-experiments/"}, {"t": "反向速查矩阵：22 项缺陷 → 最小复现实验与 Issue", "s": "REQ-02 · BUG-01~16 / XNODE-01~03 / EDGE-DUP / EDGE-KILL / EDGE-ZERO", "u": "req-02-kv-migration-experiments/#reverse-matrix"}, {"t": "上游已知问题与可选修复公共池（OPT-01 ~ OPT-10）", "s": "跨特性去重维护 · 单点追踪影响范围、blame 归属与修复建议", "u": "optional-fixes/"}, {"t": "OPT-01 · A5 独立池环境变量覆盖与配置冲突", "s": "common.sh:L293 · P0-3 / BUG-09~12 · 影响 REQ-01/02/06/11", "u": "optional-fixes/#opt-01"}, {"t": "OPT-02 · 1P1D 分离池模式配置与启动超时", "s": "deployer/render.py · P0-4 · 影响 REQ-01/02/07", "u": "optional-fixes/#opt-02"}, {"t": "OPT-03 · 新模型 Tokenizer 返回 BatchEncoding 导致匹配报错", "s": "kv_cache_affinity.py:L1170 · DeepSeek-V4.1 · 影响 REQ-01/06", "u": "optional-fixes/#opt-03"}, {"t": "OPT-04 · ZMQ 事件通道与 layerwise 引擎协同配置", "s": "vllm-ascend 0.34.0 · 影响 REQ-01/08/11", "u": "optional-fixes/#opt-04"}, {"t": "OPT-08 · 跨机并发 Drain 6.9s 断连与非 UB 域 URMA 隔离缺失", "s": "XNODE-01 / XNODE-02 / XNODE-03 · Issue #71", "u": "optional-fixes/#opt-08"}, {"t": "高并发虚拟时钟调度（REQ-03 / D11 v5）", "s": "长尾 TTFT 优化 · 虚拟时间窗 + 过载保护", "u": "req-03-d11-virtual-clock/"}, {"t": "案例分析：高并发过载抖动深度排查（D11 v4 → v5）", "s": "真实压测复盘 · 队列堆积抖动成因与虚拟时钟收敛验证", "u": "l2-affinity/bug-d11-overload-thrash/"}, {"t": "热前缀防惊群与热保护（REQ-04）", "s": "热门前缀热点打散与并发限流", "u": "req-04-e08-d02-hot-shield/"}, {"t": "短请求分流与队列门控（REQ-05）", "s": "短查询免受长上下文队头阻塞", "u": "req-05-d01-d05-queue-gate/"}, {"t": "DeepSeek-V4.1 超小块传输加速（REQ-06）", "s": "超小 KV 块高并发聚合与 URMA 批量传输", "u": "req-06-v41-smallblock-turbo/"}, {"t": "超节点分级拓扑选宿（REQ-07）", "s": "本机 DRAM / 同域 UB / 跨机三级延迟感知", "u": "req-07-tiered-l2-topo/"}, {"t": "ZMQ 因果事件与批合并（REQ-08）", "s": "KV Conductor 高吞吐事件管线优化", "u": "req-08-e07-zmq-events/"}, {"t": "存储池准入与坏块防护（REQ-09）", "s": "水位准入控制、CRC 校验与异常降级护盾", "u": "req-09-pool-guard-suite/"}, {"t": "Agent 软锁高并发优化（REQ-10）", "s": "多轮 Agent 工具调用场景 KV 缓存保活与提示路由", "u": "req-10-r01-agent-hint/"}, {"t": "vllm-ascend 协议适配（REQ-11）", "s": "引擎层 connector 与异步卸载协议兼容", "u": "req-11-vllm-ascend-g7/"}, {"t": "三代昇腾硬件压测基准与红线（REQ-12）", "s": "A5 / A3 / A2 三代实测吞吐、延迟与容量红线", "u": "req-12-3gen-stress-redlines/"}];
+  const modal = document.getElementById('searchModal');
+  const input = document.getElementById('searchInput');
+  const box = document.getElementById('searchResults');
+  const openBtn = document.getElementById('openSearchBtn');
+  const closeBtn = document.getElementById('closeSearchBtn');
+
+  function render(q) {
+    const kw = (q || '').trim().toLowerCase();
+    const hits = kw
+      ? ITEMS.filter(x => (x.t + ' ' + x.s).toLowerCase().includes(kw))
+      : ITEMS.slice(0, 8);
+    if (!hits.length) {
+      box.innerHTML = '<div class="sm-empty">未找到匹配内容，可尝试搜索 global_hit、URMA、OPT-01、PR #2148 或术语名称</div>';
+      return;
+    }
+    box.innerHTML = hits.map(x =>
+      '<a class="sm-item" href="' + PREFIX + x.u + '">' +
+        '<div class="sm-item-t">' + x.t + '</div>' +
+        '<div class="sm-item-s">' + x.s + '</div>' +
+      '</a>'
+    ).join('');
+  }
+  function openModal() {
+    modal.classList.add('open');
+    render(input.value);
+    setTimeout(() => input.focus(), 20);
+  }
+  function closeModal() { modal.classList.remove('open'); }
+
+  if (openBtn) openBtn.addEventListener('click', openModal);
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  input.addEventListener('input', () => render(input.value));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openModal(); }
+    if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+  });
+})();
+
+// Scroll-spy for right TOC
+(function() {
+  const links = Array.from(document.querySelectorAll('.toc-list a'));
+  if (!links.length) return;
+  const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  function update() {
+    let cur = targets[0];
+    const y = window.scrollY + 120;
+    for (const el of targets) {
+      if (el.offsetTop <= y) cur = el;
+    }
+    links.forEach(a => a.classList.toggle('active', cur && a.getAttribute('href') === '#' + cur.id));
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+})();
+
+// Auto-open a bug-card if navigated via URL hash (#bug-03, #opt-01, etc.)
+(function() {
+  function openHash() {
+    if (!location.hash) return;
+    const el = document.querySelector(location.hash);
+    if (el && el.tagName === 'DETAILS') {
+      el.open = true;
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  window.addEventListener('hashchange', openHash);
+  openHash();
+})();
+
+// Copy code/log button helper
+function copyBlock(btn) {
+  const box = btn.closest('.log-block, .code-block');
+  const pre = box ? box.querySelector('pre') : null;
+  if (!pre) return;
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(() => btn.textContent = old, 1400);
+  });
+}
+
+function filterExpRows(grp, btn) {
+  document.querySelectorAll('#exp-overview-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('#exp-overview-table tbody tr').forEach(tr => {
+    tr.style.display = (grp === 'ALL' || tr.dataset.grp === grp) ? '' : 'none';
+  });
+}
+function toggleAllExpCards(openState) {
+  document.querySelectorAll('details.exp-card').forEach(d => { d.open = !!openState; });
+}
+function filterRevMatrix(q) {
+  const needle = (q || '').trim().toLowerCase();
+  const rows = document.querySelectorAll('#rev-matrix-table tbody tr');
+  let shown = 0;
+  rows.forEach(tr => {
+    const ok = !needle || (tr.dataset.rev || '').includes(needle);
+    tr.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  const el = document.getElementById('revSearchCount');
+  if (el) el.textContent = '显示 ' + shown + ' / ' + rows.length + ' 项';
+}
+document.addEventListener('click', function(e) {
+  const a = e.target.closest('a[href^="#exp-"]');
+  if (!a) return;
+  const target = document.querySelector(a.getAttribute('href'));
+  if (target && target.tagName === 'DETAILS') {
+    target.open = true;
+    setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 20);
+  }
+});
+
+</script>
+</body>
+</html>

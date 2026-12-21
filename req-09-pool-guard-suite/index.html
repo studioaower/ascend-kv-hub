@@ -933,6 +933,108 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
   display: inline-block; margin-top: 7px; font-size: 12.6px; font-weight: 600;
 }
 
+/* Plain-language Business Scenario Box + Honest Severity Pill + Follow-up Audit Card */
+.sev-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.8px; font-weight: 700; line-height: 1.3;
+  padding: 2px 9px; border-radius: 9999px; border: 1px solid transparent;
+  white-space: nowrap;
+}
+.sev-pill.is-p0 { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+.sev-pill.is-p1 { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+.sev-pill.is-p2 { background: var(--surface-2); color: var(--muted); border-color: var(--border-strong); }
+
+.bs-scene {
+  background: var(--purple-bg); border: 1px solid var(--purple-bd);
+  border-left: 3px solid var(--purple);
+  border-radius: 12px; padding: 13px 17px;
+  font-size: 13.7px; line-height: 1.74; color: var(--ink-2);
+}
+.bs-scene .bs-head {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12.8px; font-weight: 700; color: var(--purple); margin-bottom: 6px;
+}
+.bs-scene strong { color: var(--ink); font-weight: 600; }
+
+.bs-extra {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px;
+  font-size: 13.4px; line-height: 1.68; color: var(--ink-2);
+}
+.bs-extra .bs-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  font-size: 13px; font-weight: 700; color: var(--ink);
+  margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border-soft);
+}
+.bs-extra p { margin: 0 0 10px; font-size: 13.4px; }
+.bs-extra .table-wrap { margin: 10px 0 4px; }
+.bs-extra .log-block { margin: 10px 0; }
+
+/* Testing Blind-Spot Postmortem Cards & One-Click Bug Jump Pills */
+.blind-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; margin: 18px 0 24px;
+}
+@media (max-width: 860px) {
+  .blind-grid { grid-template-columns: 1fr; }
+}
+.blind-card {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-top: 3px solid var(--accent); border-radius: 14px;
+  padding: 16px 18px; box-shadow: var(--shadow-xs);
+}
+.blind-card.is-silent { border-top-color: var(--purple); }
+.blind-card.is-mock   { border-top-color: var(--red); }
+.blind-card.is-scale  { border-top-color: var(--amber); }
+.blind-card.is-fault  { border-top-color: var(--teal); }
+.blind-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.blind-eyebrow {
+  font-size: 11.8px; font-weight: 700; letter-spacing: 0.02em;
+  color: var(--accent); text-transform: uppercase;
+}
+.blind-card.is-silent .blind-eyebrow { color: var(--purple); }
+.blind-card.is-mock   .blind-eyebrow { color: var(--red); }
+.blind-card.is-scale  .blind-eyebrow { color: var(--amber); }
+.blind-card.is-fault  .blind-eyebrow { color: var(--teal); }
+.blind-count {
+  font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+  color: var(--muted); background: var(--surface-2);
+  padding: 2px 9px; border-radius: 9999px;
+}
+.blind-title {
+  margin: 0; font-size: 15.6px; font-weight: 700; color: var(--ink); line-height: 1.42;
+}
+.blind-desc {
+  margin: 0; font-size: 13.4px; line-height: 1.7; color: var(--ink-2);
+}
+.blind-contrast {
+  display: grid; grid-template-columns: 1fr; gap: 6px;
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 10px; padding: 10px 12px; font-size: 12.8px; line-height: 1.62; color: var(--ink-2);
+}
+.blind-contrast strong { color: var(--ink); }
+.bug-jump-row {
+  display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 6px;
+  border-top: 1px dashed var(--border-soft);
+}
+.bug-jump {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; line-height: 1.3;
+  padding: 4px 10px; border-radius: 9999px;
+  background: var(--accent-soft-2); color: var(--accent);
+  border: 1px solid var(--accent-border);
+  text-decoration: none; transition: background 0.14s ease, transform 0.12s ease;
+}
+.bug-jump:hover {
+  background: var(--accent-soft); text-decoration: none; transform: translateY(-1px);
+}
+.bug-jump.is-p0 { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+.bug-jump.is-p1 { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+.bug-jump.is-p2 { background: var(--surface-2); color: var(--ink-2); border-color: var(--border-strong); }
+
 /* Visible Inline Log Attribute Glossary inside Bug Cards */
 .attr-gloss {
   margin: 0 0 16px;
@@ -1194,7 +1296,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-item" href="../"><span class="nav-item-l"><span class="nav-num">01</span><span>项目概览与架构</span></span></a><a class="nav-item" href="../glossary/"><span class="nav-item-l"><span class="nav-num">02</span><span>核心术语与指标表</span></span></a></div><div class="nav-group"><div class="nav-group-title">一、已合入 PR 验证与 Bug 修复</div><a class="nav-item" href="../req-01-l2-affinity/"><span class="nav-item-l"><span class="nav-num">03</span><span>L2 KV 亲和调度</span></span></a></div><div class="nav-group"><div class="nav-group-title">二、既有方案跟踪与重构新方案</div><a class="nav-item" href="../req-02-kv-migration/"><span class="nav-item-l"><span class="nav-num">04</span><span>KV 缓存迁移与缩容</span></span></a></div><div class="nav-group"><div class="nav-group-title">跨特性公共问题库</div><a class="nav-item" href="../optional-fixes/"><span class="nav-item-l"><span class="nav-num">05</span><span>上游已知问题与可选修复</span></span></a></div><div class="nav-group"><div class="nav-group-title">三、未合入的新需求与新方案</div><a class="nav-item" href="../req-03-d11-virtual-clock/"><span class="nav-item-l"><span class="nav-num">06</span><span>高并发虚拟时钟调度</span></span></a><a class="nav-item" href="../l2-affinity/bug-d11-overload-thrash/"><span class="nav-item-l"><span class="nav-num">07</span><span>案例分析：过载抖动排查</span></span></a><a class="nav-item" href="../req-04-e08-d02-hot-shield/"><span class="nav-item-l"><span class="nav-num">08</span><span>热前缀防惊群与热保护</span></span></a><a class="nav-item" href="../req-05-d01-d05-queue-gate/"><span class="nav-item-l"><span class="nav-num">09</span><span>短请求分流与队列门控</span></span></a><a class="nav-item" href="../req-06-v41-smallblock-turbo/"><span class="nav-item-l"><span class="nav-num">10</span><span>V4.1 超小块传输加速</span></span></a><a class="nav-item" href="../req-07-tiered-l2-topo/"><span class="nav-item-l"><span class="nav-num">11</span><span>超节点分级拓扑选宿</span></span></a><a class="nav-item" href="../req-08-e07-zmq-events/"><span class="nav-item-l"><span class="nav-num">12</span><span>ZMQ 因果事件与批合并</span></span></a><a class="nav-item active" href="../req-09-pool-guard-suite/"><span class="nav-item-l"><span class="nav-num">13</span><span>存储池准入与坏块防护</span></span></a><a class="nav-item" href="../req-10-r01-agent-hint/"><span class="nav-item-l"><span class="nav-num">14</span><span>Agent 软锁高并发优化</span></span></a><a class="nav-item" href="../req-11-vllm-ascend-g7/"><span class="nav-item-l"><span class="nav-num">15</span><span>vllm-ascend 协议适配</span></span></a><a class="nav-item" href="../req-12-3gen-stress-redlines/"><span class="nav-item-l"><span class="nav-num">16</span><span>三代昇腾压测基准与红线</span></span></a></div>
+    <div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-item" href="../"><span class="nav-item-l"><span class="nav-num">01</span><span>项目概览与架构</span></span></a><a class="nav-item" href="../glossary/"><span class="nav-item-l"><span class="nav-num">02</span><span>核心术语与指标表</span></span></a></div><div class="nav-group"><div class="nav-group-title">一、已合入 PR 验证与 Bug 修复</div><a class="nav-item" href="../req-01-l2-affinity/"><span class="nav-item-l"><span class="nav-num">03</span><span>L2 KV 亲和调度</span></span></a></div><div class="nav-group"><div class="nav-group-title">二、既有方案跟踪与重构新方案</div><a class="nav-item" href="../req-02-kv-migration/"><span class="nav-item-l"><span class="nav-num">04</span><span>KV 缓存迁移与缩容</span></span></a><a class="nav-item" href="../req-02-kv-migration-experiments/"><span class="nav-item-l"><span class="nav-num">05</span><span>缩容迁移全实验手册</span></span></a></div><div class="nav-group"><div class="nav-group-title">跨特性公共问题库</div><a class="nav-item" href="../optional-fixes/"><span class="nav-item-l"><span class="nav-num">06</span><span>上游已知问题与可选修复</span></span></a></div><div class="nav-group"><div class="nav-group-title">三、未合入的新需求与新方案</div><a class="nav-item" href="../req-03-d11-virtual-clock/"><span class="nav-item-l"><span class="nav-num">07</span><span>高并发虚拟时钟调度</span></span></a><a class="nav-item" href="../l2-affinity/bug-d11-overload-thrash/"><span class="nav-item-l"><span class="nav-num">08</span><span>案例分析：过载抖动排查</span></span></a><a class="nav-item" href="../req-04-e08-d02-hot-shield/"><span class="nav-item-l"><span class="nav-num">09</span><span>热前缀防惊群与热保护</span></span></a><a class="nav-item" href="../req-05-d01-d05-queue-gate/"><span class="nav-item-l"><span class="nav-num">10</span><span>短请求分流与队列门控</span></span></a><a class="nav-item" href="../req-06-v41-smallblock-turbo/"><span class="nav-item-l"><span class="nav-num">11</span><span>V4.1 超小块传输加速</span></span></a><a class="nav-item" href="../req-07-tiered-l2-topo/"><span class="nav-item-l"><span class="nav-num">12</span><span>超节点分级拓扑选宿</span></span></a><a class="nav-item" href="../req-08-e07-zmq-events/"><span class="nav-item-l"><span class="nav-num">13</span><span>ZMQ 因果事件与批合并</span></span></a><a class="nav-item active" href="../req-09-pool-guard-suite/"><span class="nav-item-l"><span class="nav-num">14</span><span>存储池准入与坏块防护</span></span></a><a class="nav-item" href="../req-10-r01-agent-hint/"><span class="nav-item-l"><span class="nav-num">15</span><span>Agent 软锁高并发优化</span></span></a><a class="nav-item" href="../req-11-vllm-ascend-g7/"><span class="nav-item-l"><span class="nav-num">16</span><span>vllm-ascend 协议适配</span></span></a><a class="nav-item" href="../req-12-3gen-stress-redlines/"><span class="nav-item-l"><span class="nav-num">17</span><span>三代昇腾压测基准与红线</span></span></a></div>
   </aside>
 
   <div class="main-wrap">
@@ -1356,7 +1458,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 // Instant ⌘K / Ctrl+K full-site search
 (function() {
   const PREFIX = "../";
-  const ITEMS = [{"t": "项目概览与架构", "s": "总览 · 三级缓存 L1 HBM / L2 DRAM / 12 项特性地图", "u": ""}, {"t": "核心术语与指标表", "s": "术语 · TTFT / Prefill / Decode / KV Conductor / MemCache / URMA / global_hit", "u": "glossary/"}, {"t": "L2 KV 亲和调度（REQ-01）", "s": "PR #2145-#2149 · 4 层互相佐证日志 · cpu_global_hit / cpu_blocks / 远端权重钳制", "u": "req-01-l2-affinity/"}, {"t": "PR #2148 核心逻辑：global_hit 与本地块统计", "s": "REQ-01 · cpu_blocks vs cpu_end · w_cpu_remote=0 自动钳制 · _tier_hit_tokens", "u": "req-01-l2-affinity/#key-logs"}, {"t": "L2 亲和上游边界与外部缺陷清单", "s": "REQ-01 · 0 行代码重叠 · OPT-01 / OPT-02 / OPT-03 / OPT-04", "u": "req-01-l2-affinity/#external-bugs"}, {"t": "KV 缓存迁移与节点缩容排空（REQ-02）", "s": "PR #1622 / #1847 · 三套演进架构 · A5 14 卡 URMA vs TCP · 19 项缺陷拆解", "u": "req-02-kv-migration/"}, {"t": "A5 14 卡与 A2 16 卡跨物理机实测日志", "s": "REQ-02 · Issue #71 / #64 · 0.754s 无损搬迁 · 0.996ms URMA", "u": "req-02-kv-migration/#cross-node"}, {"t": "19 项 KV 迁移上游缺陷分层拆解", "s": "REQ-02 · BUG-01~16 & XNODE-01~03 · 源码定位与修复前后对照", "u": "req-02-kv-migration/#bug-list"}, {"t": "上游已知问题与可选修复公共池（OPT-01 ~ OPT-10）", "s": "跨特性去重维护 · 单点追踪影响范围、blame 归属与修复建议", "u": "optional-fixes/"}, {"t": "OPT-01 · A5 独立池环境变量覆盖与配置冲突", "s": "common.sh:L293 · P0-3 / BUG-09~12 · 影响 REQ-01/02/06/11", "u": "optional-fixes/#opt-01"}, {"t": "OPT-02 · 1P1D 分离池模式配置与启动超时", "s": "deployer/render.py · P0-4 · 影响 REQ-01/02/07", "u": "optional-fixes/#opt-02"}, {"t": "OPT-03 · 新模型 Tokenizer 返回 BatchEncoding 导致匹配报错", "s": "kv_cache_affinity.py:L1170 · DeepSeek-V4.1 · 影响 REQ-01/06", "u": "optional-fixes/#opt-03"}, {"t": "OPT-04 · ZMQ 事件通道与 layerwise 引擎协同配置", "s": "vllm-ascend 0.34.0 · 影响 REQ-01/08/11", "u": "optional-fixes/#opt-04"}, {"t": "OPT-08 · 跨机并发 Drain 6.9s 断连与非 UB 域 URMA 隔离缺失", "s": "XNODE-01 / XNODE-02 / XNODE-03 · Issue #71", "u": "optional-fixes/#opt-08"}, {"t": "高并发虚拟时钟调度（REQ-03 / D11 v5）", "s": "长尾 TTFT 优化 · 虚拟时间窗 + 过载保护", "u": "req-03-d11-virtual-clock/"}, {"t": "案例分析：高并发过载抖动深度排查（D11 v4 → v5）", "s": "真实压测复盘 · 队列堆积抖动成因与虚拟时钟收敛验证", "u": "l2-affinity/bug-d11-overload-thrash/"}, {"t": "热前缀防惊群与热保护（REQ-04）", "s": "热门前缀热点打散与并发限流", "u": "req-04-e08-d02-hot-shield/"}, {"t": "短请求分流与队列门控（REQ-05）", "s": "短查询免受长上下文队头阻塞", "u": "req-05-d01-d05-queue-gate/"}, {"t": "DeepSeek-V4.1 超小块传输加速（REQ-06）", "s": "超小 KV 块高并发聚合与 URMA 批量传输", "u": "req-06-v41-smallblock-turbo/"}, {"t": "超节点分级拓扑选宿（REQ-07）", "s": "本机 DRAM / 同域 UB / 跨机三级延迟感知", "u": "req-07-tiered-l2-topo/"}, {"t": "ZMQ 因果事件与批合并（REQ-08）", "s": "KV Conductor 高吞吐事件管线优化", "u": "req-08-e07-zmq-events/"}, {"t": "存储池准入与坏块防护（REQ-09）", "s": "水位准入控制、CRC 校验与异常降级护盾", "u": "req-09-pool-guard-suite/"}, {"t": "Agent 软锁高并发优化（REQ-10）", "s": "多轮 Agent 工具调用场景 KV 缓存保活与提示路由", "u": "req-10-r01-agent-hint/"}, {"t": "vllm-ascend 协议适配（REQ-11）", "s": "引擎层 connector 与异步卸载协议兼容", "u": "req-11-vllm-ascend-g7/"}, {"t": "三代昇腾硬件压测基准与红线（REQ-12）", "s": "A5 / A3 / A2 三代实测吞吐、延迟与容量红线", "u": "req-12-3gen-stress-redlines/"}];
+  const ITEMS = [{"t": "项目概览与架构", "s": "总览 · 三级缓存 L1 HBM / L2 DRAM / 12 项特性地图", "u": ""}, {"t": "核心术语与指标表", "s": "术语 · TTFT / Prefill / Decode / KV Conductor / MemCache / URMA / global_hit", "u": "glossary/"}, {"t": "L2 KV 亲和调度（REQ-01）", "s": "PR #2145-#2149 · 4 层互相佐证日志 · cpu_global_hit / cpu_blocks / 远端权重钳制", "u": "req-01-l2-affinity/"}, {"t": "PR #2148 核心逻辑：global_hit 与本地块统计", "s": "REQ-01 · cpu_blocks vs cpu_end · w_cpu_remote=0 自动钳制 · _tier_hit_tokens", "u": "req-01-l2-affinity/#key-logs"}, {"t": "L2 亲和上游边界与外部缺陷清单", "s": "REQ-01 · 0 行代码重叠 · OPT-01 / OPT-02 / OPT-03 / OPT-04", "u": "req-01-l2-affinity/#external-bugs"}, {"t": "KV 缓存迁移与节点缩容排空（REQ-02）", "s": "PR #1622 / #1847 · 三套演进架构 · A5 14 卡 URMA vs TCP · 19 项缺陷拆解", "u": "req-02-kv-migration/"}, {"t": "A5 14 卡与 A2 16 卡跨物理机实测日志", "s": "REQ-02 · Issue #71 / #64 · 0.754s 无损搬迁 · 0.996ms URMA", "u": "req-02-kv-migration/#cross-node"}, {"t": "19 项 KV 迁移上游缺陷分层拆解", "s": "REQ-02 · BUG-01~16 & XNODE-01~03 · 源码定位与修复前后对照", "u": "req-02-kv-migration/#bug-list"}, {"t": "缩容迁移全实验手册与跳板机现场索引（C1–C5 + 跨机 + 16-Bug）", "s": "REQ-02 · 全部实验跳板机路径 · 真实配置原件 · 4 类触发手法 · 22 缺陷反向速查矩阵", "u": "req-02-kv-migration-experiments/"}, {"t": "反向速查矩阵：22 项缺陷 → 最小复现实验与 Issue", "s": "REQ-02 · BUG-01~16 / XNODE-01~03 / EDGE-DUP / EDGE-KILL / EDGE-ZERO", "u": "req-02-kv-migration-experiments/#reverse-matrix"}, {"t": "上游已知问题与可选修复公共池（OPT-01 ~ OPT-10）", "s": "跨特性去重维护 · 单点追踪影响范围、blame 归属与修复建议", "u": "optional-fixes/"}, {"t": "OPT-01 · A5 独立池环境变量覆盖与配置冲突", "s": "common.sh:L293 · P0-3 / BUG-09~12 · 影响 REQ-01/02/06/11", "u": "optional-fixes/#opt-01"}, {"t": "OPT-02 · 1P1D 分离池模式配置与启动超时", "s": "deployer/render.py · P0-4 · 影响 REQ-01/02/07", "u": "optional-fixes/#opt-02"}, {"t": "OPT-03 · 新模型 Tokenizer 返回 BatchEncoding 导致匹配报错", "s": "kv_cache_affinity.py:L1170 · DeepSeek-V4.1 · 影响 REQ-01/06", "u": "optional-fixes/#opt-03"}, {"t": "OPT-04 · ZMQ 事件通道与 layerwise 引擎协同配置", "s": "vllm-ascend 0.34.0 · 影响 REQ-01/08/11", "u": "optional-fixes/#opt-04"}, {"t": "OPT-08 · 跨机并发 Drain 6.9s 断连与非 UB 域 URMA 隔离缺失", "s": "XNODE-01 / XNODE-02 / XNODE-03 · Issue #71", "u": "optional-fixes/#opt-08"}, {"t": "高并发虚拟时钟调度（REQ-03 / D11 v5）", "s": "长尾 TTFT 优化 · 虚拟时间窗 + 过载保护", "u": "req-03-d11-virtual-clock/"}, {"t": "案例分析：高并发过载抖动深度排查（D11 v4 → v5）", "s": "真实压测复盘 · 队列堆积抖动成因与虚拟时钟收敛验证", "u": "l2-affinity/bug-d11-overload-thrash/"}, {"t": "热前缀防惊群与热保护（REQ-04）", "s": "热门前缀热点打散与并发限流", "u": "req-04-e08-d02-hot-shield/"}, {"t": "短请求分流与队列门控（REQ-05）", "s": "短查询免受长上下文队头阻塞", "u": "req-05-d01-d05-queue-gate/"}, {"t": "DeepSeek-V4.1 超小块传输加速（REQ-06）", "s": "超小 KV 块高并发聚合与 URMA 批量传输", "u": "req-06-v41-smallblock-turbo/"}, {"t": "超节点分级拓扑选宿（REQ-07）", "s": "本机 DRAM / 同域 UB / 跨机三级延迟感知", "u": "req-07-tiered-l2-topo/"}, {"t": "ZMQ 因果事件与批合并（REQ-08）", "s": "KV Conductor 高吞吐事件管线优化", "u": "req-08-e07-zmq-events/"}, {"t": "存储池准入与坏块防护（REQ-09）", "s": "水位准入控制、CRC 校验与异常降级护盾", "u": "req-09-pool-guard-suite/"}, {"t": "Agent 软锁高并发优化（REQ-10）", "s": "多轮 Agent 工具调用场景 KV 缓存保活与提示路由", "u": "req-10-r01-agent-hint/"}, {"t": "vllm-ascend 协议适配（REQ-11）", "s": "引擎层 connector 与异步卸载协议兼容", "u": "req-11-vllm-ascend-g7/"}, {"t": "三代昇腾硬件压测基准与红线（REQ-12）", "s": "A5 / A3 / A2 三代实测吞吐、延迟与容量红线", "u": "req-12-3gen-stress-redlines/"}];
   const modal = document.getElementById('searchModal');
   const input = document.getElementById('searchInput');
   const box = document.getElementById('searchResults');
