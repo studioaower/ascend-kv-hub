@@ -970,6 +970,71 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 .bs-extra .table-wrap { margin: 10px 0 4px; }
 .bs-extra .log-block { margin: 10px 0; }
 
+/* Testing Blind-Spot Postmortem Cards & One-Click Bug Jump Pills */
+.blind-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; margin: 18px 0 24px;
+}
+@media (max-width: 860px) {
+  .blind-grid { grid-template-columns: 1fr; }
+}
+.blind-card {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-top: 3px solid var(--accent); border-radius: 14px;
+  padding: 16px 18px; box-shadow: var(--shadow-xs);
+}
+.blind-card.is-silent { border-top-color: var(--purple); }
+.blind-card.is-mock   { border-top-color: var(--red); }
+.blind-card.is-scale  { border-top-color: var(--amber); }
+.blind-card.is-fault  { border-top-color: var(--teal); }
+.blind-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.blind-eyebrow {
+  font-size: 11.8px; font-weight: 700; letter-spacing: 0.02em;
+  color: var(--accent); text-transform: uppercase;
+}
+.blind-card.is-silent .blind-eyebrow { color: var(--purple); }
+.blind-card.is-mock   .blind-eyebrow { color: var(--red); }
+.blind-card.is-scale  .blind-eyebrow { color: var(--amber); }
+.blind-card.is-fault  .blind-eyebrow { color: var(--teal); }
+.blind-count {
+  font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+  color: var(--muted); background: var(--surface-2);
+  padding: 2px 9px; border-radius: 9999px;
+}
+.blind-title {
+  margin: 0; font-size: 15.6px; font-weight: 700; color: var(--ink); line-height: 1.42;
+}
+.blind-desc {
+  margin: 0; font-size: 13.4px; line-height: 1.7; color: var(--ink-2);
+}
+.blind-contrast {
+  display: grid; grid-template-columns: 1fr; gap: 6px;
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 10px; padding: 10px 12px; font-size: 12.8px; line-height: 1.62; color: var(--ink-2);
+}
+.blind-contrast strong { color: var(--ink); }
+.bug-jump-row {
+  display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 6px;
+  border-top: 1px dashed var(--border-soft);
+}
+.bug-jump {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; line-height: 1.3;
+  padding: 4px 10px; border-radius: 9999px;
+  background: var(--accent-soft-2); color: var(--accent);
+  border: 1px solid var(--accent-border);
+  text-decoration: none; transition: background 0.14s ease, transform 0.12s ease;
+}
+.bug-jump:hover {
+  background: var(--accent-soft); text-decoration: none; transform: translateY(-1px);
+}
+.bug-jump.is-p0 { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+.bug-jump.is-p1 { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+.bug-jump.is-p2 { background: var(--surface-2); color: var(--ink-2); border-color: var(--border-strong); }
+
 /* Visible Inline Log Attribute Glossary inside Bug Cards */
 .attr-gloss {
   margin: 0 0 16px;
@@ -1236,7 +1301,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
 
   <div class="main-wrap">
     <main class="article">
-      <details class="mobile-toc"><summary>本页目录（10 节）</summary><ul><li><a href="#legacy-analysis">1. 既有方案剖析 (#1622/#1847)</a></li><li><a href="#scheme2-routes">2. 主推「方案二++」与三路线</a></li><li><a href="#perf-gains">3. 性能指标与跨机压测收益</a></li><li><a href="#key-logs">4. 问题日志 vs 正常日志</a></li><li><a href="#bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 原版 PR 自身 Bug (9)</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug (3)</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug (7)</a></li><li><a href="#issues">6. 关联取证工单索引</a></li></ul></details>
+      <details class="mobile-toc"><summary>本页目录（13 节）</summary><ul><li><a href="#legacy-analysis">1. 既有方案剖析 (#1622/#1847)</a></li><li><a href="#scheme2-routes">2. 主推「方案二++」与三路线</a></li><li><a href="#perf-gains">3. 性能指标与跨机压测收益</a></li><li><a href="#key-logs">4. 问题日志 vs 正常日志</a></li><li><a href="#bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 原版 PR 自身 Bug (9)</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug (3)</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug (7)</a></li><li><a href="#why-missed">6. 为什么之前没测出来</a></li><li><a href="#why-missed-4">　6.1 四大测试盲区 (19 项)</a></li><li><a href="#why-missed-gates">　6.2 必过验证门禁映射</a></li><li><a href="#issues">7. 关联取证工单索引</a></li></ul></details>
       
     <div class="eyebrow">Chapter 04 · 二、既有方案跟踪修复与重构新方案 · MindIE-Motor + Ascend/memcache</div>
     <h1>KV 缓存迁移与节点缩容排空</h1>
@@ -1251,6 +1316,7 @@ html[data-theme="dark"] .bug-card[open] .bc-chev { color: #16181D; }
         <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>我们主推的<strong>「方案二++（存储层自治退役）」</strong>原理，以及方案一 / 方案三对比选型</span></li>
         <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>A5 14 卡（URMA 8.09×）、A2 16 卡（P99 快 2.54×）与 D08 热链留存 158.7× 实测指标</span></li>
         <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span>全部 19 项缺陷的精确代码归属（<code>PR #1622</code> 8 项 / <code>PR #1847</code> 4 项 / <code>memcache</code> 7 项）</span></li>
+        <li><svg class="cb-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg><span><a href="#why-missed"><strong>复盘：为什么之前的测试一直没测出来？</strong></a>——拆解 4 大测试盲区，并可一键跳转到对应 Bug 卡片</span></li>
       </ul>
     </div>
 
@@ -1801,7 +1867,8 @@ EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-ok">幸存 Node B 8/8 请�
     <h3 id="bugs-overview">5.0 总体概述</h3>
     <div class="note is-ok">
       <div class="note-title">核心定论：原版 #1622/#1847 暴露 12 项缺陷（含 3 项原有功能回归），主推「方案二++」已清零历史 16 项</div>
-      逐行核对 <code>upstream/master</code> 提交历史后，19 项缺陷精确拆为三层：<strong>9 项</strong>属于上游原版 <code>PR #1622 / #1847</code> 迁移与独立池新功能自身缺陷；<strong>3 项</strong>会连带破坏原有的 K8s 优雅停机、在线推理容错或连接器配置渲染；其余 <strong>7 项</strong>属于即便不合入这两个 PR 也客观存在于独立仓库 <code>Ascend/memcache</code> 与 <code>MemFabric</code> 底层库中的既有缺陷。所有跨特性重叠条目同步收口至 <a href="../optional-fixes/">Chapter 05 · 公共问题库</a>。
+      逐行核对 <code>upstream/master</code> 提交历史后，19 项缺陷精确拆为三层：<strong>9 项</strong>属于上游原版 <code>PR #1622 / #1847</code> 迁移与独立池新功能自身缺陷；<strong>3 项</strong>会连带破坏原有的 K8s 优雅停机、在线推理容错或连接器配置渲染；其余 <strong>7 项</strong>属于即便不合入这两个 PR 也客观存在于独立仓库 <code>Ascend/memcache</code> 与 <code>MemFabric</code> 底层库中的既有缺陷。所有跨特性重叠条目同步收口至 <a href="../optional-fixes/">Chapter 05 · 公共问题库</a>。<br/>
+      <strong>想先弄明白“为什么上游 CI 和冒烟测试一直没测出这 19 个问题”？</strong> → 直达 <a href="#why-missed"><strong>6. 复盘：为什么之前的测试一直没测出来（4 大盲区）↓</strong></a>。
     </div>
     <div class="table-wrap">
       <table>
@@ -3548,7 +3615,196 @@ A5S5_TOPOLOGY: join=14/14 rc=0, 112 GiB 跨机共享 DRAM 池平滑组网!</span
           </div>
         </details>
 
-    <h2 id="issues">6. 关联取证工单、复现脚本直达与公共问题池</h2>
+    <h2 id="why-missed">6. 复盘：这 19 个 Bug 为什么之前的测试一直没测出来？</h2>
+    <div class="note is-warn">
+      <div class="note-title">核心真相：不是“它们不会报错”，而是上游单测与基础冒烟恰好停留在「舒适区交集」里</div>
+      连上游 2026-12-18 合入的 <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/2152" target="_blank"><code>PR #2152</code></a> 提交说明里都写得明明白白：<em>“新增用例模拟 <code>subprocess.Popen</code>……本次未开展真机建链、性能、精度或显存测试。”</em> 逐一归因后，这 19 个 Bug 无一例外落在了 <strong>4 类清晰的测试盲区</strong>中——点击下方任意 Bug 胶囊，即可<strong>直接跳转并自动展开</strong>对应的完整取证卡片。
+    </div>
+
+    <figure class="diagram">
+      
+<svg viewBox="0 0 760 264" xmlns="http://www.w3.org/2000/svg" font-family="Plus Jakarta Sans, Noto Sans SC, sans-serif">
+  <defs>
+    <filter id="bsds" x="-4%" y="-4%" width="110%" height="114%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#191918" flood-opacity="0.05"/>
+    </filter>
+    <marker id="bsarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#C96442"/>
+    </marker>
+  </defs>
+
+  <text x="16" y="23" font-size="13" font-weight="700" fill="#191918">为什么上游 CI 与基础冒烟一路全绿？传统「舒适区测试」漏掉了 4 大真实破坏面</text>
+  <text x="16" y="40" font-size="11" fill="#6B6860">19 项实测 Bug 无一遗漏地落在这 4 个盲区中（5 + 4 + 7 + 3 = 19），并非“不会报错”</text>
+
+  <!-- Left: Traditional Comfort Zone -->
+  <rect x="16" y="56" width="218" height="192" rx="12" fill="#FAF9F5" stroke="#D5CFC2" stroke-width="1.3" filter="url(#bsds)"/>
+  <text x="125" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#3D3C38">传统 CI &amp; 基础冒烟舒适区</text>
+  <text x="30" y="104" font-size="10.8" fill="#6B6860">• 单测全 Mock（subprocess.Popen）</text>
+  <text x="30" y="124" font-size="10.8" fill="#6B6860">• 干净假配置（无 # 注释 / GiB）</text>
+  <text x="30" y="144" font-size="10.8" fill="#6B6860">• 低水位空池、只搬几百 MB</text>
+  <text x="30" y="164" font-size="10.8" fill="#6B6860">• 每次只手删 1 个 Pod，无并发</text>
+  <text x="30" y="184" font-size="10.8" fill="#6B6860">• 不挂 48K 在途流量与 SIGKILL</text>
+  <text x="30" y="204" font-size="10.8" fill="#6B6860">• 只看 rc=0，不查回读与 ZMQ 序</text>
+  <rect x="30" y="218" width="190" height="20" rx="6" fill="#EEF6F1" stroke="#C7E2D4"/>
+  <text x="125" y="232" text-anchor="middle" font-size="10.2" font-weight="700" fill="#246A49">表面结论：CI 全绿 / 冒烟通过</text>
+
+  <!-- Arrow -->
+  <line x1="234" y1="152" x2="286" y2="152" stroke="#C96442" stroke-width="2" marker-end="url(#bsarr)"/>
+  <text x="260" y="138" text-anchor="middle" font-size="9.8" font-weight="700" fill="#C96442">漏测</text>
+  <text x="260" y="170" text-anchor="middle" font-size="9.8" font-weight="700" fill="#C96442">19 项</text>
+
+  <!-- Right 4 Blind Spot Bands -->
+  <rect x="292" y="56" width="452" height="42" rx="10" fill="#F5F1FA" stroke="#E1D5F2" stroke-width="1.2"/>
+  <text x="306" y="74" font-size="11.2" font-weight="700" fill="#6A4C93">盲区 01 · 表面根本不报错（绿灯假成功 / 静默吞错）</text>
+  <text x="306" y="90" font-size="10.2" fill="#3D3C38">5 项：XNODE-02 · BUG-11 · BUG-10 · BUG-04 · BUG-15（须跨机回读 + ZMQ 抓包）</text>
+
+  <rect x="292" y="106" width="452" height="42" rx="10" fill="#FDF1F0" stroke="#F5C7C3" stroke-width="1.2"/>
+  <text x="306" y="124" font-size="11.2" font-weight="700" fill="#B8372F">盲区 02 · Mock 输入失真（脱离真实 K8s / A5 运维配置）</text>
+  <text x="306" y="140" font-size="10.2" fill="#3D3C38">4 项：BUG-09 · BUG-06 · BUG-16 · BUG-12（须真实 A5 UB 环境 + 去重跳过用例）</text>
+
+  <rect x="292" y="156" width="452" height="42" rx="10" fill="#FCF4E6" stroke="#F0D6A8" stroke-width="1.2"/>
+  <text x="306" y="174" font-size="11.2" font-weight="700" fill="#9E5B13">盲区 03 · 仅测幸福路径（缺高水位 + 双机并发 + 在途流量）</text>
+  <text x="306" y="190" font-size="10.2" fill="#3D3C38">7 项：BUG-08 · BUG-13 · BUG-14 · BUG-02 · XNODE-01 · BUG-03 · BUG-07</text>
+
+  <rect x="292" y="206" width="452" height="42" rx="10" fill="#EEF6F1" stroke="#C7E2D4" stroke-width="1.2"/>
+  <text x="306" y="224" font-size="11.2" font-weight="700" fill="#2F6F55">盲区 04 · 缺故障注入与跨版本灰度（全好卡 + 同镜像）</text>
+  <text x="306" y="240" font-size="10.2" fill="#3D3C38">3 项：BUG-01 · BUG-05 · XNODE-03（须注入 L3 坏卡 / UUID 串单 / 1.3.1 vs 1.5.0）</text>
+</svg>
+
+      <figcaption><strong>图 3 · 传统测试舒适区 vs 4 大真实生产破坏面：</strong>19 项 Bug 按漏测根因严格分为 4 类（<code>5 + 4 + 7 + 3 = 19</code>，零遗漏、零重叠）。</figcaption>
+    </figure>
+
+    <h3 id="why-missed-4">6.1 四大测试盲区逐层拆解（点击胶囊直达并自动展开对应 Bug）</h3>
+    <div class="blind-grid">
+      <div class="blind-card is-silent">
+        <div class="blind-top">
+          <span class="blind-eyebrow">盲区 01 · 现象隐蔽型</span>
+          <span class="blind-count">漏测 5 项</span>
+        </div>
+        <h4 class="blind-title">表面全程绿灯，压根不报 <code>ERROR</code>（绿灯假成功 / 静默吞错）</h4>
+        <p class="blind-desc">
+          常规验收只盯“命令退出码是不是 <code>0</code>、日志有没有 <code>ERROR</code>”。但这 5 个缺陷在触发时<strong>完全不报错</strong>，甚至表面监控看起来一片正常——必须核对<strong>跨机逐字节回读、ZMQ 微秒级事件顺序、目标节点归属或内存字典快照</strong>才能抓现行。
+        </p>
+        <div class="blind-contrast">
+          <div><strong>为什么漏：</strong>只看入池 <code>rc=0</code>、只测第 1 个实例启动、不抓 ZMQ 事件序、不核对搬到了哪台机。</div>
+          <div><strong>如何一针见血测出：</strong>跨机逐字节回读校验 + ZMQ 抓包断言 <code>STORED</code> 先于 <code>REMOVED</code> + 调用方配置深拷贝不可变断言 + 检查 <code>targets</code> 角色首位。</div>
+        </div>
+        <div class="bug-jump-row">
+          <a class="bug-jump is-p0" href="#xnode-02">XNODE-02 · 14/14 rc=0 假成功 ↗</a>
+          <a class="bug-jump is-p0" href="#bug-11">BUG-11 · False==0 不报错锁机 ↗</a>
+          <a class="bug-jump is-p1" href="#bug-10">BUG-10 · 单实例通过字典被掏空 ↗</a>
+          <a class="bug-jump is-p1" href="#bug-04">BUG-04 · 搬给 Prefill 不报错 ↗</a>
+          <a class="bug-jump is-p1" href="#bug-15">BUG-15 · ZMQ 128/128 倒序 ↗</a>
+        </div>
+      </div>
+
+      <div class="blind-card is-mock">
+        <div class="blind-top">
+          <span class="blind-eyebrow">盲区 02 · 输入失真型</span>
+          <span class="blind-count">漏测 4 项</span>
+        </div>
+        <h4 class="blind-title">单测全是 Mock + 干净理想配置，脱离真实 K8s / A5 运维现场</h4>
+        <p class="blind-desc">
+          这 4 个缺陷<strong>一碰真实生产配置立刻就抛异常</strong>，之所以单测一路全绿，是因为 CI 自己捏造了最“乖”的假输入：没带 A5 K8s 必注的环境变量、不写运维常用的行尾 <code>#</code> 注释和 <code>64GiB</code>、Mock 的 <code>skipped_keys</code> 永远为 <code>0</code>、也没在真 A5 上跑 UnifiedBus 协议启动校验。
+        </p>
+        <div class="blind-contrast">
+          <div><strong>为什么漏：</strong>CI 只喂 <code>64GB</code> 无注释配置 + <code>skipped_keys=0</code> + 整数返回值 Mock + 跳过 A5 UB 协议。</div>
+          <div><strong>如何一针见血测出：</strong>用真实 A5 K8s <code>env.yaml</code> + 带注释/<code>GiB</code> 的 <code>.conf</code> + 公共前缀去重用例 + 布尔返回值护卫 + A5 实编链接测试。</div>
+        </div>
+        <div class="bug-jump-row">
+          <a class="bug-jump is-p0" href="#bug-09">BUG-09 · 环境变量/#注释/64GiB ↗</a>
+          <a class="bug-jump is-p0" href="#bug-06">BUG-06 · 公共前缀去重全判失败 ↗</a>
+          <a class="bug-jump is-p0" href="#bug-16">BUG-16 · A5 UB 协议 -3000 ↗</a>
+          <a class="bug-jump is-p1" href="#bug-12">BUG-12 · 返回 True 写坏 rank ↗</a>
+        </div>
+      </div>
+
+      <div class="blind-card is-scale">
+        <div class="blind-top">
+          <span class="blind-eyebrow">盲区 03 · 规模与并发型</span>
+          <span class="blind-count">漏测 7 项</span>
+        </div>
+        <h4 class="blind-title">只测了「低水位 + 单机单删 + 无并发流量」的幸福路径</h4>
+        <p class="blind-desc">
+          实验室冒烟往往是“空机器起 2 个 Pod、写几百 MB 数据、手删 1 个 Pod 看通不通”。这恰好完美避开了生产里最狠的 5 种压力：<strong>85%~95% 高水位</strong>、<strong>双机同秒并发缩容</strong>、<strong>48K 在途长对话 + 整机断电</strong>、<strong>多机实例只驱逐 1 个从 Pod</strong>、以及<strong>没开 standalone 的普通集群发版</strong>。
+        </p>
+        <div class="blind-contrast">
+          <div><strong>为什么漏：</strong>邻居空余充足不溢流、一次删 1 台不撞锁、空载缩容不打 <code>-3106</code>、只删整组不测单从 Pod、忘了测普通 <code>inprocess</code> 集群。</div>
+          <div><strong>如何一针见血测出：</strong>高水位（源 28G / 邻剩 20G）压测 + 128-Rank 稀疏空位测试 + 双机 <code>Barrier</code> 并发 Drain + 边打 48K 流量边 <code>SIGKILL</code> + 普通集群 PreStop 回归。</div>
+        </div>
+        <div class="bug-jump-row">
+          <a class="bug-jump is-p0" href="#bug-08">BUG-08 · 57.1% 在线断流 ↗</a>
+          <a class="bug-jump is-p0" href="#bug-13">BUG-13 · 溢流 14 GiB / 耗时 35s ↗</a>
+          <a class="bug-jump is-p0" href="#bug-14">BUG-14 · 37.45% 假 OOM ↗</a>
+          <a class="bug-jump is-p0" href="#bug-02">BUG-02 · 双机互搬乒乓 ↗</a>
+          <a class="bug-jump is-p0" href="#bug-03">BUG-03 · 单删从 Pod 强杀 ↗</a>
+          <a class="bug-jump is-p1" href="#bug-07">BUG-07 · 普通集群卡 30s ↗</a>
+          <a class="bug-jump is-p1" href="#xnode-01">XNODE-01 · 双机并发 6.9s 断连 ↗</a>
+        </div>
+      </div>
+
+      <div class="blind-card is-fault">
+        <div class="blind-top">
+          <span class="blind-eyebrow">盲区 04 · 故障与演进型</span>
+          <span class="blind-count">漏测 3 项</span>
+        </div>
+        <h4 class="blind-title">全好卡 + 同版本实验室，缺少故障注入与跨版本滚动灰度</h4>
+        <p class="blind-desc">
+          实验室集群通常都是同一天装好同一套镜像、全员健康卡、网关零异常。这类防御性缺陷在平时好机器上确实不触发，但集群长期运营一旦遇到<strong>单卡硬件故障、代理返回串单 UUID、或跨物理机灰度升级走到一半</strong>，立刻暴露。
+        </p>
+        <div class="blind-contrast">
+          <div><strong>为什么漏：</strong>无 L3 坏卡故障注入、未模拟协议 400/UUID 串单（且异常被吞成了超时）、双机镜像版本永远一致。</div>
+          <div><strong>如何一针见血测出：</strong>混沌测试注入 L3/隔离节点选宿断言 + 确定性协议错首轮 <code>&lt;5ms</code> 速败断言 + 跨版本 MemFabric 灰度准入门禁。</div>
+        </div>
+        <div class="bug-jump-row">
+          <a class="bug-jump is-p0" href="#bug-01">BUG-01 · 往 L3 坏卡搬缓存 ↗</a>
+          <a class="bug-jump is-p1" href="#xnode-03">XNODE-03 · 1.3.1/1.5.0 混布拒入 ↗</a>
+          <a class="bug-jump is-p2" href="#bug-05">BUG-05 · 吞 UUID 错拖满 30s ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <h3 id="why-missed-gates">6.2 19 项 Bug 全覆盖测试门禁映射表（以后怎么 100% 提前拦住）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:17%">盲区分类</th>
+            <th style="width:27%">对应 Bug（点击直达卡片）</th>
+            <th style="width:26%">传统测法为何必漏</th>
+            <th style="width:30%">我们新增的必过验证门禁</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>01 · 表面不报错</strong><br/>（5 项）</td>
+            <td><a href="#xnode-02"><code>XNODE-02</code></a> · <a href="#bug-11"><code>BUG-11</code></a> · <a href="#bug-10"><code>BUG-10</code></a> · <a href="#bug-04"><code>BUG-04</code></a> · <a href="#bug-15"><code>BUG-15</code></a></td>
+            <td>全程无 <code>ERROR</code>、入池返回 <code>rc=0</code> 或单实例通过，表面一片绿灯。</td>
+            <td><strong>数据与契约验真门禁</strong>：跨机 4.00 GiB 逐字节回读 + ZMQ 事件顺序抓包 + 共享字典不变性断言。</td>
+          </tr>
+          <tr>
+            <td><strong>02 · Mock 输入失真</strong><br/>（4 项）</td>
+            <td><a href="#bug-09"><code>BUG-09</code></a> · <a href="#bug-06"><code>BUG-06</code></a> · <a href="#bug-16"><code>BUG-16</code></a> · <a href="#bug-12"><code>BUG-12</code></a></td>
+            <td>CI 用最干净假配置、<code>skipped_keys=0</code> 与纯整型 Mock，绕开真实 K8s/A5 输入。</td>
+            <td><strong>真实配置与硬件编译门禁</strong>：真实 A5 K8s <code>env.yaml</code> + 带 <code>#</code>/<code>GiB</code> 配置 + 公共前缀去重 + 真 A5 UB 编译。</td>
+          </tr>
+          <tr>
+            <td><strong>03 · 低水位幸福路径</strong><br/>（7 项）</td>
+            <td><a href="#bug-08"><code>BUG-08</code></a> · <a href="#bug-13"><code>BUG-13</code></a> · <a href="#bug-14"><code>BUG-14</code></a> · <a href="#bug-02"><code>BUG-02</code></a> · <a href="#bug-03"><code>BUG-03</code></a> · <a href="#bug-07"><code>BUG-07</code></a> · <a href="#xnode-01"><code>XNODE-01</code></a></td>
+            <td>空池单机缩容、不挂并发长对话、只删整组、忘了测非 standalone 普通集群。</td>
+            <td><strong>高水位 + 并发 + 在途容灾压测门禁</strong>：90% 高水位缩容 + 双机并发屏障 + 48K 并发 <code>SIGKILL</code> + 非 standalone PreStop 回归。</td>
+          </tr>
+          <tr>
+            <td><strong>04 · 缺故障与灰度</strong><br/>（3 项）</td>
+            <td><a href="#bug-01"><code>BUG-01</code></a> · <a href="#bug-05"><code>BUG-05</code></a> · <a href="#xnode-03"><code>XNODE-03</code></a></td>
+            <td>全健康卡、零协议串单、双机同镜像，缺乏混沌故障注入与跨版本灰度。</td>
+            <td><strong>混沌注入与灰度门禁</strong>：L3 坏卡选宿隔离测试 + 400/UUID 错首轮速败测试 + 同池 MemFabric 版本锁定检查。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="issues">7. 关联取证工单、复现脚本直达与公共问题池</h2>
     <ul>
       <li><strong>一键复现脚本与测试套件（直达源码）：</strong><a href="https://gitcode.com/aower/MindIE-Motor/blob/docs/repro-playbook-pr1622-pr1847-a3-a5/examples/repro_pr1622_pr1847/run_motor_repro.py" target="_blank"><code>run_motor_repro.py</code> (BUG-01~12) ↗</a> · <a href="https://gitcode.com/aower/memcache/blob/docs/repro-playbook-memcache-drain-a3-a5/tools/repro_drain_baseline/run_memcache_repro.py" target="_blank"><code>run_memcache_repro.py</code> (BUG-13~16) ↗</a> · <a href="https://gitcode.com/aower/MindIE-Motor/blob/test/repro-pr1622-baseline-bugs/tests/controller/fault_tolerance/test_repro_pr1622_baseline_bugs.py" target="_blank"><code>pytest #1622</code> ↗</a> · <a href="https://gitcode.com/aower/MindIE-Motor/blob/test/repro-pr1847-baseline-bugs/tests/node_manager/core/services/memcache/test_repro_pr1847_baseline_bugs.py" target="_blank"><code>pytest #1847</code> ↗</a> · <a href="https://gitcode.com/aower/agent-bridge/tree/main/features/kv-migration-pr1622/bugs" target="_blank">全部 16 缺陷 <code>GUIDE.md</code> 与实机日志目录 ↗</a></li>
       <li><strong>方案二++ 完整修复代码分支：</strong><a href="https://gitcode.com/aower/MindIE-Motor/tree/feat/s2-a5-decommission-plugin" target="_blank"><code>aower/MindIE-Motor @ feat/s2-a5-decommission-plugin</code> ↗</a> · <a href="https://gitcode.com/aower/memcache/tree/feat/s2-a5-ub-topology-plugin" target="_blank"><code>aower/memcache @ feat/s2-a5-ub-topology-plugin</code> ↗</a></li>
@@ -3564,7 +3820,7 @@ A5S5_TOPOLOGY: join=14/14 rc=0, 112 GiB 跨机共享 DRAM 池平滑组网!</span
     </main>
   </div>
 
-  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#legacy-analysis">1. 既有方案剖析 (#1622/#1847)</a></li><li><a href="#scheme2-routes">2. 主推「方案二++」与三路线</a></li><li><a href="#perf-gains">3. 性能指标与跨机压测收益</a></li><li><a href="#key-logs">4. 问题日志 vs 正常日志</a></li><li><a href="#bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 原版 PR 自身 Bug (9)</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug (3)</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug (7)</a></li><li><a href="#issues">6. 关联取证工单索引</a></li></ul></aside>
+  <aside class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#legacy-analysis">1. 既有方案剖析 (#1622/#1847)</a></li><li><a href="#scheme2-routes">2. 主推「方案二++」与三路线</a></li><li><a href="#perf-gains">3. 性能指标与跨机压测收益</a></li><li><a href="#key-logs">4. 问题日志 vs 正常日志</a></li><li><a href="#bugs">5. 验证发现的 Bug 归属</a></li><li><a href="#bugs-overview">　5.0 总体概述</a></li><li><a href="#bugs-in-pr">　5.1 原版 PR 自身 Bug (9)</a></li><li><a href="#bugs-regression">　5.2 引发原有功能 Bug (3)</a></li><li><a href="#bugs-preexisting">　5.3 未合入也有的 Bug (7)</a></li><li><a href="#why-missed">6. 为什么之前没测出来</a></li><li><a href="#why-missed-4">　6.1 四大测试盲区 (19 项)</a></li><li><a href="#why-missed-gates">　6.2 必过验证门禁映射</a></li><li><a href="#issues">7. 关联取证工单索引</a></li></ul></aside>
 </div>
 
 <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="全站检索">
@@ -3713,6 +3969,16 @@ function filterR02Log(stage, btn) {
     el.style.display = (stage === 'ALL' || el.dataset.stage === stage) ? '' : 'none';
   });
 }
+// Ensure clicking any in-page #bug-XX / #xnode-XX jump link always opens and scrolls smoothly
+document.addEventListener('click', function(e) {
+  const a = e.target.closest('a[href^="#bug-"], a[href^="#xnode-"]');
+  if (!a) return;
+  const target = document.querySelector(a.getAttribute('href'));
+  if (target && target.tagName === 'DETAILS') {
+    target.open = true;
+    setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 20);
+  }
+});
 
 </script>
 </body>
